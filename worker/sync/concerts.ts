@@ -72,7 +72,8 @@ export interface ScrapedConcert {
     | 'thephoenix'
     | 'yourmate'
     | 'tegdainty'
-    | 'trademarklive';
+    | 'trademarklive'
+    | 'officialfestival';
   image_url: string | null;
   category?: string | null;
   country?: 'NZ' | 'AU';
@@ -207,7 +208,7 @@ const FESTIVAL_ADDON_RE =
   /\b(?:camping\s+pass|car\s*park(?:ing)?|parking\s+pass|shuttle\s+bus|bus\s+pass|locker\s+rental|glamping\s+package|tent\s+hire|merch\s+bundle)\b|^\s*buses?\b/i;
 
 const KNOWN_FESTIVAL_RE =
-  /\b(?:rhythm\s+(?:and|&)\s+vines|rhythm\s+(?:and|&)\s+alps|northern\s+bass|electric\s+avenue|synthony|splore|laneway|homegrown|juicy\s+fest|one\s+love|bay\s+dreams|soundsplash|shipwrecked|aum|womad|good\s+things|knotfest|listen\s+out|spilt\s+milk|beyond\s+the\s+valley|pitch\s+music|splendour\s+in\s+the\s+grass|meredith\s+music|golden\s+plains|falls\s+festival|yours\s+(?:&|and)\s+owls|groovin\s+the\s+moo|harvest\s+rock|field\s+day|lost\s+paradise|wildlands|knockout\s+outdoor|dark\s+mofo|vivid\s+live|ministry\s+of\s+sound\s+testament|mos\s+testament|touch\s+bass|ultra\s+(?:new\s+zealand|nz|australia))\b/i;
+  /\b(?:rhythm\s+(?:and|&)\s+vines|rhythm\s+(?:and|&)\s+alps|northern\s+bass|electric\s+avenue|synthony|splore|laneway|homegrown|juicy\s+fest|one\s+love|bay\s+dreams|soundsplash|shipwrecked|aum|highlife(?:\s+nye)?|matakanarama|sunsetter|womad|good\s+things|knotfest|listen\s+out|spilt\s+milk|beyond\s+the\s+valley|pitch\s+music|splendour\s+in\s+the\s+grass|meredith\s+music|golden\s+plains|falls\s+festival|yours\s+(?:&|and)\s+owls|groovin\s+the\s+moo|harvest\s+rock|field\s+day|lost\s+paradise|wildlands|knockout\s+outdoor|dark\s+mofo|vivid\s+live|ministry\s+of\s+sound\s+testament|mos\s+testament|touch\s+bass|ultra\s+(?:new\s+zealand|nz|australia))\b/i;
 
 const FESTIVAL_CLUTTER_RE =
   /\b(?:\d+\s*[- ]?\s*day\s+pass|day\s+\d+|friday|saturday|sunday|vip|ga|general\s+admission|camping|glamping|early\s+bird|pre[- ]?sale|presale|tickets?|pass|202\d|auckland|wellington|christchurch|gisborne|wanaka|tauranga|dunedin|hamilton|rotorua|new\s+plymouth|napier|taup[oō]|queenstown|nelson|palmerston\s+north|whang[aā]rei|mount\s+maunganui|mt\.?\s*maunganui|sydney|melbourne|brisbane|perth|adelaide|gold\s+coast|hobart|canberra|newcastle|darwin|geelong|wollongong|byron\s+bay|nz|new\s+zealand|aus|australia)\b/gi;
@@ -512,6 +513,212 @@ const NZ_FESTIVAL_LINEUP_SOURCES: Array<{
     parser: parseSploreLineupHtml,
   },
 ];
+
+export interface OfficialNzFestivalSpec {
+  slugMatch: string;
+  title: string;
+  url: string;
+  ticketUrl: string;
+  city: string;
+  venue: string;
+  startMonthDay: string;
+  endMonthDay: string;
+  endNextYear?: boolean;
+  parser?: (html: string) => string[];
+}
+
+export const OFFICIAL_NZ_FESTIVAL_SOURCES: OfficialNzFestivalSpec[] = [
+  {
+    slugMatch: 'rhythm-and-vines',
+    title: 'Rhythm & Vines',
+    url: 'https://www.rhythmandvines.co.nz/artists',
+    ticketUrl: 'https://www.rhythmandvines.co.nz/',
+    city: 'Gisborne',
+    venue: 'Waiohika Estate',
+    startMonthDay: '12-29',
+    endMonthDay: '12-31',
+    parser: parseRhythmAndVinesLineupHtml,
+  },
+  {
+    slugMatch: 'northern-bass',
+    title: 'Northern Bass',
+    url: 'https://northernbass.co.nz/lineup',
+    ticketUrl: 'https://northernbass.co.nz/',
+    city: 'Mangawhai',
+    venue: 'Worsfold Farm',
+    startMonthDay: '12-29',
+    endMonthDay: '12-31',
+    parser: parseNorthernBassLineupHtml,
+  },
+  {
+    slugMatch: 'rhythm-and-alps',
+    title: 'Rhythm & Alps',
+    url: 'https://rhythmandalps.co.nz/lineup/',
+    ticketUrl: 'https://rhythmandalps.co.nz/',
+    city: 'Wanaka',
+    venue: 'Cardrona Valley',
+    startMonthDay: '12-29',
+    endMonthDay: '12-31',
+    parser: parseGenericFestivalLineupHtml,
+  },
+  {
+    slugMatch: 'aum',
+    title: "Aum New Year's Eve Festival",
+    url: 'https://www.aum.co.nz/',
+    ticketUrl: 'https://www.aum.co.nz/',
+    city: 'Auckland',
+    venue: 'South Head',
+    startMonthDay: '12-30',
+    endMonthDay: '01-02',
+    endNextYear: true,
+  },
+  {
+    slugMatch: 'highlife',
+    title: 'Highlife NYE',
+    url: 'https://highlife.co.nz/',
+    ticketUrl: 'https://highlife.co.nz/',
+    city: 'Auckland',
+    venue: 'Matakana',
+    startMonthDay: '12-31',
+    endMonthDay: '12-31',
+  },
+  {
+    slugMatch: 'matakanarama',
+    title: 'Matakanarama',
+    url: 'https://matakanarama.co.nz/',
+    ticketUrl: 'https://matakanarama.co.nz/',
+    city: 'Matakana',
+    venue: 'Matakana Country Park',
+    startMonthDay: '12-30',
+    endMonthDay: '12-31',
+  },
+];
+
+/**
+ * Create a canonical NZ festival card directly from an official festival page.
+ * Avoids copyright footer years and keeps multi-day festivals visible through `endDate`.
+ */
+export function parseOfficialNzFestivalPageHtml(
+  html: string,
+  spec: OfficialNzFestivalSpec,
+  todayIso: string,
+): ScrapedConcert | null {
+  if (!html) return null;
+
+  const detectedYears = new Set<number>();
+  let explicitStartDate: string | null = null;
+  let explicitEndDate: string | null = null;
+
+  const visibleText = html
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ');
+
+  // 1. Explicit date range in visible text (e.g. "30-31 DEC 2026" or "Dec 29-31, 2027")
+  const months: Record<string, string> = {
+    jan: '01',
+    feb: '02',
+    mar: '03',
+    apr: '04',
+    may: '05',
+    jun: '06',
+    jul: '07',
+    aug: '08',
+    sep: '09',
+    oct: '10',
+    nov: '11',
+    dec: '12',
+  };
+  const dmyRange =
+    /\b(\d{1,2})\s*(?:[-–—&]\s*(\d{1,2}))?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+(202\d)\b/i.exec(
+      visibleText,
+    );
+  const mdyRange =
+    /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+(\d{1,2})\s*(?:[-–—&]\s*(\d{1,2}))?,?\s+(202\d)\b/i.exec(
+      visibleText,
+    );
+  if (dmyRange) {
+    const mm = months[dmyRange[3].slice(0, 3).toLowerCase()];
+    const yy = Number(dmyRange[4]);
+    if (mm) {
+      detectedYears.add(yy);
+      explicitStartDate = `${yy}-${mm}-${dmyRange[1].padStart(2, '0')}`;
+      explicitEndDate = `${yy}-${mm}-${(dmyRange[2] || dmyRange[1]).padStart(2, '0')}`;
+    }
+  } else if (mdyRange) {
+    const mm = months[mdyRange[1].slice(0, 3).toLowerCase()];
+    const yy = Number(mdyRange[4]);
+    if (mm) {
+      detectedYears.add(yy);
+      explicitStartDate = `${yy}-${mm}-${mdyRange[2].padStart(2, '0')}`;
+      explicitEndDate = `${yy}-${mm}-${(mdyRange[3] || mdyRange[2]).padStart(2, '0')}`;
+    }
+  }
+
+  // 2. 4-digit year in <title>, og:title, or og:description
+  const titleText = decodeEntities((/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html) || [])[1] || '');
+  const ogTitle = decodeEntities(
+    (/<meta[^>]+property="og:title"[^>]+content="([^"]+)"/i.exec(html) || [])[1] || '',
+  );
+  const ogDesc = decodeEntities(
+    (/<meta[^>]+property="og:description"[^>]+content="([^"]+)"/i.exec(html) || [])[1] || '',
+  );
+  for (const field of [titleText, ogTitle, ogDesc]) {
+    for (const m of field.matchAll(/\b(202[6-9])\b/g)) {
+      detectedYears.add(Number(m[1]));
+    }
+  }
+
+  // 3. Artist/lineup URL slugs (e.g. /artists/john-summit-2026 or /2026-artist/)
+  for (const m of html.matchAll(/(?:artists|lineup|event)\/[^"']*-(202[6-9])\b/gi)) {
+    detectedYears.add(Number(m[1]));
+  }
+  for (const m of html.matchAll(/\/(202[6-9])-artist\b/gi)) {
+    detectedYears.add(Number(m[1]));
+  }
+
+  // 4. Hero og:image upload path or 2-digit festival code (e.g. nb26, rv27, ra27)
+  const imageUrl = extractOgImage(html);
+  if (imageUrl) {
+    const uploadYear = /\/uploads\/(202[6-9])\//i.exec(imageUrl);
+    if (uploadYear) detectedYears.add(Number(uploadYear[1]));
+    const codeYear = /\b(?:nb|rv|ra)(2[6-9])\b/i.exec(imageUrl);
+    if (codeYear) detectedYears.add(2000 + Number(codeYear[1]));
+  }
+
+  if (detectedYears.size === 0) return null;
+  const year = Math.max(...detectedYears);
+
+  const startDate = explicitStartDate || `${year}-${spec.startMonthDay}`;
+  const endDate =
+    explicitEndDate || (spec.endNextYear ? `${year + 1}-${spec.endMonthDay}` : `${year}-${spec.endMonthDay}`);
+  if (endDate < todayIso) return null;
+
+  // Keep ongoing multi-day festivals visible through their final day without a schema change.
+  const eventDate = startDate < todayIso && endDate >= todayIso ? endDate : startDate;
+  const title = `${spec.title} ${year}`;
+  const city = normalizeNzCity(spec.city);
+  const region = inferNzRegion(city);
+  const lineup = spec.parser ? spec.parser(html) : [];
+  const lineupText = lineup.length > 0 ? lineup.join(', ').slice(0, 2000) : title;
+  const id = getFestivalDedupeId(title, startDate, city) || concertDedupeId(eventDate, spec.venue, title);
+
+  return {
+    id,
+    title,
+    lineup_text: lineupText,
+    venue: spec.venue,
+    city,
+    region,
+    event_date: eventDate,
+    event_time: null,
+    ticket_url: spec.ticketUrl,
+    source: 'officialfestival',
+    image_url: imageUrl,
+    country: 'NZ',
+  };
+}
 
 export interface FestivalInfo {
   id: string;
@@ -3920,6 +4127,7 @@ export async function runConcertsSync(
       efMichaelFowler,
       swdPair,
       nzPromotersPair,
+      officialFestHtmls,
     ] = await Promise.all([
       fetchText('https://www.eventfinda.co.nz/concerts-gig-guide/events/auckland'),
       fetchText('https://www.eventfinda.co.nz/concerts-gig-guide/events/auckland/page/2'),
@@ -3956,8 +4164,26 @@ export async function runConcertsSync(
         fetchText('https://www.frontiertouring.com/search/tours?fields.tourType=current&orderBy=fields.startDate'),
         fetchJson('https://www.goodvibespromotions.com/tours?format=json'),
       ]),
+      Promise.all(OFFICIAL_NZ_FESTIVAL_SOURCES.map((s) => fetchText(s.url))),
     ]);
+    const todayIsoLocal = new Date().toISOString().slice(0, 10);
+    const officialNzFestivals: ScrapedConcert[] = [];
+    OFFICIAL_NZ_FESTIVAL_SOURCES.forEach((spec, idx) => {
+      const html = officialFestHtmls[idx] || '';
+      const card = parseOfficialNzFestivalPageHtml(html, spec, todayIsoLocal);
+      if (card) officialNzFestivals.push(card);
+      if (spec.parser && html) {
+        const names = spec.parser(html);
+        if (names.length >= 3) {
+          festivalLineups.push({
+            slugMatch: spec.slugMatch,
+            lineup: names.join(', ').slice(0, 2000),
+          });
+        }
+      }
+    });
     allScraped = [
+      ...officialNzFestivals,
       ...parseSwdPresentsAtom(swdPair[0], swdPair[1], 'NZ'),
       ...parseFrontierTouringHtml(nzPromotersPair[0], 'NZ'),
       ...parseSquarespaceEventsJson(nzPromotersPair[1], 'goodvibes', 'NZ Venue', 'Auckland', 'https://www.goodvibespromotions.com', 'NZ'),
@@ -4441,6 +4667,7 @@ export async function runConcertsSync(
     'yourmate',
     'tegdainty',
     'trademarklive',
+    'officialfestival',
   ]);
   const candidates: MatchedConcert[] = [];
   for (const c of allScraped) {

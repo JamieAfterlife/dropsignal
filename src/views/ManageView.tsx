@@ -131,7 +131,7 @@ export function ManageView({
   const [hiddenOpen, setHiddenOpen] = useState(false);
 
   const [artistQuery, setArtistQuery] = useState('');
-  const [mbResults, setMbResults] = useState<Array<{ id: string; name: string; disambiguation?: string; country?: string }>>([]);
+  const [mbResults, setMbResults] = useState<Array<{ id: string; name: string; disambiguation?: string; country?: string; aliases?: string[] }>>([]);
   const [searchingMb, setSearchingMb] = useState(false);
   const [addingMbid, setAddingMbid] = useState<string | null>(null);
   const [watchlistFilter, setWatchlistFilter] = useState('');
@@ -195,10 +195,10 @@ export function ManageView({
     }
   }
 
-  async function handleAddArtist(mbid: string, name: string) {
+  async function handleAddArtist(mbid: string, name: string, aliases?: string[]) {
     setAddingMbid(mbid);
     try {
-      const res = await api.addArtist(mbid, name);
+      const res = await api.addArtist(mbid, name, aliases);
       onNotify(`Added ${name} (${res.found} new release${res.found === 1 ? '' : 's'} found)`);
       setMbResults([]);
       setArtistQuery('');
@@ -878,7 +878,7 @@ export function ManageView({
                     <button
                       type="button"
                       disabled={addingMbid === a.id}
-                      onClick={() => handleAddArtist(a.id, a.name)}
+                      onClick={() => handleAddArtist(a.id, a.name, a.aliases)}
                       className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[var(--brand-soft)] text-[var(--brand)] text-xs font-bold hover:opacity-90 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />

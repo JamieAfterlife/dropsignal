@@ -58,7 +58,7 @@ export function OnboardingWizard({
   const [lbImported, setLbImported] = useState<number | null>(null);
   const [artistQuery, setArtistQuery] = useState('');
   const [searching, setSearching] = useState(false);
-  const [results, setResults] = useState<Array<{ id: string; name: string; disambiguation?: string; country?: string }>>([]);
+  const [results, setResults] = useState<Array<{ id: string; name: string; disambiguation?: string; country?: string; aliases?: string[] }>>([]);
   const [addingMbid, setAddingMbid] = useState<string | null>(null);
   const [addedArtists, setAddedArtists] = useState<string[]>([]);
 
@@ -119,10 +119,10 @@ export function OnboardingWizard({
     }
   }
 
-  async function handleAddArtist(mbid: string, name: string) {
+  async function handleAddArtist(mbid: string, name: string, aliases?: string[]) {
     setAddingMbid(mbid);
     try {
-      await api.addArtist(mbid, name);
+      await api.addArtist(mbid, name, aliases);
       setAddedArtists((prev) => (prev.includes(name) ? prev : [...prev, name]));
       setResults((prev) => prev.filter((r) => r.id !== mbid));
       await onDataChanged();
@@ -320,7 +320,7 @@ export function OnboardingWizard({
                       <button
                         type="button"
                         disabled={addingMbid === r.id}
-                        onClick={() => handleAddArtist(r.id, r.name)}
+                        onClick={() => handleAddArtist(r.id, r.name, r.aliases)}
                         className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--brand-soft)] text-[var(--brand)] text-[11px] font-bold cursor-pointer"
                       >
                         <Plus className="w-3 h-3" />

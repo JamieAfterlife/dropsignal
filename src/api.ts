@@ -81,13 +81,13 @@ export const api = {
       body: JSON.stringify({ kind, value }),
     }),
   searchArtists: (q: string) =>
-    apiFetch<{ artists: Array<{ id: string; name: string; disambiguation?: string; country?: string }> }>(
+    apiFetch<{ artists: Array<{ id: string; name: string; disambiguation?: string; country?: string; aliases?: string[] }> }>(
       `/api/search/artists?q=${encodeURIComponent(q)}`,
     ),
-  addArtist: (mbid: string, name: string) =>
-    apiFetch<{ ok: boolean; found: number }>('/api/artists', {
+  addArtist: (mbid: string, name: string, aliases?: string[]) =>
+    apiFetch<{ ok: boolean; found: number; aliases?: string[] }>('/api/artists', {
       method: 'POST',
-      body: JSON.stringify({ mbid, name }),
+      body: JSON.stringify({ mbid, name, aliases }),
     }),
   dedupeArtists: () => apiFetch<{ ok: boolean; removed: number }>('/api/artists/dedupe', { method: 'POST' }),
   toggleArtist: (mbid: string, active: boolean) =>

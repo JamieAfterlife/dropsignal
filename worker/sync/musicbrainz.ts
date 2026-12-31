@@ -158,16 +158,72 @@ export async function mbFetchJson<T>(
   throw new Error(`MusicBrainz request failed on ${entity}`);
 }
 
+export interface MbArtistAlias {
+  name?: string;
+  type?: string | null;
+  locale?: string | null;
+}
+
+export function extractCleanMbAliases(
+  canonicalName: string,
+  rawAliases?: MbArtistAlias[],
+): string[] {
+  if (!rawAliases || rawAliases.length === 0) return [];
+  const canonicalLower = canonicalName.trim().toLowerCase();
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const a of rawAliases) {
+    if (!a?.name) continue;
+    if ((a.type || '').trim().toLowerCase() === 'search hint') continue;
+    if (a.locale && !/^(?:en|ja)\b/i.test(a.locale.trim())) continue;
+    const cleaned = a.name.trim();
+    if (cleaned.length < 3) continue;
+    const lower = cleaned.toLowerCase();
+    if (lower === canonicalLower || seen.has(lower)) continue;
+    seen.add(lower);
+    out.push(cleaned);
+    if (out.length >= 6) break;
+  }
+  return out;
+}
+
 export async function searchMusicBrainzArtists(
   query: string,
   contact: string,
   limit = 8,
-): Promise<Array<{ id: string; name: string; disambiguation?: string; country?: string; score?: number }>> {
+): Promise<Array<{ id: string; name: string; disambiguation?: string; country?: string; score?: number; aliases: string[] }>> {
   const escaped = query.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
   const data = await mbFetchJson<{
-    artists?: Array<{ id: string; name: string; disambiguation?: string; country?: string; score?: number }>;
+    artists?: Array<{
+      id: string;
+      name: string;
+      disambiguation?: string;
+      country?: string;
+      score?: number;
+      aliases?: MbArtistAlias[];
+    }>;
   }>('artist', { query: `artist:"${escaped}"`, limit: String(limit) }, contact);
-  return data.artists || [];
+  return (data.artists || []).map((a) => ({
+    id: a.id,
+    name: a.name,
+    disambiguation: a.disambiguation,
+    country: a.country,
+    score: a.score,
+    aliases: extractCleanMbAliases(a.name, a.aliases),
+  }));
+}
+
+export async function fetchMusicBrainzArtistAliases(
+  mbid: string,
+  canonicalName: string,
+  contact: string,
+): Promise<string[]> {
+  const data = await mbFetchJson<{ aliases?: MbArtistAlias[] }>(
+    `artist/${encodeURIComponent(mbid)}`,
+    { inc: 'aliases' },
+    contact,
+  );
+  return extractCleanMbAliases(canonicalName, data.aliases);
 }
 
 /**

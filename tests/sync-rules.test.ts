@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildBatchedAridQuery,
+  extractCleanMbAliases,
   isVariousArtists,
   VARIOUS_ARTISTS_MBID,
 } from '../worker/sync/musicbrainz';
@@ -34,6 +35,7 @@ import {
   normalizeNzCity,
   isNonConcertEvent,
   matchTrackedArtistsForConcert,
+  OFFICIAL_NZ_FESTIVAL_SOURCES,
   parseAstorTheatreHtml,
   parseBigFanHtml,
   parseCentralConcertsFeed,
@@ -53,6 +55,7 @@ import {
   parseMusicFestivalsAustraliaJson,
   parseMuzeekEvents,
   parseNorthernBassLineupHtml,
+  parseOfficialNzFestivalPageHtml,
   parseOztixHtml,
   parsePhoenixIndexHtml,
   parsePhoenixTourHtml,
@@ -2378,5 +2381,72 @@ describe('AU Concerts parsing, normalization & festival dedupe', () => {
     expect(extractFestivalInfo('Laneway Festival 2027', '2027-02-21', 'Auckland')?.id).toBe(
       'festival:2027:auckland:laneway-festival',
     );
+  });
+
+  it('extracts clean MusicBrainz aliases while dropping search hints, short tags, and duplicates', () => {
+    expect(
+      extractCleanMbAliases('Sub Focus', [
+        { name: 'Nicolaas Douwma', type: null, locale: null },
+        { name: 'Nick Douwma', type: null, locale: null },
+        { name: 'Nicolaas Douwe Douwma', type: 'Legal name', locale: 'en' },
+        { name: 'Subfocus', type: 'Search hint', locale: null },
+      ]),
+    ).toEqual(['Nicolaas Douwma', 'Nick Douwma', 'Nicolaas Douwe Douwma']);
+
+    expect(
+      extractCleanMbAliases('Electric Callboy', [
+        { name: 'Electric Callboy', type: 'Artist name', locale: null },
+        { name: 'Eskimo Callboy', type: 'Artist name', locale: null },
+        { name: 'EC', type: null, locale: null },
+        { name: 'Электрик Коллбой', type: 'Artist name', locale: 'ru' },
+      ]),
+    ).toEqual(['Eskimo Callboy']);
+  });
+
+  it('recognizes Highlife/Matakanarama and creates official NZ NYE festival cards with multi-day end dates', () => {
+    expect(extractFestivalInfo('Highlife NYE 2027', '2027-12-31', 'Auckland')?.id).toBe(
+      'festival:2028:auckland:highlife-nye',
+    );
+    expect(extractFestivalInfo('Matakanarama 2027', '2027-12-30', 'Matakana')?.id).toBe(
+      'festival:2028:matakana:matakanarama',
+    );
+
+    const aumSpec = OFFICIAL_NZ_FESTIVAL_SOURCES.find((s) => s.slugMatch === 'aum')!;
+    const aumHtml = `
+      <title>AUM Festival - NZ Music Festival</title>
+      <meta property="og:image" content="https://www.aum.co.nz/wp-content/uploads/2026/05/Mobile-header.webp" />
+    `;
+    const aumOnDec31 = parseOfficialNzFestivalPageHtml(aumHtml, aumSpec, '2026-12-31');
+    expect(aumOnDec31).toMatchObject({
+      title: "Aum New Year's Eve Festival 2026",
+      event_date: '2027-01-02',
+      city: 'Auckland',
+      source: 'officialfestival',
+      country: 'NZ',
+    });
+    expect(parseOfficialNzFestivalPageHtml(aumHtml, aumSpec, '2027-01-05')).toBeNull();
+
+    const rvSpec = OFFICIAL_NZ_FESTIVAL_SOURCES.find((s) => s.slugMatch === 'rhythm-and-vines')!;
+    const rvHtml = `
+      <title>Rhythm &amp; Vines 2026</title>
+      <a href="/artists/john-summit-2026"><h3>JOHN SUMMIT</h3></a>
+      <a href="/artists/1991-2026"><h3>1991</h3></a>
+    `;
+    const rvOnDec31 = parseOfficialNzFestivalPageHtml(rvHtml, rvSpec, '2026-12-31');
+    expect(rvOnDec31).toMatchObject({
+      id: 'festival:2027:gisborne:rhythm-and-vines',
+      title: 'Rhythm & Vines 2026',
+      event_date: '2026-12-31',
+      city: 'Gisborne',
+      source: 'officialfestival',
+    });
+    expect(rvOnDec31?.lineup_text).toContain('JOHN SUMMIT');
+    expect(parseOfficialNzFestivalPageHtml(rvHtml, rvSpec, '2027-01-05')).toBeNull();
+
+    const rv2027Html = `<title>Rhythm &amp; Vines 2027</title>`;
+    expect(parseOfficialNzFestivalPageHtml(rv2027Html, rvSpec, '2027-06-01')).toMatchObject({
+      title: 'Rhythm & Vines 2027',
+      event_date: '2027-12-29',
+    });
   });
 });

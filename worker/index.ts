@@ -26,7 +26,7 @@ import {
 } from './db';
 import { generateDailyDigestRss, generateFullSetsRss, generateReleaseRss } from './rss';
 import { ensureVapidKeys, sendDropPushNotifications } from './push';
-import { searchMusicBrainzArtists } from './sync/musicbrainz';
+import { fetchMusicBrainzArtistAliases, searchMusicBrainzArtists } from './sync/musicbrainz';
 import {
   isCoverArtArchiveUrl,
   pickPreferredCover,
@@ -1720,15 +1720,45 @@ app.patch('/api/artists/:mbid/no-youtube', async (c) => {
 });
 
 app.post('/api/artists', async (c) => {
-  const body = await c.req.json<{ mbid: string; name: string }>();
+  const body = await c.req.json<{ mbid: string; name: string; aliases?: string[] }>();
   if (!body.mbid || !body.name) return c.json({ error: 'mbid and name required' }, 400);
 
+  const contact = c.env.MUSICBRAINZ_CONTACT || 'https://github.com/JamieAfterlife/new-music-releases';
+  const existingRow = await c.env.DB.prepare('SELECT aliases_json FROM artists WHERE mbid = ?')
+    .bind(body.mbid)
+    .first<{ aliases_json: string | null }>();
+  let existingAliases: string[] = [];
+  if (existingRow?.aliases_json) {
+    try {
+      existingAliases = JSON.parse(existingRow.aliases_json) as string[];
+    } catch {
+      existingAliases = [];
+    }
+  }
+
+  const incomingAliases =
+    body.aliases !== undefined
+      ? body.aliases
+      : await fetchMusicBrainzArtistAliases(body.mbid, body.name, contact).catch(() => []);
+
+  const nameLower = body.name.trim().toLowerCase();
+  const seenAliases = new Set<string>();
+  const mergedAliases: string[] = [];
+  for (const raw of [...existingAliases, ...incomingAliases]) {
+    const cleaned = (raw || '').trim();
+    if (!cleaned) continue;
+    const lower = cleaned.toLowerCase();
+    if (lower === nameLower || seenAliases.has(lower)) continue;
+    seenAliases.add(lower);
+    mergedAliases.push(cleaned);
+  }
+
   await c.env.DB.prepare(
-    `INSERT INTO artists (mbid, name, manual_tracking, active)
-     VALUES (?, ?, 1, 1)
-     ON CONFLICT(mbid) DO UPDATE SET active = 1, manual_tracking = 1, name = excluded.name`,
+    `INSERT INTO artists (mbid, name, aliases_json, manual_tracking, active)
+     VALUES (?, ?, ?, 1, 1)
+     ON CONFLICT(mbid) DO UPDATE SET active = 1, manual_tracking = 1, name = excluded.name, aliases_json = excluded.aliases_json`,
   )
-    .bind(body.mbid, body.name)
+    .bind(body.mbid, body.name, JSON.stringify(mergedAliases))
     .run();
 
   await c.env.DB.prepare("DELETE FROM blacklist WHERE kind IN ('artist_mbid', 'artist_name') AND (value = ? OR LOWER(value) = LOWER(?))")
@@ -1744,7 +1774,7 @@ app.post('/api/artists', async (c) => {
     const res = await syncSingleArtist(c.env, artist);
     found = res.found;
   }
-  return c.json({ ok: true, found });
+  return c.json({ ok: true, found, aliases: mergedAliases });
 });
 
 app.post('/api/artists/dedupe', async (c) => {

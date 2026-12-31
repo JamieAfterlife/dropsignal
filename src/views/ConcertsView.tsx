@@ -71,6 +71,7 @@ const SOURCE_LABELS: Record<string, string> = {
   yourmate: 'Your Mate Bookings',
   tegdainty: 'TEG Dainty',
   trademarklive: 'Trademark Live',
+  officialfestival: 'Official Site',
   eventfinda: 'Eventfinda',
   ticketmaster: 'Ticketmaster',
   manual: 'Manual',
