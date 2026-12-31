@@ -79,6 +79,7 @@ import {
   isYearOnlyDate,
 } from '../worker/db';
 import { resolvePrimaryReleaseLink } from '../src/components/ReleaseCard';
+import { buildCalendarMonthGrid } from '../src/components/ConcertsCalendar';
 import type { FeedRelease } from '../src/types';
 
 describe('MusicBrainz batching & release rules', () => {
@@ -2532,5 +2533,23 @@ describe('Partial release dates & streaming service links', () => {
       label: 'MusicBrainz',
       isYoutube: false,
     });
+  });
+
+  it('builds Monday-first calendar month grids accurately', () => {
+    // January 2027 starts on Friday (4 leading days: Mon 28 .. Thu 31 Dec 2026) -> 35 cells
+    const jan2027 = buildCalendarMonthGrid(2027, 0);
+    expect(jan2027).toHaveLength(35);
+    expect(jan2027[0]).toEqual({ dateIso: '2026-12-28', day: 28, inCurrentMonth: false });
+    expect(jan2027[4]).toEqual({ dateIso: '2027-01-01', day: 1, inCurrentMonth: true });
+    expect(jan2027[34]).toEqual({ dateIso: '2027-01-31', day: 31, inCurrentMonth: true });
+    expect(jan2027.filter((c) => c.inCurrentMonth)).toHaveLength(31);
+
+    // February 2028 is a leap year starting on Tuesday -> 35 cells, 29 days in current month
+    const feb2028 = buildCalendarMonthGrid(2028, 1);
+    expect(feb2028).toHaveLength(35);
+    expect(feb2028[0]).toEqual({ dateIso: '2028-01-31', day: 31, inCurrentMonth: false });
+    expect(feb2028[1]).toEqual({ dateIso: '2028-02-01', day: 1, inCurrentMonth: true });
+    expect(feb2028[29]).toEqual({ dateIso: '2028-02-29', day: 29, inCurrentMonth: true });
+    expect(feb2028.filter((c) => c.inCurrentMonth)).toHaveLength(29);
   });
 });

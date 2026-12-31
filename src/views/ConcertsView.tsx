@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowUpDown, Bookmark, Calendar, ChevronDown, ChevronUp, ExternalLink, EyeOff, MapPin, Maximize2, Pencil, Plus, RefreshCw, Search, Ticket, Users } from 'lucide-react';
+import { ArrowUpDown, Bookmark, Calendar, CalendarDays, ChevronDown, ChevronUp, ExternalLink, EyeOff, Image as ImageIcon, LayoutGrid, MapPin, Maximize2, Pencil, Plus, RefreshCw, Search, Ticket, Users } from 'lucide-react';
 import { api } from '../api';
 import { ConcertEditModal } from '../components/ConcertEditModal';
 import { ConcertPosterModal } from '../components/ConcertPosterModal';
+import { ConcertsCalendar } from '../components/ConcertsCalendar';
 import { CONCERT_LOCATIONS, findConcertLocation } from '../concertLocations';
 import { useDateFormat } from '../dateFormat';
 import type { ConcertItem } from '../types';
@@ -120,6 +121,16 @@ export function ConcertsView({
   const [editingConcert, setEditingConcert] = useState<ConcertItem | null | undefined>(undefined);
   const [posterConcert, setPosterConcert] = useState<ConcertItem | null>(null);
   const [expandedLineups, setExpandedLineups] = useState<Set<string>>(() => new Set());
+  const [viewMode, setViewMode] = useState<'cards' | 'posters' | 'calendar'>(() => {
+    const saved = localStorage.getItem('ds:concertViewMode');
+    if (saved === 'posters' || saved === 'calendar') return saved;
+    return 'cards';
+  });
+
+  function setConcertViewMode(next: 'cards' | 'posters' | 'calendar') {
+    setViewMode(next);
+    localStorage.setItem('ds:concertViewMode', next);
+  }
 
   const isTravelingCountry = viewCountry !== homeCountry;
   const viewLocations = useMemo(
@@ -215,11 +226,13 @@ export function ConcertsView({
   async function handleToggleWatchlist(c: ConcertItem) {
     const next = !c.watchlisted;
     setConcerts((prev) => prev.map((item) => (item.id === c.id ? { ...item, watchlisted: next } : item)));
+    setPosterConcert((prev) => (prev && prev.id === c.id ? { ...prev, watchlisted: next } : prev));
     try {
       await api.setConcertWatchlist(c.id, next);
       onNotify(next ? `Added "${c.title}" to Watchlist` : `Removed "${c.title}" from Watchlist`);
     } catch (err) {
       setConcerts((prev) => prev.map((item) => (item.id === c.id ? { ...item, watchlisted: !next } : item)));
+      setPosterConcert((prev) => (prev && prev.id === c.id ? { ...prev, watchlisted: !next } : prev));
       onNotify(err instanceof Error ? err.message : 'Failed to update watchlist');
     }
   }
@@ -338,6 +351,38 @@ export function ConcertsView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <div
+            className="inline-flex items-center p-0.5 rounded-full border border-[var(--border)] bg-[var(--surface)]"
+            role="group"
+            aria-label="Concert layout view"
+          >
+            {(
+              [
+                { id: 'cards', label: 'Cards', icon: LayoutGrid },
+                { id: 'posters', label: 'Posters', icon: ImageIcon },
+                { id: 'calendar', label: 'Calendar', icon: CalendarDays },
+              ] as const
+            ).map((opt) => {
+              const Icon = opt.icon;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setConcertViewMode(opt.id)}
+                  aria-pressed={viewMode === opt.id}
+                  title={`${opt.label} view`}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
+                    viewMode === opt.id
+                      ? 'bg-[var(--brand)] text-[var(--brand-ink)] font-bold'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">{opt.label}</span>
+                </button>
+              );
+            })}
+          </div>
           <div
             className="inline-flex rounded-full border border-[var(--border)] bg-[var(--surface)] p-0.5"
             role="group"
@@ -522,6 +567,105 @@ export function ConcertsView({
               </>
             )}
           </p>
+        </div>
+      ) : viewMode === 'calendar' ? (
+        <ConcertsCalendar
+          concerts={filtered}
+          onSelectConcert={setPosterConcert}
+          onToggleWatchlist={handleToggleWatchlist}
+          isFestivalConcert={isFestivalConcert}
+        />
+      ) : viewMode === 'posters' ? (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
+          {filtered.map((c) => {
+            const isFestival = isFestivalConcert(c);
+            return (
+              <div
+                key={c.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => setPosterConcert(c)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setPosterConcert(c);
+                  }
+                }}
+                aria-label={`Open details for ${c.title}`}
+                className="group relative aspect-[3/4] rounded-2xl overflow-hidden border border-[var(--border)] hover:border-[var(--brand)] bg-[var(--surface)] shadow-lg cursor-pointer transition-all duration-200 card-elevated"
+              >
+                <div className="absolute inset-0 flex items-center justify-center p-4 text-center">
+                  <div className="space-y-2 opacity-60">
+                    <Ticket className="w-8 h-8 text-[var(--text-muted)] mx-auto" />
+                    <p className="text-xs font-bold text-[var(--text)] line-clamp-3">{c.title}</p>
+                  </div>
+                </div>
+                {c.imageUrl && (
+                  <img
+                    src={c.imageUrl}
+                    alt={`${c.title} poster`}
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                    }}
+                    className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  />
+                )}
+
+                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-black/45 pointer-events-none" />
+
+                <div className="absolute top-2.5 left-2.5 right-2.5 flex items-start justify-between gap-1.5 z-10">
+                  <div className="flex flex-wrap items-center gap-1 min-w-0">
+                    <span className="font-mono-num text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/75 text-[var(--brand)] backdrop-blur-md">
+                      {formatDate(c.date)}
+                    </span>
+                    {isFestival && (
+                      <span
+                        className="text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-full backdrop-blur-md"
+                        style={{
+                          color: 'var(--feature)',
+                          backgroundColor: 'rgba(6, 7, 8, 0.78)',
+                        }}
+                      >
+                        Festival
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleToggleWatchlist(c);
+                    }}
+                    aria-label={c.watchlisted ? `Remove ${c.title} from watchlist` : `Add ${c.title} to watchlist`}
+                    title={c.watchlisted ? 'On Watchlist' : 'Add to Watchlist'}
+                    className={`w-7 h-7 rounded-full flex items-center justify-center backdrop-blur-md transition cursor-pointer shrink-0 ${
+                      c.watchlisted
+                        ? 'bg-[var(--brand)] text-[var(--brand-ink)]'
+                        : 'bg-black/65 text-white/85 hover:bg-black/90 hover:text-white'
+                    }`}
+                  >
+                    <Bookmark className={`w-3.5 h-3.5 ${c.watchlisted ? 'fill-current' : ''}`} />
+                  </button>
+                </div>
+
+                <div className="absolute bottom-0 inset-x-0 p-3 z-10 space-y-0.5">
+                  <p className="text-xs sm:text-sm font-bold text-white leading-snug line-clamp-2 drop-shadow">
+                    {c.title}
+                  </p>
+                  <p className="text-[11px] text-white/80 truncate">
+                    {c.venue} · {c.city}
+                  </p>
+                  {c.matchedArtists.length > 0 && (
+                    <p className="text-[10px] font-semibold text-[var(--brand)] truncate pt-0.5">
+                      Tracked: {c.matchedArtists.join(', ')}
+                    </p>
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
@@ -751,6 +895,7 @@ export function ConcertsView({
       {posterConcert && (
         <ConcertPosterModal
           concert={posterConcert}
+          sourceLabel={SOURCE_LABELS[posterConcert.source] || posterConcert.source}
           onClose={() => setPosterConcert(null)}
           onPosterUpgraded={(id, imageUrl) => {
             setConcerts((prev) =>
@@ -765,6 +910,9 @@ export function ConcertsView({
             setPosterConcert(updated);
             onNotify('Poster updated and locked');
           }}
+          onToggleWatchlist={handleToggleWatchlist}
+          onEdit={(concert) => setEditingConcert(concert)}
+          onHide={handleHide}
         />
       )}
     </div>

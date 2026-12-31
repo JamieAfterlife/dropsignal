@@ -1,12 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Bookmark,
   Calendar,
   ExternalLink,
+  EyeOff,
   Link2,
   Loader2,
   Lock,
   MapPin,
+  Pencil,
   Search,
+  Ticket,
+  Users,
   X,
 } from 'lucide-react';
 import { api } from '../api';
@@ -16,16 +21,39 @@ import { buildPosterSearchUrl, getHighResPosterCandidates } from '../utils/poste
 
 interface ConcertPosterModalProps {
   concert: ConcertItem;
+  sourceLabel?: string;
   onClose: () => void;
   onPosterUpgraded?: (concertId: string, imageUrl: string) => void;
   onConcertUpdated?: (concert: ConcertItem) => void;
+  onToggleWatchlist?: (concert: ConcertItem) => void;
+  onEdit?: (concert: ConcertItem) => void;
+  onHide?: (concert: ConcertItem) => void;
+}
+
+function parseLineupChips(lineup: string, title: string): string[] {
+  const titleKey = title.trim().toLowerCase();
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const part of lineup.split(/\s*[,•·|/\n]\s*/)) {
+    const cleaned = part.trim();
+    if (!cleaned || cleaned.length < 2) continue;
+    const key = cleaned.toLowerCase();
+    if (key === titleKey || seen.has(key)) continue;
+    seen.add(key);
+    out.push(cleaned);
+  }
+  return out;
 }
 
 export function ConcertPosterModal({
   concert,
+  sourceLabel,
   onClose,
   onPosterUpgraded,
   onConcertUpdated,
+  onToggleWatchlist,
+  onEdit,
+  onHide,
 }: ConcertPosterModalProps) {
   const { formatDate } = useDateFormat();
   const [baseUrl, setBaseUrl] = useState<string | null>(concert.imageUrl);
@@ -49,6 +77,24 @@ export function ConcertPosterModal({
     () => buildPosterSearchUrl(concert.title, concert.date, concert.city),
     [concert.title, concert.date, concert.city],
   );
+  const genres =
+    concert.genres && concert.genres.length > 0
+      ? concert.genres
+      : concert.genre && concert.genre !== 'Other'
+        ? [concert.genre]
+        : [];
+  const lineupChips = useMemo(
+    () =>
+      concert.lineup && concert.lineup.trim().toLowerCase() !== concert.title.trim().toLowerCase()
+        ? parseLineupChips(concert.lineup, concert.title)
+        : [],
+    [concert.lineup, concert.title],
+  );
+  const matchedLower = useMemo(
+    () => new Set(concert.matchedArtists.map((a) => a.trim().toLowerCase())),
+    [concert.matchedArtists],
+  );
+  const hasDetailStrip = concert.matchedArtists.length > 0 || genres.length > 0 || lineupChips.length > 0;
 
   useEffect(() => {
     editingPosterRef.current = editingPoster;
@@ -229,9 +275,65 @@ export function ConcertPosterModal({
               className="max-h-[68vh] max-w-full w-auto h-auto object-contain rounded-lg shadow-2xl"
             />
           ) : (
-            <p className="text-xs text-[var(--text-muted)]">No poster available.</p>
+            <div className="py-12 px-6 text-center space-y-2 rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface)]/50 max-w-sm">
+              <Ticket className="w-8 h-8 text-[var(--text-muted)]/50 mx-auto" />
+              <p className="text-xs font-semibold text-[var(--text)]">No poster yet</p>
+              <p className="text-[11px] text-[var(--text-muted)]">
+                Use <strong>Find poster</strong> or <strong>Replace poster</strong> below to add artwork.
+              </p>
+            </div>
           )}
         </div>
+
+        {hasDetailStrip && (
+          <div className="px-5 py-3 border-t border-[var(--border)] bg-[var(--bg)]/40 space-y-2 max-h-36 overflow-y-auto shrink-0">
+            {(concert.matchedArtists.length > 0 || genres.length > 0) && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {concert.matchedArtists.map((artist) => (
+                  <span
+                    key={`tracked-${artist}`}
+                    className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--brand-soft)] text-[var(--brand)]"
+                  >
+                    Tracked: {artist}
+                  </span>
+                ))}
+                {genres.slice(0, 4).map((g) => (
+                  <span
+                    key={`genre-${g}`}
+                    className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[var(--surface-raised)] text-[var(--text-muted)] border border-[var(--border)]"
+                  >
+                    {g}
+                  </span>
+                ))}
+              </div>
+            )}
+            {lineupChips.length > 0 && (
+              <div className="space-y-1">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1">
+                  <Users className="w-3 h-3" />
+                  Lineup
+                </p>
+                <div className="flex flex-wrap gap-1">
+                  {lineupChips.map((artist) => {
+                    const isTracked = matchedLower.has(artist.toLowerCase());
+                    return (
+                      <span
+                        key={artist}
+                        className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${
+                          isTracked
+                            ? 'bg-[var(--brand-soft)] text-[var(--brand)] ring-1 ring-[var(--brand)]/30'
+                            : 'bg-[var(--surface-raised)] text-[var(--text-muted)]'
+                        }`}
+                      >
+                        {artist}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {editingPoster && (
           <form
@@ -276,9 +378,51 @@ export function ConcertPosterModal({
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 border-t border-[var(--border)] shrink-0">
-          <span className="text-[11px] text-[var(--text-muted)] uppercase tracking-wider font-semibold truncate">
-            {concert.source}
-          </span>
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <span className="text-[11px] text-[var(--text-muted)] uppercase tracking-wider font-semibold truncate">
+              {sourceLabel || concert.source}
+            </span>
+            {onToggleWatchlist && (
+              <button
+                type="button"
+                onClick={() => onToggleWatchlist(concert)}
+                className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-lg border transition cursor-pointer ${
+                  concert.watchlisted
+                    ? 'border-[var(--brand)]/40 bg-[var(--brand-soft)] text-[var(--brand)]'
+                    : 'border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text-muted)] hover:text-[var(--text)]'
+                }`}
+              >
+                <Bookmark className={`w-3 h-3 ${concert.watchlisted ? 'fill-current' : ''}`} />
+                {concert.watchlisted ? 'Saved' : 'Watchlist'}
+              </button>
+            )}
+            {onEdit && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onEdit(concert);
+                }}
+                className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text-muted)] hover:text-[var(--text)] transition cursor-pointer"
+              >
+                <Pencil className="w-3 h-3" />
+                Edit
+              </button>
+            )}
+            {onHide && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onHide(concert);
+                }}
+                className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text-muted)] hover:text-[var(--text)] transition cursor-pointer"
+              >
+                <EyeOff className="w-3 h-3" />
+                Hide
+              </button>
+            )}
+          </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <a
               href={searchUrl}
