@@ -348,6 +348,467 @@ function parseDalTour(html, tour, country) {
   return out;
 }
 
+const SWD_NZ_CITY_RE =
+  /^(?:auckland|wellington|christchurch|dunedin|hamilton|tauranga|napier|new\s+plymouth|palmerston\s+north|queenstown|nelson|invercargill|whangarei|rotorua|wanganui|gisborne|hastings)\b/i;
+
+function normalizeSwdVenue(raw = '') {
+  const cleaned = raw.trim().replace(/\s+/g, ' ');
+  if (!cleaned) return cleaned;
+  const isAllUpper = cleaned === cleaned.toUpperCase() && /[A-Z]/.test(cleaned);
+  const hasWeirdLower = /\b[a-z][A-Z]/.test(cleaned) || cleaned === cleaned.toLowerCase();
+  if (!isAllUpper && !hasWeirdLower) return cleaned;
+  return cleaned.toLowerCase().replace(/\b([a-z])([a-z']*)/g, (_m, f, r) => f.toUpperCase() + r);
+}
+
+function parseSwdDate(dStr, mStr, yStr) {
+  const d = Number.parseInt(dStr, 10);
+  const m = Number.parseInt(mStr, 10);
+  const ry = Number.parseInt(yStr, 10);
+  const y = yStr.length === 2 ? 2000 + ry : ry;
+  if (!d || !m || m < 1 || m > 12 || d < 1 || d > 31 || y < 2020) return null;
+  return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
+function stripSwdText(html = '') {
+  return decode(
+    html
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<\/(?:p|div|li|h\d)>/gi, '\n')
+      .replace(/<[^>]+>/g, ' '),
+  )
+    .replace(/\u00a0/g, ' ')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n+/g, '\n')
+    .trim();
+}
+
+function parseSwdPresents(atomXml, homeHtml, country) {
+  if (!atomXml) return [];
+  const posters = new Map();
+  for (const m of (homeHtml || '').matchAll(/href="(\/blogs\/news\/[^"#?]+)"[\s\S]{0,1400}?<img[^>]+src="([^"]+)"/gi)) {
+    const slug = m[1].trim();
+    if (posters.has(slug)) continue;
+    let src = decode(m[2].trim());
+    if (src.startsWith('//')) src = `https:${src}`;
+    src = src.replace(/([?&])width=\d+/i, '$1width=800');
+    if (src.startsWith('http')) posters.set(slug, src);
+  }
+  const out = [];
+  const seen = new Set();
+  for (const em of atomXml.matchAll(/<entry>([\s\S]*?)<\/entry>/gi)) {
+    const entry = em[1];
+    const titleRaw = (/<title[^>]*>([\s\S]*?)<\/title>/i.exec(entry) || [])[1] || '';
+    const entryUrl = decode((/<link[^>]+href="([^"]+)"/i.exec(entry) || [])[1] || '');
+    const contentRaw = (/<content[^>]*>([\s\S]*?)<\/content>/i.exec(entry) || [])[1] || '';
+    if (!titleRaw || !contentRaw) continue;
+    const contentHtml = decode(contentRaw.replace(/^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/, '$1'));
+    const tourTitle = decode(titleRaw)
+      .replace(/\s+/g, ' ')
+      .replace(/,?\s*(?:Australian(?:\s*(?:&|and)\s*New Zealand)?|New Zealand)\s+Tour\b.*$/i, '')
+      .trim();
+    if (!tourTitle) continue;
+    let pathname = '';
+    try {
+      pathname = new URL(entryUrl).pathname;
+    } catch {
+      const mp = /\/blogs\/news\/[^"#?]+/.exec(entryUrl);
+      if (mp) pathname = mp[0];
+    }
+    const imageUrl = (pathname && posters.get(pathname)) || null;
+
+    const pushShow = (eventDate, rawCity, rawVenue, billLine, ticketUrl) => {
+      const isNz = SWD_NZ_CITY_RE.test(rawCity.trim());
+      if ((isNz ? 'NZ' : 'AU') !== country) return;
+      const venue = normalizeSwdVenue(rawVenue.replace(/\s*\((?:Lic\/AA|AA|18\+|All Ages)\)\s*$/i, '').trim());
+      if (!venue) return;
+      const city = country === 'AU' ? normalizeAuCity(rawCity) : rawCity.trim();
+      let showTitle = tourTitle;
+      let lineupText = [tourTitle, billLine].filter(Boolean).join(' · ').slice(0, 2000);
+      if (/\bnot\s+performing\b/i.test(billLine)) {
+        const before = billLine
+          .split(/\s*[-–—]?\s*\*?[^-–—]*\bnot\s+performing\b/i)[0]
+          .replace(/\s*\((?:UK|US|USA|AU|AUS|NZ|EU|DE|SE|NO|CA|JP|AR)\)\s*/gi, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (before) {
+          showTitle = before;
+          lineupText = before;
+        }
+      }
+      const id = makeId(eventDate, venue, showTitle);
+      if (seen.has(id)) return;
+      seen.add(id);
+      out.push({
+        id,
+        title: showTitle,
+        lineup_text: lineupText,
+        venue,
+        city,
+        region: country === 'AU' ? inferAuState(city, venue) : 'North Island',
+        event_date: eventDate,
+        event_time: null,
+        ticket_url: ticketUrl || entryUrl,
+        source: 'swdpresents',
+        image_url: imageUrl,
+        country,
+      });
+    };
+
+    let foundStructured = 0;
+    for (const lm of contentHtml.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi)) {
+      const block = lm[1];
+      const h4M = /<h4[^>]*>([\s\S]*?)<\/h4>/i.exec(block);
+      if (!h4M) continue;
+      const dm = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})\s*[-–—]\s*(.+)$/.exec(stripSwdText(h4M[1]));
+      if (!dm) continue;
+      const eventDate = parseSwdDate(dm[1], dm[2], dm[3]);
+      if (!eventDate) continue;
+      const rest = dm[4].trim();
+      const dashM = /^([A-Za-z\s]+?)\s+[-–—]\s+(.+)$/.exec(rest);
+      const commaIdx = rest.indexOf(',');
+      const rawCity = dashM ? dashM[1].trim() : commaIdx > 0 ? rest.slice(0, commaIdx).trim() : rest;
+      const rawVenue = dashM ? dashM[2].trim() : commaIdx > 0 ? rest.slice(commaIdx + 1).trim() : rest;
+      const pM = /<p[^>]*>([\s\S]*?)<\/p>/i.exec(block);
+      const billLine = pM ? stripSwdText(pM[1]) : '';
+      const aM = /<a[^>]+href="(https?:\/\/[^"]+)"/i.exec(block);
+      pushShow(eventDate, rawCity, rawVenue, billLine, aM ? decode(aM[1].trim()) : entryUrl);
+      foundStructured++;
+    }
+    if (foundStructured === 0) {
+      for (const line of stripSwdText(contentHtml).split('\n')) {
+        const tm = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})\s*[-–—]\s*([^@,]+?)\s*(?:@|,)\s*(.+)$/.exec(line.trim());
+        if (!tm) continue;
+        const eventDate = parseSwdDate(tm[1], tm[2], tm[3]);
+        if (eventDate) pushShow(eventDate, tm[4].trim(), tm[5].trim(), '', entryUrl);
+      }
+    }
+  }
+  return out;
+}
+
+function parseFrontierTouring(html, country) {
+  if (!html) return [];
+  const out = [];
+  const seen = new Set();
+  for (const sm of html.matchAll(/<script[^>]+type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi)) {
+    let parsed;
+    try {
+      parsed = JSON.parse(sm[1]);
+    } catch {
+      continue;
+    }
+    for (const ev of Array.isArray(parsed) ? parsed : [parsed]) {
+      if (!ev || (ev['@type'] !== 'MusicEvent' && ev['@type'] !== 'Event')) continue;
+      const startDate = String(ev.startDate || '').slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate)) continue;
+      const rawName = decode(String(ev.name || '')).trim();
+      const title = rawName.replace(/\s+202\d$/, '').trim() || rawName;
+      const locName = decode(String(ev.location?.name || '')).trim();
+      if (!title || !locName) continue;
+      const lastComma = locName.lastIndexOf(',');
+      const venue = lastComma > 0 ? locName.slice(0, lastComma).trim() : locName;
+      const rawCity = lastComma > 0 ? locName.slice(lastComma + 1).trim() : '';
+      const isNz = SWD_NZ_CITY_RE.test(rawCity) || /\b(?:powerstation|spark arena|eden park|galatos|tuning fork|meow nui|wolfbrook|tsb arena|sky stadium|go media)\b/i.test(venue);
+      if ((isNz ? 'NZ' : 'AU') !== country) continue;
+      const city = country === 'AU' ? normalizeAuCity(rawCity) : rawCity || 'Auckland';
+      const ticketUrl = String(ev.url || '').replace(/^https?:\/\/frontiertouringcom\.coredna\.site/i, 'https://www.frontiertouring.com') || 'https://www.frontiertouring.com/search/tours';
+      const id = makeId(startDate, venue, title);
+      if (seen.has(id)) continue;
+      seen.add(id);
+      out.push({
+        id,
+        title,
+        lineup_text: title,
+        venue,
+        city,
+        region: country === 'AU' ? inferAuState(city, venue) : 'North Island',
+        event_date: startDate,
+        event_time: null,
+        ticket_url: ticketUrl,
+        source: 'frontiertouring',
+        image_url: typeof ev.image === 'string' && ev.image.startsWith('http') ? ev.image : null,
+        country,
+      });
+    }
+  }
+  return out;
+}
+
+function parsePhoenixIndex(html = '') {
+  const skip = /^\/(?:archive|sign-up|contact|about|privacy|terms|feed|comments|wp-json|wp-content|event|category|tag)\b/i;
+  const urls = new Set();
+  for (const m of html.matchAll(/href="(https?:\/\/(?:www\.)?thephoenix\.au(\/[^"#?]+))"/gi)) {
+    if (!m[2] || m[2] === '/' || skip.test(m[2])) continue;
+    urls.add(m[1].replace(/\/?$/, '/'));
+  }
+  const list = [...urls];
+  return [
+    ...list.filter((u) => /202[78]/.test(u)),
+    ...list.filter((u) => /2026/.test(u) && !/202[78]/.test(u)),
+    ...list.filter((u) => !/202[678]/.test(u)),
+  ];
+}
+
+function parsePhoenixTour(html, tourUrl, country) {
+  if (!html) return [];
+  const titleRaw = (/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html) || [])[1] || '';
+  const title = decode(titleRaw).replace(/\s*[-–—|]\s*ThePhoenix\.au.*$/i, '').replace(/\s+202\d$/, '').trim();
+  if (!title) return [];
+  const imgFm = /src="(https:\/\/thephoenix\.au\/wp-content\/uploads\/202[5-9]\/[^"]+)"/i.exec(html);
+  const fallbackImg = imgFm && !/logo|navlogo|icon/i.test(imgFm[1]) ? decode(imgFm[1]) : null;
+  const out = [];
+  const seen = new Set();
+  for (const m of html.matchAll(/itemprop="startDate"\s+content="(\d{4}-\d{2}-\d{2})[^"]*"/gi)) {
+    const eventDate = m[1];
+    const before = html.slice(Math.max(0, m.index - 700), m.index);
+    const after = html.slice(m.index, Math.min(html.length, m.index + 1600));
+    const rawCity = stripSwdText((/class="location"[^>]*>([\s\S]*?)<\/span>/i.exec(after) || [])[1] || '');
+    const rawVenue = stripSwdText((/class="(?:mobile-)?venue"[^>]*>([\s\S]*?)<\/span>/i.exec(after) || [])[1] || '');
+    if (!rawCity || !rawVenue) continue;
+    if ((SWD_NZ_CITY_RE.test(rawCity) ? 'NZ' : 'AU') !== country) continue;
+    const city = country === 'AU' ? normalizeAuCity(rawCity) : rawCity;
+    const venue = normalizeSwdVenue(rawVenue);
+    const imgM = /itemprop="image"\s+content="(https?:\/\/[^"]+)"/i.exec(before);
+    const offerM = /itemprop="offers"[\s\S]{0,400}?itemprop="url"\s+content="(https?:\/\/[^"]+)"/i.exec(after);
+    const id = makeId(eventDate, venue, title);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    out.push({
+      id,
+      title,
+      lineup_text: title,
+      venue,
+      city,
+      region: country === 'AU' ? inferAuState(city, venue) : 'North Island',
+      event_date: eventDate,
+      event_time: null,
+      ticket_url: offerM ? decode(offerM[1]) : tourUrl,
+      source: 'thephoenix',
+      image_url: imgM ? decode(imgM[1]) : fallbackImg,
+      country,
+    });
+  }
+  return out;
+}
+
+function parseYourMateIndex(html = '') {
+  const urls = new Set();
+  for (const m of html.matchAll(/href="(https?:\/\/(?:www\.)?yourmatebookings\.com\/tours\/[^"#?]+\/?)"/gi)) {
+    urls.add(m[1].replace(/\/?$/, '/'));
+  }
+  return [...urls];
+}
+
+function parseYourMateTour(html, tourUrl, country) {
+  if (!html) return [];
+  const titleRaw = (/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html) || [])[1] || '';
+  const title = decode(titleRaw)
+    .replace(/\s*[–—-]\s*YOURMATEBOOKINGS.*$/i, '')
+    .replace(/\s*\((?:USA|US|UK|SWE|SWEDEN|BR|BRA|BRAZIL|NZ|AU|AUS|DE|GER|FR|CA|JP|NO|FI|PL)\)\s*/gi, ' ')
+    .replace(/\s*(?:Return\s+to\s+Australia.*|Australian(?:\s*(?:&|and)\s*New Zealand)?\s+Tour.*|[–—-]\s*Summer\s*202\d.*)$/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!title) return [];
+  let imageUrl = null;
+  for (const im of html.matchAll(/src="(https:\/\/yourmatebookings\.com\/wp-content\/uploads\/202[5-9]\/[^"]+)"/gi)) {
+    if (!/shirt|logo|banner|icon/i.test(im[1])) {
+      imageUrl = decode(im[1]);
+      break;
+    }
+  }
+  const festCities = [
+    [/froth\s*(?:&|and)\s*fury/i, 'Adelaide'],
+    [/perth\s+dethfest/i, 'Perth'],
+    [/melbourne\s+dethfest/i, 'Melbourne'],
+    [/brisbane\s+dethfest/i, 'Brisbane'],
+    [/sydney\s+dethfest/i, 'Sydney'],
+  ];
+  const out = [];
+  const seen = new Set();
+  for (const lm of html.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi)) {
+    const block = lm[1];
+    const h4M = /<h4[^>]*>([\s\S]*?)<\/h4>/i.exec(block);
+    if (!h4M) continue;
+    const dm = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})\s*[-–—]\s*(.+)$/.exec(stripSwdText(h4M[1]));
+    if (!dm) continue;
+    const eventDate = parseSwdDate(dm[1], dm[2], dm[3]);
+    if (!eventDate) continue;
+    const locRest = dm[4].trim();
+    const lc = locRest.lastIndexOf(',');
+    const rawVenue = lc > 0 ? locRest.slice(0, lc).trim() : locRest;
+    const rawCity = lc > 0 ? locRest.slice(lc + 1).replace(/\s+(?:NSW|VIC|QLD|WA|SA|TAS|ACT|NT)\s*$/i, '').trim() : (festCities.find(([re]) => re.test(locRest))?.[1] || locRest);
+    if ((SWD_NZ_CITY_RE.test(rawCity) ? 'NZ' : 'AU') !== country) continue;
+    const city = country === 'AU' ? normalizeAuCity(rawCity) : rawCity;
+    const venue = normalizeSwdVenue(rawVenue);
+    if (!venue) continue;
+    const buyM = /<a[^>]+href="(https?:\/\/[^"]+)"[^>]*>\s*Buy\s+Tickets\s*<\/a>/i.exec(block);
+    let ticketUrl = buyM ? decode(buyM[1].trim()) : '';
+    if (!ticketUrl) {
+      for (const am of block.matchAll(/<a[^>]+href="(https?:\/\/[^"]+)"/gi)) {
+        if (!/facebook\.com/i.test(am[1])) {
+          ticketUrl = decode(am[1].trim());
+          break;
+        }
+      }
+    }
+    const id = makeId(eventDate, venue, title);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    out.push({
+      id,
+      title,
+      lineup_text: title,
+      venue,
+      city,
+      region: country === 'AU' ? inferAuState(city, venue) : 'North Island',
+      event_date: eventDate,
+      event_time: null,
+      ticket_url: ticketUrl || tourUrl,
+      source: 'yourmate',
+      image_url: imageUrl,
+      country,
+    });
+  }
+  return out;
+}
+
+async function scrapeTegDaintyPlaywright(page, country) {
+  const results = [];
+  try {
+    console.log(`[playwright] scraping tegdainty (${country})`);
+    await page.goto('https://www.tegdainty.com/', { waitUntil: 'networkidle', timeout: 30000 }).catch(() => {});
+    await page.waitForTimeout(2000);
+    const tourUrls = await page.evaluate(() => {
+      const seen = new Set();
+      for (const a of document.querySelectorAll('a[href*="/tour/"]')) {
+        const href = a.href || '';
+        if (/^https?:\/\/(?:www\.)?tegdainty\.com\/tour\/[^/?#]+\/?$/i.test(href)) {
+          seen.add(href.replace(/\/?$/, '/'));
+        }
+      }
+      return [...seen].slice(0, 16);
+    });
+    console.log(`[playwright] tegdainty found ${tourUrls.length} tour pages`);
+    for (const url of tourUrls) {
+      try {
+        await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 25000 }).catch(() => {});
+        await page.waitForTimeout(1500);
+        const extracted = await page.evaluate(() => {
+          const h1 = document.querySelector('h1')?.textContent?.trim() || '';
+          const title = h1 || document.title.replace(/\s*\|\s*Event Tickets.*$/i, '').replace(/\s*[-–—]\s*TEG Dainty.*$/i, '').trim();
+          const img =
+            document.querySelector('meta[itemprop="image"]')?.getAttribute('content') ||
+            document.querySelector('meta[property="og:image"]')?.getAttribute('content') ||
+            null;
+          const lines = (document.body.innerText || '')
+            .split('\n')
+            .map((l) => l.trim())
+            .filter(Boolean);
+          return { title, img, lines };
+        });
+        if (!extracted.title) continue;
+        for (let i = 0; i < extracted.lines.length - 1; i++) {
+          const locLine = extracted.lines[i];
+          const dateLine = extracted.lines[i + 1];
+          const dm = /^(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*,?\s+(\d{1,2})\s+([A-Za-z]{3,9})\s+'?(\d{2,4})$/i.exec(dateLine);
+          if (!dm) continue;
+          const commaIdx = locLine.indexOf(',');
+          if (commaIdx <= 0) continue;
+          const rawCity = locLine.slice(0, commaIdx).trim();
+          const rawVenue = locLine.slice(commaIdx + 1).trim();
+          if (!rawCity || !rawVenue || rawCity.length > 40) continue;
+          const months = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+          const month = months[dm[2].slice(0, 3).toLowerCase()];
+          if (!month) continue;
+          const year = dm[3].length === 2 ? 2000 + Number(dm[3]) : Number(dm[3]);
+          const eventDate = `${year}-${String(month).padStart(2, '0')}-${String(Number(dm[1])).padStart(2, '0')}`;
+          const isNz = SWD_NZ_CITY_RE.test(rawCity);
+          if ((isNz ? 'NZ' : 'AU') !== country) continue;
+          const city = country === 'AU' ? normalizeAuCity(rawCity) : rawCity;
+          results.push({
+            id: makeId(eventDate, rawVenue, extracted.title),
+            title: extracted.title,
+            lineup_text: extracted.title,
+            venue: rawVenue,
+            city,
+            region: country === 'AU' ? inferAuState(city, rawVenue) : 'North Island',
+            event_date: eventDate,
+            event_time: null,
+            ticket_url: url,
+            source: 'tegdainty',
+            image_url: extracted.img && extracted.img.startsWith('http') ? extracted.img : null,
+            country,
+          });
+        }
+      } catch (err) {
+        console.warn(`[playwright] tegdainty tour failed (${url}):`, err.message);
+      }
+    }
+  } catch (err) {
+    console.warn('[playwright] tegdainty failed:', err.message);
+  }
+  return results;
+}
+
+async function extractRenderedDomEvents(page, source, defaultVenue, defaultCity, pageUrl, country) {
+  const cards = await page.evaluate(() => {
+    const out = [];
+    const seen = new Set();
+    const candidates = document.querySelectorAll('a[href], article, [class*="event-card"], [class*="show-card"], [data-testid*="event"]');
+    for (const el of candidates) {
+      const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (text.length < 10 || text.length > 260) continue;
+      const dateMatch =
+        /(\d{4}-\d{2}-\d{2})/.exec(text) ||
+        /(\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+202\d)/i.exec(text) ||
+        /((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2},?\s+202\d)/i.exec(text) ||
+        /(\d{1,2}\/\d{1,2}\/202\d)/.exec(text);
+      if (!dateMatch) continue;
+      const linkEl = el.tagName === 'A' ? el : el.querySelector('a[href]');
+      const href = linkEl ? linkEl.href : '';
+      const heading = el.querySelector('h1, h2, h3, h4, [class*="title"], [class*="name"]')?.textContent?.replace(/\s+/g, ' ').trim() || '';
+      const title = heading && heading.length >= 3 && heading.length <= 140 ? heading : text.split(/\s*[|·•]\s*/)[0].trim();
+      if (!title || title.length < 3 || /^(?:buy tickets|tickets|learn more|read more|view all)$/i.test(title)) continue;
+      const img = el.querySelector('img')?.src || null;
+      const key = `${dateMatch[1]}|${title}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ title, rawDate: dateMatch[1], href, img });
+      if (out.length >= 60) break;
+    }
+    return out;
+  });
+
+  const out = [];
+  for (const c of cards) {
+    let eventDate = null;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(c.rawDate)) {
+      eventDate = c.rawDate;
+    } else if (/^\d{1,2}\/\d{1,2}\/202\d$/.test(c.rawDate)) {
+      const [d, m, y] = c.rawDate.split('/');
+      eventDate = parseSwdDate(d, m, y);
+    } else {
+      eventDate = parseHumanDate(c.rawDate);
+    }
+    if (!eventDate) continue;
+    out.push({
+      id: makeId(eventDate, defaultVenue, c.title),
+      title: c.title,
+      lineup_text: c.title,
+      venue: defaultVenue,
+      city: defaultCity,
+      region: country === 'AU' ? inferAuState(defaultCity, defaultVenue) : 'North Island',
+      event_date: eventDate,
+      event_time: null,
+      ticket_url: c.href && c.href.startsWith('http') ? c.href : pageUrl,
+      source,
+      image_url: c.img && c.img.startsWith('http') ? c.img : null,
+      country,
+    });
+  }
+  return out;
+}
+
 async function scrapePlaywrightPages(country) {
   let chromium;
   try {
@@ -367,7 +828,12 @@ async function scrapePlaywrightPages(country) {
           { source: '170russell', url: 'https://170russell.com/events/', venue: '170 Russell', city: 'Melbourne' },
           { source: 'livenation', url: 'https://www.livenation.com.au/event/allevents', venue: 'AU Venue', city: 'Sydney' },
         ]
-      : [];
+      : [
+          { source: 'livenation', url: 'https://www.livenation.co.nz/event/allevents', venue: 'NZ Venue', city: 'Auckland' },
+          { source: 'trademarklive', url: 'https://www.trademarklive.co.nz/', venue: 'NZ Venue', city: 'Auckland' },
+          { source: 'trademarklive', url: 'https://www.rockthebowl.co.nz/', venue: 'Bowl of Brooklands', city: 'New Plymouth' },
+          { source: 'trademarklive', url: 'https://www.flw.co.nz/', venue: 'NZ Venue', city: 'Auckland' },
+        ];
 
   if (targets.length === 0) return [];
   const browser = await chromium.launch({ headless: true });
@@ -380,12 +846,19 @@ async function scrapePlaywrightPages(country) {
         await page.waitForTimeout(2000);
         const html = await page.content();
         const ld = extractJsonLd(html, t.source, t.venue, t.city, t.url, country);
-        console.log(`[playwright] ${t.source} -> ${ld.length} JSON-LD events`);
-        results.push(...ld);
+        if (ld.length > 0) {
+          console.log(`[playwright] ${t.source} -> ${ld.length} JSON-LD events`);
+          results.push(...ld);
+        } else {
+          const dom = await extractRenderedDomEvents(page, t.source, t.venue, t.city, t.url, country);
+          console.log(`[playwright] ${t.source} -> 0 JSON-LD, ${dom.length} DOM events`);
+          results.push(...dom);
+        }
       } catch (err) {
         console.warn(`[playwright] ${t.source} failed:`, err.message);
       }
     }
+    results.push(...(await scrapeTegDaintyPlaywright(page, country)));
   } finally {
     await browser.close();
   }
@@ -520,6 +993,49 @@ async function scrapeCountry(country) {
       const htmls = await Promise.all(chunk.map((t) => fetchText(t.url)));
       chunk.forEach((tour, j) => all.push(...parseDalTour(htmls[j], tour, 'NZ')));
     }
+  }
+
+  const [swdAtom, swdHome, ftHtml, phIndex, ymIndex] = await Promise.all([
+    fetchText('https://swdpresents.com/blogs/news.atom'),
+    fetchText('https://swdpresents.com/'),
+    fetchText('https://www.frontiertouring.com/search/tours?fields.tourType=current&orderBy=fields.startDate'),
+    fetchText('https://thephoenix.au/'),
+    fetchText('https://yourmatebookings.com/tours/'),
+  ]);
+  all.push(...parseSwdPresents(swdAtom, swdHome, country));
+  all.push(...parseFrontierTouring(ftHtml, country));
+  const phUrls = parsePhoenixIndex(phIndex).slice(0, 12);
+  const ymUrls = parseYourMateIndex(ymIndex).slice(0, 12);
+  const [phPages, ymPages] = await Promise.all([
+    Promise.all(phUrls.map((u) => fetchText(u))),
+    Promise.all(ymUrls.map((u) => fetchText(u))),
+  ]);
+  phUrls.forEach((u, i) => all.push(...parsePhoenixTour(phPages[i], u, country)));
+  ymUrls.forEach((u, i) => all.push(...parseYourMateTour(ymPages[i], u, country)));
+  if (country === 'NZ') {
+    const gv = await fetchJson('https://www.goodvibespromotions.com/tours?format=json');
+    for (const item of gv?.upcoming || []) {
+      const title = decode(item?.title || '').trim();
+      const startMs = item?.startDate;
+      if (!title || !startMs) continue;
+      const eventDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Pacific/Auckland' }).format(new Date(startMs));
+      const venue = item?.location?.addressTitle || 'NZ Venue';
+      all.push({
+        id: makeId(eventDate, venue, title),
+        title,
+        lineup_text: title,
+        venue,
+        city: 'Auckland',
+        region: 'North Island',
+        event_date: eventDate,
+        event_time: null,
+        ticket_url: item.fullUrl ? `https://www.goodvibespromotions.com${item.fullUrl}` : 'https://www.goodvibespromotions.com/tours',
+        source: 'goodvibes',
+        image_url: typeof item.assetUrl === 'string' && item.assetUrl.startsWith('http') ? item.assetUrl : null,
+        country: 'NZ',
+      });
+    }
+    all.push(...(await scrapePlaywrightPages('NZ')));
   }
 
   const concerts = dedupeConcerts(all);

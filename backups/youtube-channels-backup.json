@@ -1,0 +1,7593 @@
+{
+  "exportedAt": "2026-12-30T07:16:24.390Z",
+  "counts": {
+    "videoSourcesTotal": 535,
+    "videoSourcesByStatus": {
+      "approved": 436,
+      "rejected": 99
+    },
+    "videoSourcesLabels": 32,
+    "bandChannels": 31,
+    "djChannels": 25,
+    "djArtists": 46,
+    "artistAliases": 4
+  },
+  "videoSources": [
+    {
+      "channelId": "@Filthnc",
+      "handle": "@Filthnc",
+      "kind": "artist",
+      "artistNames": [
+        "Slam Band"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "@gojira",
+      "handle": "@gojira",
+      "kind": "artist",
+      "artistNames": [
+        "Gojira"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC-FsT1b7rc-mKVOjikjw5jg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Sleep Token"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC-KTRBl9_6AX10-Y7IKwKdw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Arctic Monkeys"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC-MrZpsls4lqmSEgl3jKxxQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Aversions Crown"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC-YWvtG0eKGhkDfs_7DFxKA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Faith No More"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC05WaqA-0OLM5Y7NmmHq1hw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "As I Lay Dying"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC0HZ7oBniMsRBI4skF6LClQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Testament"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC0L1UZsfCTUu15xPUoMkyfA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "coldrain"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC0NV5iRVirkMhR9XJbZoePQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Alien Weaponry"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC0nS0FSoouwc_Nm8g6DnH8w",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Lorna Shore"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC16zGxZ1weXDUXzRYwtfPqg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "PVRIS"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC17uEabSdgJACKriY_PtWtw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Within Destruction"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC18g_XjkdiXiL47PWgDZ5CQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Terror"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC1S984IBZ_q01JX5j2qp1rg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Filth"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC1TAp7wegA0AoGJ5kJmHbPw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "New Found Glory"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC1Zvw4vEriIZta80U_pUEaA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Kim Dracula"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC1eB_mQ2BsN5IRQflqoFepQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Left to Suffer"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC200qebkD-H4BEaj71s-ijQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Thornhill"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC265HAncdyipkQ2-yV8C_Cg",
+      "handle": "@WeareJynx",
+      "kind": "artist",
+      "artistNames": [
+        "JynX"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC2IsdJDn27v5qD-nRaop6Ow",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Currents"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": "Currents"
+    },
+    {
+      "channelId": "UC2K60sapYBdtgbw00eCGvpQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Texas in July"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC2P1n0rQG2PtWe7-xEi306g",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Sleeping With Sirens"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC2X--p_k7CXL_xdUDrEVCvQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "The Pretty Wild"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC2XMr58U7rZnL4AW0n9Ca8g",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Orbit Culture"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC2_Jxda_gHYEOv6C1AMTrQg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Fleshgod Apocalypse"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC2le-BGvWZhcULkkfNfdEGQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Cannibal Corpse"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC2qWxZHgnlwDvcmLqP23jrA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Fall Out Boy"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC2zSHTbBI0TMxkx_uRy-Wsw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Vended"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC33_tIj4m1_XaqfFcomShvw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "BABYMETAL"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC3Oz9jPqEApA8B464wZga7g",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Void of Vision"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC3SOnRBFUDLmycqhm4e_dTw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Kailee Morgue"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC3gTp-3Ra28mpZwyo_xeMxQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Attack Attack!"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC3xhyrtTamVuGNGq5l6bPhw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "PALEFACE SWISS"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC3yCOzExchddAYGEMUd6LzA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Structures"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC45-01kcJeBvPczl1_22KXw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "HANABIE."
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": "花冷え。 (HANABIE. Official YouTube)"
+    },
+    {
+      "channelId": "UC48vpdaG8NDvEGLj11XPPZQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Judas Priest"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC4A876r7anuoxMbFuLxJe7A",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Distinguisher"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC4BSeEq7XNtihGqI309vhYg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Jinjer"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC4NBXLFNA_12JMAYzUmt5zg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Despised Icon"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC4UQFLK99sYuG1b8oRd5BvQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Trivium"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC4_yA-FDGB3Zwmk96E7yujA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Lamb of God"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC4a5d57ZAWl999-YXw0C1Vg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Nine Inch Nails"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC4rU2VsGfkQYVWifao8Es8g",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "The Wonder Years"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC4xP2jDF7p_-VglbWXLqFAg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Bleed from Within"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC53V2K1yPMC0s31KTWdWwuw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Heaven Shall Burn"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC54RgORww0lUMVq4NwdwANQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Killswitch Engage"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC5JJO_zdHHllvn4527rrkpQ",
+      "handle": "@braindrill666",
+      "kind": "artist",
+      "artistNames": [
+        "Brain Drill"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": "Brain Drill"
+    },
+    {
+      "channelId": "UC5MWh1k90KULpPOeXAzoIZA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Motionless in White"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC5d3EwBqgsmHHyBCcq_Af_A",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Beartooth"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC5mX9jQdmMRzCLfOJmeyhsg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Machine Head"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC5tnt-FhWo47JSp720ObIaA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Cursed Earth"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC5zU9uDbWQh6YW8qY5JsTXw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Sum 41"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC60zs-e4wWQrY0arpy9Hm1g",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Light the Torch"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC6AmUA_ci-otvnkaEqGhASA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Black Tongue"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC6FTT1QO4JSEqFmPrJwCENQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Callejon"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": "CallejonOFFICIAL"
+    },
+    {
+      "channelId": "UC6VF0xK77Cz78sESQH-ZNPg",
+      "handle": "@ImmoralistVA",
+      "kind": "artist",
+      "artistNames": [
+        "Immoralist"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC6WCQjfkWnDWvFfw_YDrq5g",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Slash"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC6ly_u2ufiHGpYzC_28-8zw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Korn"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC7-YMmnc0ppcWmio8t1WdcA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "System of a Down"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC7IZbkKDd20v6Ni_vFX63rQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "The Prodigy"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC7KzjYfJvfCTFvbMbw_BhUw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "SVDDEN DEATH"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC83JzpBMoHBTQYjcKPBWQkA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "New Years Day"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC8CtruQrGXrRkFgPRhDr7Ug",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Good Charlotte"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC8J68VHEnCVH4r7Pe01UoLw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "The Color Morale"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC8JE00xTMBOqKs7o0grFTfQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Poppy"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC8Mj8S4i3qTfrODM_IOyxRw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Dayseeker"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC8TjYotYt8uYM0JsCtuNQaw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Incubus"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC8Wf1ZcdMwN8fo22yXilExA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Monuments"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC8YyEjOExG8y0jgc0-AbyNg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "The Acacia Strain"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC8hr5hOnq7pcfdUPsGeIk-A",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Depths"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC96-b2czte8JLne1C6uJ18Q",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "The Algorithm"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC99gXrm2NHOlKVLuKIk6IGA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Airbourne"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC9UrqyY1mljZF6rfyDT-ENA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "jxdn"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC9_TDkQ4r9NDbv3ptxkMuVQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Half Me"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC9qjDzIQoyW3USlw__qdmnQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "In Flames"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCA7S5M8w5X4P1NRzaJ4lsrg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Slayer"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCAOiVaJJlH0Oduv48NN0mMA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Ghost"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCAR30oDTNbJE-Zd2NDg1mTQ",
+      "handle": "UCAR30oDTNbJE-Zd2NDg1mTQ",
+      "kind": "artist",
+      "artistNames": [
+        "Electric Callboy"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCAZtC3nKx-BGomyQz0Vhh3Q",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Nothing But Thieves"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCAayZDDj3uom0QpSJiwLoUw",
+      "handle": "@BringMeTheHorizon",
+      "kind": "artist",
+      "artistNames": [
+        "Bring Me The Horizon"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": "Bring Me The Horizon"
+    },
+    {
+      "channelId": "UCAdjQL8tTLHLPOwfJLD7mGg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Hollow Front"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCAsj2_FVVCxmrAM6W7j_iFw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Wolf Down"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCB0JSO6d5ysH2Mmqz5I9rIw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "AC/DC"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCB6R4ceqzkFiNX6FjDNzuKw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Alison Wonderland"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCB7IUPuXfBt7kMHVRniwO1g",
+      "handle": "@BEMAX1",
+      "kind": "artist",
+      "artistNames": [
+        "BeMax"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCBDN_Hl60OdiKfsouY7dtwg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Dark Funeral"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCBEIiXDFatzq7ywkpjU9tIw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Mothica"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCBEWNR_x89cYolTNhuV7-Fw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "nothing,nowhere."
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCBHhdnYxvu94yefpeZABY9g",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Dream Theater"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCBIfc-9Ii63Vot9JTCSIUDw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Ameonna"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCBV0ixEuO3px_tXA3dobrdQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Revocation"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCBXuel9FRL3qFEuiML9U1jw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Butcher Babies"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCC4or-5rpOOin4FTlY6Pksw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "In Dread Response"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCCZGYab5SpD0I7Z5JqJZgww",
+      "handle": "@mychemicalromance",
+      "kind": "artist",
+      "artistNames": [
+        "My Chemical Romance"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": "My Chemical Romance"
+    },
+    {
+      "channelId": "UCCcn1f6IDJyXVNYoiYIGZFw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Journey"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCDHYvX59tn7G78BoTTlOx8A",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Banks Arcade"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCDSx-duwqAqiYvtD3cjnpSA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Blanke"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCDdKEz8e7m5g-hXg42-HBQg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Black Veil Brides"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCDe08Fs0s0YKJuk5h45csAQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Polyphia"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCDs5eijH8yZfD8A0uoiFX9Q",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "A Skylit Drive"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCDzB7hPwj9qoL_bKEb2atFw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Northlane"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCE8fqIwEVqDeMEVqsgs0nrg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "For Today"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCEIeoYVgJT6sbwhKWoIzN8g",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Aborted"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCEN_tYgqABrX0Fad0KQo6SA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Orphan"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCEtBVHMgm0oLyERk3apcM7Q",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Fear Factory"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCEuOwB9vSL1oPKGNdONB4ig",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Red Hot Chili Peppers"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCFMGf4zOwXYLechTCqHcWpQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "The Black Dahlia Murder"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCFMZHIQMgBXTSxsr86Caazw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Nirvana"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCFPzKZg-By8_DtBJiEDLcJw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "NOAPOLOGY"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCFTTpgE9rQlt1Ig25SiunDw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Crooked Royals"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCFcqi7MrlzIp9RMTtUlxE8g",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Avenged Sevenfold"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCFeCvEjX56ReS-O3QHdyjbA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Jimmy Eat World"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCFhycDuNLpDeg6ksgx22p_Q",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Silent Planet"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCFwZUc0XGKdVBn7deieUasA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "The Used"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCGE9SkYwvURpVBWHPO3Ck_Q",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Asking Alexandria"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCGGhM6XCSJFQ6DTRffnKRIw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Muse"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCGMADPb_JkYgeMZJjgVAN6g",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Andrew W.K."
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCGjEbsGoyWSJlMjzuWM4FKQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Thy Art Is Murder"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCGsEybBSWojd5G1u3I8tRGw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Viscera"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCH3Dh_DKnsMlJOgu5HPTWPg",
+      "handle": "@WhiteZombieVEVO",
+      "kind": "artist",
+      "artistNames": [
+        "White Zombie"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCHKSayVT2Ks-gQBXmMLGTag",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Soundgarden"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCHSO-EA-qfxAbV8jQiSfH4w",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "ten56."
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCHWJD3niQpHco1UjPYW0epg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "King 810"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCHWg-o4uttu19ZDpAi3V7Hg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "We Butter the Bread with Butter"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCI9Xg5yIJRDcHsjLXM8qWUg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Shrine of Malice"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCIKT9lPoSdK2zgHZ0WsdOww",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "From Ashes to New"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCIKksZV9MLEW1r1O2_U3ZPw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Misstiq"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCIPN3XIDtyAVP6GWYsE7pQQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Arch Enemy"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCIUA7-MNA9NyrpimQo7Dw8g",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "DragonForce"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCIW52X5MDtlZKoA-DB-TI8Q",
+      "handle": "@darkobandus9645",
+      "kind": "artist",
+      "artistNames": [
+        "Darko US"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCIXPW2ilH6B84asawNZwn4w",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Venom Prison"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCI_ibbxHtF92pAQU-UIrjDQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Distant"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCIak6JLVOjqhStxrL1Lcytw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Guns N' Roses"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCIb_YuBoltulQwy_Hk9vLKg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Stitched Up Heart"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCIlCG-eRqxjgtbbp9AzeNeg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Nekrogoblikon"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCJF9MkMFCglAnMTts8dy3_Q",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "GWAR"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCJIo0FIYe5M-P1BYwAXRBig",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Killer Be Killed"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCJOM7I8PSv3x-pxDy1hJzUg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "愛探眼影"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCJhe07czqzg4UzpjvQWkmMQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Breaking Benjamin"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCJq-RYYVxDJWrReqfGjwjdQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Magnolia Park"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCK33kufuprDPsfRPkMfgoRA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "FEVER 333"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCK9X9JACEsonjbqaewUtICA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Alice in Chains"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCKTIpsCAjdIHCKQxXldqlSg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Korpiklaani"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCKlqwWFcWbjtemdlCEjOrjQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "No Zodiac"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCKsHNVAOadrboThsH5qXKTg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Humanity's Last Breath"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCKxC9ral9fIJnX07mErNHYw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Vana"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCLGrX1tD5S4WbnnPrc-bt5Q",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Sworn In"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCLOMDtSVuVeQJrd0Cq2tGAA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "NOFX"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCL_fSI48UT8FaFbb-RYEuww",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Like Moths to Flames"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCLhcQ0bBZTLipRJ7D42Riow",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Nik Nocturnal"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCLlHM4OBaGkV4yQ72y_Tp_A",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Earth Caller"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCLwfdu_6lmicZXx1RJj1mPg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Guilt Trip"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCLwilHUz4El9wZz78DCFoWQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Mayhem"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCM10srINLaSQFrcDVmHV0gA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "HIM"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCMp7FseFvPnWMM9oouv_ohw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "My Ticket Home"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCMqxtxW33P-bc8b9_WHAk0g",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Four Year Strong"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCNBjcNF5kf4wqsialHMA01w",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "King Parrot"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCNCYBBI44YViXw7vBrqCZcg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Bullet for My Valentine"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCNOtYZqf_m0Wx5AFHR7offg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Invent Animate"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCNZhZXoZ4e7P2yLfeRsQEHg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Buried in Verona"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCNdVE1GB5gkqWwDcqZdillA",
+      "handle": "@kittiechannel",
+      "kind": "artist",
+      "artistNames": [
+        "Kittie"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCO9wYfwEZD9W2cOSIvDHLxQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Protest the Hero"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCOJZ1tna8yj8mAEITPkHNCQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Slipknot"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCOi91U744e2YRmq24kyuLJg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Enter Shikari"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCP0efewXEcuCddMFLjlCDJQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Parkway Drive"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCP2uxfZ9lfeqY2nkUkoPtvg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Pendulum"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCP3EX5VKeaG4Oa2qTKPuEFA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "The Offspring"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCP5O_Y-RbtVJUEv4uLP-O8A",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Turnstile"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCPNN85BKmXoHML4N6-6vV4g",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Stray From the Path"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCPP0hCej0JX5hBT7p00N-Sw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Mental Cruelty"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCPSso4A-41Rth8KMf0O40iw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Noisia"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCPXG9v3xQFPNYoSIWgrLgPw",
+      "handle": "@thedealersound",
+      "kind": "artist",
+      "artistNames": [
+        "Dealer"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCPfMDwzk8gCMOAZaJ9JEsgw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Living Colour"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCPg_FoJeD3drwPeS6xjD9FA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Zeal & Ardor"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCPqprh7ZjofSvmAYJ-UlkZg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "LANDMVRKS"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCQDsiRE--IQe5ycCLeetIxQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Deftones"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCQH3-LheW109oRm0f4JatDg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Converge"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCQTjshmFYD-Jr2VTBMNOGnA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Berried Alive"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCQUMw_eVc2eQ-Yzx_Lc_FRg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Dayshell"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCQjE9rDg8ikiB_4TKd9wqlQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Archspire"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCQjw3b3Ay5zMmEHUAxL93Rw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Five Finger Death Punch"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCQm8omJThW4FThLYt-lRLkg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Animals as Leaders"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCQplNm-x4gkwN9VQ9oGiLmA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Terror Universal"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCR7Ls5FuT6UKTcsMkcwgCUA",
+      "handle": "UCR7Ls5FuT6UKTcsMkcwgCUA",
+      "kind": "artist",
+      "artistNames": [
+        "Mastodon"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCRDAAwRszJt90FmM_A4-naQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Code Orange"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCRFHKKNGdaIs9NaULSUuKGw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Drowning Pool"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCRI6wCKfSnnWLry--0HhqJQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Crossfaith"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCRZvImLvRIE5BoZvmVHMTqw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Ice Cube"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCS0TDNQROGNJbM_tcK9CR_w",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Carnifex"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCS1eAN58NsXXxSN52GNsOrA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Acrania"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCS7Nfg5w3NjYemXfcELZ0pg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Decapitated"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCS8-ccff2oGbG0Mx7UOuKYw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Amon Amarth"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCSLQKylf_bibeVwMnBO1MRg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "All Time Low"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCSbQeLP-A97Pj54TOxqgBhg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Rinrin"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCSgA-7wr0sbgryf9mWwnnTw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Memphis May Fire"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCSm-bWIiSrMbkL7vSMpgVbA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Ingested"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCSrkErpoV1Vp5txDuwImFDA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Mushroomhead"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCSs38VPbAqfnf2nX5h4FuDw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Polaris"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": "PolarisAus"
+    },
+    {
+      "channelId": "UCT9amsV69EwvjpTDLVqyewg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Alestorm"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCTM6TiW7jXmdKoaPZahan7A",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "The White Noise"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCU5AbNuMPGB491GcqXuzwKw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "$uicideboy$"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCUW-wQUSx8cGzxt_nTwTNbg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Termina"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCUbmjicJwBi12ogbOeeozTA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Defiler"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCUdInBsFb3TDQ27VKxXDtDg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Brand of Sacrifice"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCUu7ChMTu0_qQsIZ4YSse-w",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Between the Buried and Me"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCUyZKV9kqbckP1CtcNJsz6A",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Aviana"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCVWLOM5QBtzP2hD-h232XwA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Feed Me"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCVYcBnEt9RUSCNQHmn4RLzA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "The Butcher Sisters"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCVbRGNXwrOMEZ1qzGBPf-ow",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Wage War"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCVvv7hEv2StiEdNarVoWelQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Excision"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCVzLNCORXoeFk310EHCg3QA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Kellin Quinn"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCW34YNObtG1y17eVXWKcVOw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Deathstars"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCW5BDdlDyw57FWhGVcI-KoQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Hands Like Houses"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCW5bPOVKOxDBNlIQBacw6Ow",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "The Amity Affliction"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCWF6QBQeAM23vAUKT6b1aSg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Knocked Loose"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCWPJj5mMtj0M-YVdfgpKPMQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Ennaria"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCWhD0VgQnYhb9ZcuLzE9RNw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Bowling for Soup"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCWhd8smWZSFEjbnl9Bxt01Q",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "AFI"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCWit3NXmHJKcr1BaQ6NS1Bw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Chimp Spanner"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCWpgghuztY5bSqra0uOdOlA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Thrown"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": "thrown"
+    },
+    {
+      "channelId": "UCWx2G9MJzAaIvQp2CPwq2-g",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Born of Osiris"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCXFnyuz7PKU2g2P83I1EYMA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Vildhjarta"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCXHYpgbMw0y9eMoTWenDaTQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Make Them Suffer"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCXN3jg1BrFxoyJHtoq3--xA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Atreyu"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCYAYaQvn7c3frsuBDy22jfQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Mélancolia"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCYEK6xds6eo-3tr4xRdflmQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "deadmau5"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCYFvlwgT7H_1K2qAPLXef7g",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Issues"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCYY158T1shyne7i3C9GV-UA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "DIR EN GREY"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCYaSz9Ywjgv7J_Wjdx2Y37A",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "The Devil Wears Prada"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCYehkfWFUgpMAkchZN_MlOw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Skindred"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCYnnOrDXJH0GqPnwsaHm-XQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "After the Burial"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCYobZdR-x5ZJ_C05BSa-lcg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Maezi666"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCYp3rk70ACGXQ4gFAiMr1SQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Rammstein"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCZ74AX0NMQaAncNWFru8D3g",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Turisas"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCZU9T1ceaOgwfLRq7OKFU4Q",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Linkin Park"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCZx8VJlQWPv4HGs0fRWpSJQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Hatebreed"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCZzZJcadWlszIvI7CmntVbA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "All That Remains"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC_By14hK_6sTsA5DInKdgeA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Ov Sulfur"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC_KZ6lUe4JU01qELYUsvSvQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Suicide Silence"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC_TVqp_SyG6j5hG-xVRy95A",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Skrillex"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC_jfHxaQRH0Dkl2ev9sLi6A",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Tallah"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC_k8KFBzEf0uQ8LRFSAgSUA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Avril Lavigne"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCa4prrpK1kPvRPGAO9lLDJg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Vexed"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCaBjJTnJAgIufPaUHN2fPrA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Gutrectomy"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCahr_3_a47PMb9Y-E4jNXvA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "The Holy Guile"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCaisXKBdNOYqGr2qOXCLchQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Iron Maiden"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCb7Qq0icEuZnjpoX_sbE11w",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Enterprise Earth"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCb7rLL14riAGkvB5cKooCvQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "The Browning"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCbUlnnMk-KjDxhA_ESAMJkg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Story Of The Year"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCbg_n0hovTYuCWuOcLvvvlg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "August Burns Red"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCbirjI1K3MGu0-Y1gTBNR5w",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Marilyn Manson"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCbr4URkdXEAhdsELDjIAzKw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Crystal Lake"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCbrwaeSgw80p_VTFW396Zbg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Kanonenfieber"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCbulh9WdLtEXiooRcYK7SWw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Metallica"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCc7_woMAIVIW2mAr1rPCsFQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Paramore"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCcIRZxNH7xcEt1fu4pfqFRg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Dropkick Murphys"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCcThlgclYFXZKADA3IprryQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "SeeYouSpaceCowboy"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCcZd1CCYQVxRDdEXoWS6x0g",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Coheed and Cambria"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCcfVrE3mmeQZ_RN3u5cUECA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Skepta"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCclo9P5aWVQ97jSWVgRknPQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Suffocation"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCcpkOpbC00zTcoM_cZ-Ns8w",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Fit for an Autopsy"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCdIh_zw9eG1kZhQto2CYkRg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Devilskin"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCdVMdmxfujDnidsL-E_vfYQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Times of Grace"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCdal9Usw8wMDSDWIAZCRcyQ",
+      "handle": "@traitorsband",
+      "kind": "artist",
+      "artistNames": [
+        "Traitors"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCdbJCOYEJ5Z9hlx2jXX5ulg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Steel Panther"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCddHnokkt592bK-gFjwoIyw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Chelsea Grin"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCdoRo51zNbTpLU_sl6Hyskw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "The Gaslight Anthem"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCdp-kaIi7YO2WmNQ-LafmpA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Architects"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCdvlHk5SZWwr9HjUcwtu8ng",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "blink‐182"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCe3JCin4Gnv9azlWnAs5keg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Ozzy Osbourne"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCe9rl8k6yymUeVzzXfFGWwA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Godsmack"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCeB8d73jg7xk5Mb1YNrxsnQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Stone Sour"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCeWSsy6hPAxThTS6QSAVwAA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Yelawolf"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCe_kt0RDJzY6S9NnPLqKysg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Body Prison"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCecApJqu3U-calm_R25PU7g",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Showing Teeth"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCet0ZrYmw-V_hsGPb7KsiOQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "HEALTH"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCevn3WJiZEdse2quTWPEvvQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Kvelertak"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCex8j-hd7QwiSIf7h3JMVjA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Cattle Decapitation"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCfAKWhsYaccd41ZjMveoSrw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "The Korea"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCfIXdjDQH9Fau7y99_Orpjw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Gorillaz"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCfM3zsQsOnfWNUppiycmBuw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Eminem"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": "EminemMusic"
+    },
+    {
+      "channelId": "UCfVczXnryp-xB2xBG3ocUgw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Periphery"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCff1-q2RtyLb31sEvjbPNug",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Immortal Disfigurement"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCfuDHzselY7v9uPdbdjHOiQ",
+      "handle": "@Confessionhardcore",
+      "kind": "artist",
+      "artistNames": [
+        "Confession"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCgN1463ngpGdCpAbCBGFteg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "I Prevail"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": "I Prevail"
+    },
+    {
+      "channelId": "UCgSFuJpYy7QHxEoVkAevkOQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Whitechapel"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCgg-TIB8uG0tlGnJvVe0y6g",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Dimmu Borgir"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCgj23Szu6ZYEvxiJCFjQ_7g",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Volbeat"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCgt4LLJrIx633gecCwAFd1Q",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Koven"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": "KovenUKMusic"
+    },
+    {
+      "channelId": "UCgtgnFiB1nsbq6lIaSh_R3A",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Imminence"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCh-r8pJtL2tIqW-ZJkD2-9g",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Volumes"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCh1EDMjGjl91-R9L1Y6ydKQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Betraying the Martyrs"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UChQX2wceV5C4KemXg1gEyhQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "To the Grave"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UChQidgcBzCuN2IOQ6s1wRFw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Silverstein"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UChTDORxN3YPmasEurM6kRoA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Pantera"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UChWc6ilKdVM1Cz--wGMW_Zg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Rob Zombie"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UChbKN0mSPmv0Ov5NxBT8cFg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Dal Av"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UChkRHfQavQPQo2x5JkATA0w",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Combichrist"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UChmRfFrxabJc55fFrfVSltA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Sylosis"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCi2KNss4Yx73NG0JARSFe0A",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Foo Fighters"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCiPlac-xYG2AuSLh5JwYzzw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "La Dispute"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCiSQf6v-4cNmbEFdind5z2Q",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Within Temptation"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCim9z4PPGnxUVg4PUBR2rsw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "The Halo Effect"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCipLjr-h2iaEBWMJVfK2e2A",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Lynyrd Skynyrd"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCitCLzbYaHek0M0SM9ZyCew",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Bilmuri"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCitCoejtkfQAdvc1uozw-KA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "WARGASM"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCj2No4ymXXAWhTh_svaY9bw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Dying Wish"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCj7gK7sJAtlNnflInDplG2Q",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "The Story So Far"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCjERtKPX3sKYHGrXLhoeUAA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Patient Sixty-Seven"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCjQhd1APsd5NQhiVZV7GYzg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Sabaton"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCjTXC0W1gKzpXG28CPzGVcw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Shadow of Intent"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCjWOBUl70PDMfscyuMkcXCA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Skarlett Riot"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCjevoBHvQhaboWD5_p0RauA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Destroy Rebuild Until God Shows"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCjj9ewTJYkVjuXBVrSlpMug",
+      "handle": "UCjj9ewTJYkVjuXBVrSlpMug",
+      "kind": "artist",
+      "artistNames": [
+        "A Day To Remember"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCk41NNFKFLqffqu84Oef_tA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Samurai Pizza Cats"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCkMYR1Nerqm5U6LQZpayMhg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "While She Sleeps"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCkmEoZbpH7jPCe1_Ym4XJdQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Dance Gavin Dance"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UClOEFUcpvtIpsby9g9hIU7Q",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Fallujah"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UClQT6Vnsm6BUm0I5kR26EkQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Pearl Jam"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UClU8oIv1eiIWmRixPbpCfOA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Hacktivist"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UClV0x3k5Oxm7vREoLEOPeGg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Eluveitie"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": "eluveitieofficial"
+    },
+    {
+      "channelId": "UClVqgQ87G6YgpiNlB9WoM1Q",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Signs of the Swarm"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCl_UnIATQ5OS9w-Cdl4UsOQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Frozen Soul"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UClh7a3djtZm2V8JvUU09b3g",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Varials"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCluKxTPWFCb1gs5lFq34Utw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Cane Hill"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UClv9Un4KGvyDNrmi_Q7nKmw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Alissa White‐Gluz"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCm2MkB7twKnwFViykMH1SeA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Masticated Whores"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCmGUkKJW-f3nqYjUOB2bvTQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "A Night in Texas"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCmHhviensDlGQeU8Yo80zdg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Dr. Dre"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCmQSJTFZaXN85gYk6W3XbdQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Opeth"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCmRHYcDCo73_sfYBuS28SHw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Tactosa"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCmWxquutalJ1ZjdmWLdlhSg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Spiritbox"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCm_W_hbwbzJE8w52jZ2NO0A",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Rage Against the Machine"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCmeDeURJ8-s1WNoFL5bR10Q",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Underoath"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCmzIxXC9rY3EiEQuqVL7p6Q",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "The Ghost Inside"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCnKEzZoCBtqwuJmM65VdCzQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "BROJOB"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCnUSFqfwujMpif6d0t4dZvA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Dethklok"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCnfT-vsQ3vXUQD0xJBdDfOQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Stick to Your Guns"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCnflc7QsyMT-yjq4_4VuDGw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Rose Funeral"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCnlf4amtRK4wih3PGwwJm_Q",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Caliban"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCo3zX5T6uPPd6m1hcs3o1fg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Angelmaker"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCoFl689sYMJfI1pZxWqlQgg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Jauz"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCoGGjx6IVfbASYYUQ31i7eg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Bodysnatcher"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCoLAHT7dttw8IatH3sKdmuw",
+      "handle": "@Thatyellaharper",
+      "kind": "artist",
+      "artistNames": [
+        "Harper"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCoO96UN3gv5WohJA8QuMgXQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Cypress Hill"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCocfdCiKujljqcGC-STMsCQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Stone Temple Pilots"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCoi1iAjO1KEpLOtlbtqIp_Q",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "The Word Alive"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UColXC2RSYwtydHYml5zSTnQ",
+      "handle": "@BodyCountBandOfficial",
+      "kind": "artist",
+      "artistNames": [
+        "Body Count"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UComadqUUzzzN9k-XN5Bcnog",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "FKA Rayne"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCpkYRsmyqlzkrSYwPSSXRyg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Wind Rose"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCpyd6cISLzW-c6UKfdmGZgw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Mugshot"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCq2g_Vcu3J1OwNRmdTNoxYA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Mötley Crüe"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCqC_GY2ZiENFz2pwL0cSfAw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Green Day"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCqKkycOM23Jcr_bJyR9owLQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Woe, Is Me"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCqQPtxhuPyg0CFMopoZ8Y1g",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Behemoth"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCqQnPRwn_rP6a4073Wz5TZQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Kerry King"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCqlWvL7xHCsNlC-4sP0s01g",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "We Came as Romans"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCrHiP_tOJ0aGeG9HGbOKHdw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Borgore"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCraPpF98TgLnoL9QwT8vQBg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Ice Nine Kills"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCre_5futd_kGkrSlL83n3pw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Bad Omens"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCrh0I8I0l6eAj2DuW0GE_Fg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Of Mice & Men"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCrx-X329UKv0Y06VhfpFVvw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Black Sabbath"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCsKEHIg35jW34Xdzm1ZW5pA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Killstreak"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCsnBzXuzzsrJKArgWtJxi2g",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Soulfly"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCsp-_mUeq7S87lZXZe_kTWQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Ghøstkid"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCsyBVa0eTR-lL0sRnKpIe8w",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Ghostemane"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCt-YVDXx-aEqwiPHkopZABg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Metal Allegiance"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCt45cCa_IZ3hF6PBmznroug",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Paleface"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCt8tzdZL0Hl1hQDimWJR41Q",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Dartz"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCtQW_5x8SjD6o6Bzb3HeI2w",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Alpha Wolf"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCtbUrMDlQY0QQRSqHL5JbRQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "NERO"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCtcweOkME_1z-Jb-HOwiaxQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Abörted Hitler Cöck"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCtyijsY3dTinDF1kOF4P5jA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "In Dying Arms"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCu8y_F8s4ESVHa-2N035yOg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Saltwound"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCuC5RTdwMhFfVlfZQTiV_xA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Attila"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCuZPtWDsczOuztPMUr0mmpw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Corpse"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCueZm-grmoiLK0_tom_-5Xw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Sanguisugabogg"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCuunZEbo3XJFR5q1neQNXnw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Infant Annihilator"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCv011hIm-QqpgDGt32xrIRA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Maggie Lindemann"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCv42RmpB6iwadGz6n818l6w",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Alter Bridge"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCv59eulZdXWMBMPTJJiK1Aw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Sunn O)))"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCvJuiiAcnYDhdemqitgFlGA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "I Killed the Prom Queen"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCvW1rSUzDMoT4Qdeep-c-Ow",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Neck Deep"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCveWMJeHgcIUPMnFzd7Vxjg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Disturbed"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCwa_1qZHqIGupwT1JrdJr7w",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "3 Inches of Blood"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCx2op0Cvq3d6NQUf9B0wBQg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Escape The Fate"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCx8Ju5UQibU_6AzhVl_mXgQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Wednesday 13"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCxBrjqAuJ8oZ2B1IOEueKhw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Kill the Noise"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCxJVqQZ1YQv_p_E_GXlRfxw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "The Last Ten Seconds of Life"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCxmBX4iNhkr4dX4Zsx_AXrA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Crown Magnetar"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCxqlUg63ZQpDq86jv1Tm_ew",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Knuckle Puck"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCxr-noflRdHJ2v2mVHB86rA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Slaughter to Prevail"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCy255kU2vzTn2xL5dSJA2kg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Senses Fail"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCy27yRGCANDSrvQWzh5VuNA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Falling in Reverse"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCyAMV63OY0DRbKk6gGv6wJg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Cradle of Filth"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCyikrDipN6kQYOzvJs7sEmw",
+      "handle": "@DVSRau",
+      "kind": "artist",
+      "artistNames": [
+        "DVSR"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCyipvkWkNpmEQPGovalDjFA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Pierce the Veil"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCykSmBKCYoNuLtWE9ayNCQQ",
+      "handle": "@faceyourselfofficial",
+      "kind": "artist",
+      "artistNames": [
+        "Face Yourself"
+      ],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCz2dVGYGJjpjp_INV0UrHZg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Windwaker"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCz6iQk8kuB0nKNFKzz6Nyjg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "The Ready Set"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCzuqMK-C-K4S1Zg7fh3LzXA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "INFECTIOUS JELQING"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCzvBMFhS0gqjx1rA0bswiHg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "TesseracT"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCzycs8MqvIY4nXWwS-v4J9g",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "ONE OK ROCK"
+      ],
+      "enabled": true,
+      "discovered": true,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC-6umqcTBkl9IH4Z8Z-O1jg",
+      "handle": "@UniqueLeaderRecords",
+      "kind": "label",
+      "artistNames": [],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC-QQsWL3HfbGej91f9HkuEw",
+      "handle": "@FlatspotRecords",
+      "kind": "label",
+      "artistNames": [],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC4JNkNxIB9u2Yihx7lTZA5Q",
+      "handle": "@SharpToneRecords",
+      "kind": "label",
+      "artistNames": [],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC5TaZWeRgdN7klKM60Hj6rQ",
+      "handle": "@SeasonOfMist",
+      "kind": "label",
+      "artistNames": [],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC7KDgyjDfdFWYzHsnzAmimQ",
+      "handle": "@blackboard",
+      "kind": "label",
+      "artistNames": [],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": "blackboard"
+    },
+    {
+      "channelId": "UCAtlZO9a52JIhQRyXDRLaZQ",
+      "handle": "@SumerianRecords",
+      "kind": "label",
+      "artistNames": [],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCBJJDv_XQha4wwaudZUuxKA",
+      "handle": "@TragicHeroRecords",
+      "kind": "label",
+      "artistNames": [],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCC7ElkFVK3m03gEMfaq6Ung",
+      "handle": "@PureNoiseRecs",
+      "kind": "label",
+      "artistNames": [],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": "Pure Noise Records"
+    },
+    {
+      "channelId": "UCDE5Ezmxq1bNVak4lmkpCMw",
+      "handle": "@Epitaph",
+      "kind": "label",
+      "artistNames": [],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCG7AaCh_CiG6pq_rRDNw72A",
+      "handle": "@napalmrecords",
+      "kind": "label",
+      "artistNames": [],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCIAgiNh4buO61TFA2dJAVzw",
+      "handle": "@SolidStateRecords",
+      "kind": "label",
+      "artistNames": [],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCKMYrg58k3muz90hG0OSVhA",
+      "handle": "@FearlessRecords",
+      "kind": "label",
+      "artistNames": [],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCP5qVbug75g6vsNnz9lqVng",
+      "handle": "@3DOTRecordings",
+      "kind": "label",
+      "artistNames": [],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCPzqNMDV52voLuEj9wfnITw",
+      "handle": "@facedownrecords",
+      "kind": "label",
+      "artistNames": [],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": "FacedownRecords"
+    },
+    {
+      "channelId": "UCRRxSTgPUY0q_YToaczc2BQ",
+      "handle": "@RoadrunnerRecords",
+      "kind": "label",
+      "artistNames": [],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCST_KTjlK574mzXHDan7-_Q",
+      "handle": "@UNFDcentral",
+      "kind": "label",
+      "artistNames": [],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCSldglor1t-5E-Gy2eBdMrA",
+      "handle": "@MetalBladeRecords",
+      "kind": "label",
+      "artistNames": [],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCTZ35GQfSb0RsPdREhWZrtg",
+      "handle": "@slamworldwide",
+      "kind": "label",
+      "artistNames": [],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCToUNe4i9j_SlKGFl8MrQHg",
+      "handle": "@HopelessRecords",
+      "kind": "label",
+      "artistNames": [],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCU99YrwokkTF6ekMHJoN_wQ",
+      "handle": "@ClosedCasketActivities",
+      "kind": "label",
+      "artistNames": [],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCVjNgWlPDR7k9MinGWxFh_A",
+      "handle": "@PaleChordMusic",
+      "kind": "label",
+      "artistNames": [],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCYksGW7JYYv53UkN8Sitxyw",
+      "handle": "@ArisingEmpire",
+      "kind": "label",
+      "artistNames": [],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCZ1MMXmSTdv08py1kpdj1nw",
+      "handle": "@GreyscaleRecords",
+      "kind": "label",
+      "artistNames": [],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UC_E54fzF2BPsy7Ig4aDygWA",
+      "handle": "@RelapseRecords",
+      "kind": "label",
+      "artistNames": [],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCddGt8FwzmK_naWv9vcKZ5g",
+      "handle": "@LifeforceRecords",
+      "kind": "label",
+      "artistNames": [],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCjBrWVfAP8NQLfQBIFSq2ng",
+      "handle": "@earacherecords",
+      "kind": "label",
+      "artistNames": [],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCl4HjfCS2B33ipU6truu7Og",
+      "handle": null,
+      "kind": "label",
+      "artistNames": [],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCm1h4aaHgJDfU7IThBgI_ug",
+      "handle": "@DarkKingdomRecords",
+      "kind": "label",
+      "artistNames": [],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCnK9PxMozTYs8ELOvgMNKFA",
+      "handle": "@CenturyMedia",
+      "kind": "label",
+      "artistNames": [],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCo9OXAWEwN6nnX5c3hL0OaA",
+      "handle": "@Dreambound",
+      "kind": "label",
+      "artistNames": [],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCoxg3Kml41wE3IPq-PC-LQw",
+      "handle": "@NuclearBlastRecords",
+      "kind": "label",
+      "artistNames": [],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": null
+    },
+    {
+      "channelId": "UCxnS0WDBVfBnTP2e97DYDSA",
+      "handle": "@riserecords",
+      "kind": "label",
+      "artistNames": [],
+      "enabled": true,
+      "discovered": false,
+      "status": "approved",
+      "channelName": "riserecords"
+    },
+    {
+      "channelId": "UC-GyLhujTyq_Y0RR_kT6oMQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "HANABIE."
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UC0IC3jjeCvYVRg3mRHth-og",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Vana"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UC0J6Pp9KM7WnOhLHVoPhR-A",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Hacktivist"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UC0Z23xJupv7gqcTRgxxV3xg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Divine Heresy"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UC1dk1rxJlSCBlbYCFlKludw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "The Wonder Years"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UC1pfkM-Y_pLRMc8Qvk8e1iA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Guilt Trip"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UC2ajR3XiKqKLPcvyNEuWTPw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Bodysnatcher"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UC2trfpWAk0rLXcKtOuvqJow",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Oceano"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UC3VeChPt9A4b9IcguH3-hUA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Voyager"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UC4rIW3ss5PXBofhx6AY8ZYQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Gorgoroth"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UC583dfG3YZDjBwdks2MFzaQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Dayseeker"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UC5NyB0QcZ4hnLhduHuHLm3Q",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Veil of Maya"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UC5oypfmHSgWPVMPQCzJ0gEw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Spite"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UC62VWPzAk3lxP_TXVagylHg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Immoralist"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UC6i5-5hdNd8lXtx9z0I5puA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Koven"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UC6xJXFCAXdPyB3OSqlNt5AA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Vexed"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UC701towbIG_hdraTKMf-nZw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Archspire"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UC7SUtttQ3b9R0zhaap6nFLA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Slaves"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UC7dWTzwC_DN77KgVMIyhQng",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "White Zombie"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UC8NEn-Vp3r-Lk3cAu_9bXvQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Beartooth"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UC8bxibX31bwO4axeCGfwmbg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Brain Drill"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UC8cVO_zd0RUpGmN8zibsadA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Carcosa"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UC9-jq3nQG4gUoYEA-j6d8oQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Signs of the Swarm"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UC9bZsjdi847v6uTvwRhAqpQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Imminence"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCAkYbib-V5SJC_SrUTMCK7Q",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Kublai Khan TX"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCBYOsaUKFms3mJ0pNc9-e8A",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Kittie"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCBseV4Gwb6XgMe_JRiRmvAQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Sylar"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCCzZUgffnn89zezfJ_YIUSw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Jinjer"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCEIu67OPrgTYdZupvxhai3A",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Better Lovers"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCF11Yrx9bAy2Q6j6lgo0JwQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "HEALTH"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCF8VbRa9JOptM10QPvasPVA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Callejon"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCFFPfHHf46fwdIpuT-p2z4w",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Thrown"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCFqe6OhMhaW3n8wWdyzUDcg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Traitors"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCFybxa5OJJQBe2O4hJAEzyg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Storm the Sky"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCGZKg8CdJ74tk4L4gcVezYQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Alice Cooper"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCHf-oba1gUrRotjR5MlH4dA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Volumes"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCIjsMTZaQy_VkSPksr8ni1A",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Lune"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCJMT7TjIJknnZInr0s--3CA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "As Blood Runs Black"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCJRXxQmLJl4QN38bDTy2G0g",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "letlive."
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCKkFmzVdLNXH8qLZ8acz-qQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "BeMax"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCL-Blgyz2XiIxwYYNMmFfIg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Ennaria"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCL_PBMdppxRGcYQYhamXf4Q",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Body Count"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCM2u6C8k0RbgB2XgrdW-6XA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Polaris"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCN7cXOTCDFMLoDsaXeMYSKA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "SPEED"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCNDpkCi4yQgwDUSG3yEitTA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Devilment"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCOCxIk9QT_Omzg0rI6bK5Dg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Rise Against"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCOFuhXwdqX57_fTlDUMDWWA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Thornhill"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCORB1FfWxCR8CUQtf_jt8Vg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Gideon"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCP5vArf-mcsDuZJFRZQnXUQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Memphis May Fire"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCSAvRDQuEHqAu7SrT8yeb_Q",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Darkest Hour"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCURRgQf2f3daoUvfX8iXRXw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "I Prevail"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCUTXXLnuAeObbtTNF3nlqPg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Kanonenfieber"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCUzsr_Kfr5q6aWQWTIfZHfA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Wolfmother"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCV90CO91mdpteVQUdRwNasA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Suffokate"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCXZ8Ko7yNe9bEMZ8Wri-08A",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "PSYCHO-FRAME"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCXw8fQUFxL1zoortqppHmkA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "DVSR"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCZcK3UXhnI5Crw7bQpsuNZA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Ice Cube"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UC_31qQmsH52JxSbYCH91Rqw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Dealer"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCaW3bUfT_p_lImbMICEfe9Q",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "The Faceless"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCaba70IJSZpa9r4xY7npIOA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "JynX"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCaeg1Huz4-oBADJmn7pPdIw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "AFI"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCbAbSk29Nvmt2WxoO3c6jQA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Eluveitie"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCcPYLDBlmwnm2IcrcbxQHGA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Darko US"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCdUSOZx9KLAceRQfHpKX2kg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Counterparts"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCe7B2A5IiZhE7Qp2WsC9wkQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Terror"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCeYXWir_U0b9iH-meJ4ElaQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Pendulum"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCfwTMXh1q1QTSl5G3p4k6QQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "DevilDriver"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCgJV3Wr4TumKp5D4oiX69wA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Confide"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCiXmnXppo02PhKj3C2E8ICA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Crossfaith"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCj2Qv4GnJd8mNVd1mOpo2oA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "King 810"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCjxTk01QOc8Jwm-us7aQjjw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Alt."
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCkqCRisceYym4UaHIP2f3XA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Vampires Everywhere!"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCkr-dCaRVOl5UJDnQA_Pwsg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Abigail Williams"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCkxRkkaw_yLjUwlhmDYMAEQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Kublai Khan"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UClDyYcusLYkCkOxbYV9PIxg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Harper"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UClVfpdXyp0bXhDjqodenukw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Invent Animate"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCm2SSE0EuqTRuEKAvwBHKkA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "One Last Breath"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCnbp87NgwW1FzzNAK9LGFTg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Dethklok"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCncoFU0dtBz0ffeT6bFT_3A",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "The Oklahoma Kid"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCoRdbYOcXUhHxMdp5DfDpfw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "PEELINGFLESH"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCoXf9b4eEx8w-AYw7Y19__w",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Eminem"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCpXZF22M_q08ECWAzgG-s4w",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Killstreak"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCpYBLzzDffFvONgoXiH-kMQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Whitechapel"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCq80ejbpk8XWAjt0lIjTiqQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Crystal Lake"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCr2N8VFSLeIhnCwJ1AfbErA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Anthrax"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCrCuzixzvSFyegcm2FWjw4g",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Bulb"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCraEGV4XIkLbJhHMLCNcExg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "WARGASM"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCs9KWsVwYDs_A3qE1EeQmQA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Sunami"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCt1bQVjeLjJPXGwhuc8O8qg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Within Destruction"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCuDXT3dmEM2ZjIq02QcZKWA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Earth"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCv3vm0fougi7YVgcxLPlwsQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Alpha Wolf"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCvLbcH8pPmzUTsq1QS1RCXQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Currents"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCvhgge_7zs_sy_GKnvY3pYQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "No Face No Case"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCwFzrocTd73vNT7xNvg-WSw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Boris the Blade"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCwOk5Xv5V7LN_Yz5NMDe9GA",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Korn"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCwb_jWaLetzcNtvHXXyElyw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "The Algorithm"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCxYG-uvmbMkTfAuIf8tapPQ",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Saving Grace"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCySTR6-mDdf3gRcD9nZnrbg",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Devilskin"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    },
+    {
+      "channelId": "UCzRmYEdiKtjpp57v0SUWsPw",
+      "handle": null,
+      "kind": "artist",
+      "artistNames": [
+        "Confession"
+      ],
+      "enabled": false,
+      "discovered": true,
+      "status": "rejected",
+      "channelName": null
+    }
+  ],
+  "bandChannels": [
+    {
+      "channelId": "UC_QbcAOmIluwmN9klTyeUkQ",
+      "name": "197 Media",
+      "handle": "@197media",
+      "kind": "proshot",
+      "festivalBrand": "197 Media",
+      "enabled": true,
+      "isStarter": true
+    },
+    {
+      "channelId": "UC-p9faJQsBObRNiKY8QF2NQ",
+      "name": "3voor12",
+      "handle": null,
+      "kind": "festival",
+      "festivalBrand": "3voor12",
+      "enabled": true,
+      "isStarter": false
+    },
+    {
+      "channelId": "UC-i6YvAksAphZUvzWg9e48w",
+      "name": "aliveproduction.nz",
+      "handle": "@aliveproduction-nz",
+      "kind": "proshot",
+      "festivalBrand": "aliveproduction.nz",
+      "enabled": true,
+      "isStarter": true
+    },
+    {
+      "channelId": "UC-smeLB9AnOTeypr1YyjJ3A",
+      "name": "ARTE Concert",
+      "handle": "@arteconcert",
+      "kind": "festival",
+      "festivalBrand": "ARTE Concert",
+      "enabled": true,
+      "isStarter": true
+    },
+    {
+      "channelId": "UCWjmAUHmajb1-eo5WKk_22A",
+      "name": "Audiotree",
+      "handle": "@audiotree",
+      "kind": "session",
+      "festivalBrand": "Audiotree",
+      "enabled": true,
+      "isStarter": true
+    },
+    {
+      "channelId": "UCZtDUmC3W7j25XHZWFT_XgQ",
+      "name": "BBC Music",
+      "handle": "@BBCMusic",
+      "kind": "festival",
+      "festivalBrand": "BBC Music",
+      "enabled": true,
+      "isStarter": true
+    },
+    {
+      "channelId": "UC7KDgyjDfdFWYzHsnzAmimQ",
+      "name": "blackboard",
+      "handle": "@blackboard",
+      "kind": "proshot",
+      "festivalBrand": null,
+      "enabled": true,
+      "isStarter": false
+    },
+    {
+      "channelId": "UCir7Bn46PDpGpDR5absOiig",
+      "name": "Bloodstock Festivals",
+      "handle": "@BloodstockFestivals",
+      "kind": "festival",
+      "festivalBrand": "Bloodstock",
+      "enabled": true,
+      "isStarter": true
+    },
+    {
+      "channelId": "UCmlRTX97QoFtfNfALdeNsUw",
+      "name": "Dai Tan Films",
+      "handle": "@daitanfilms",
+      "kind": "proshot",
+      "festivalBrand": "Dai Tan Films",
+      "enabled": true,
+      "isStarter": false
+    },
+    {
+      "channelId": "UCOEentO27d8tWRrfNPm_XIw",
+      "name": "Dynamo Metalfest",
+      "handle": "@dynamometalfestehv",
+      "kind": "festival",
+      "festivalBrand": "Dynamo Metalfest",
+      "enabled": true,
+      "isStarter": false
+    },
+    {
+      "channelId": "UCLR3FbvzVM-5rN2sWaT2qZQ",
+      "name": "Front Row Music",
+      "handle": null,
+      "kind": "proshot",
+      "festivalBrand": "Front Row Music",
+      "enabled": true,
+      "isStarter": false
+    },
+    {
+      "channelId": "UCmopeXHb16dHZHI6qRWWkXg",
+      "name": "hate5six",
+      "handle": "@hate5six",
+      "kind": "proshot",
+      "festivalBrand": "hate5six",
+      "enabled": true,
+      "isStarter": true
+    },
+    {
+      "channelId": "UCa7vB4ukEbobDxAoDpPfRvA",
+      "name": "IMPULS' LIVE",
+      "handle": null,
+      "kind": "proshot",
+      "festivalBrand": "IMPULS' LIVE",
+      "enabled": true,
+      "isStarter": false
+    },
+    {
+      "channelId": "UCfWfdemygVrKmvlK50dvI1w",
+      "name": "KERRANG!",
+      "handle": null,
+      "kind": "session",
+      "festivalBrand": "KERRANG!",
+      "enabled": true,
+      "isStarter": false
+    },
+    {
+      "channelId": "UC3I2GFN_F8WudD_2jUZbojA",
+      "name": "KEXP",
+      "handle": "@kexp",
+      "kind": "session",
+      "festivalBrand": "KEXP",
+      "enabled": true,
+      "isStarter": true
+    },
+    {
+      "channelId": "UC3MUD4ncfFWgW2YhD_b4l_w",
+      "name": "Kilkim Žaibu",
+      "handle": null,
+      "kind": "festival",
+      "festivalBrand": "Kilkim Žaibu",
+      "enabled": true,
+      "isStarter": false
+    },
+    {
+      "channelId": "UCA9f1IuZuXJnQ9ENN8nWQmQ",
+      "name": "Leo Sypniewski | Multitracked Concerts",
+      "handle": "@leosypniewski",
+      "kind": "proshot",
+      "festivalBrand": "Leo Sypniewski | Multitracked Concerts",
+      "enabled": true,
+      "isStarter": false
+    },
+    {
+      "channelId": "UCxDSbf6-sCHTlMEkSZRkMvA",
+      "name": "Nameless Cult Productions",
+      "handle": null,
+      "kind": "proshot",
+      "festivalBrand": "Nameless Cult Productions",
+      "enabled": true,
+      "isStarter": false
+    },
+    {
+      "channelId": "UC4eYXhJI4-7wSWc8UNRwD4A",
+      "name": "NPR Music",
+      "handle": "@nprmusic",
+      "kind": "session",
+      "festivalBrand": "Tiny Desk",
+      "enabled": true,
+      "isStarter": true
+    },
+    {
+      "channelId": "UC14zQ-ddmXMQ1f52ys4-oGQ",
+      "name": "Outbreak®",
+      "handle": "@OutbreakFest",
+      "kind": "festival",
+      "festivalBrand": "Outbreak Fest",
+      "enabled": true,
+      "isStarter": true
+    },
+    {
+      "channelId": "UCaPb396GJqq86yND9JkT6Jw",
+      "name": "PALP festival",
+      "handle": null,
+      "kind": "festival",
+      "festivalBrand": "PALP Festival",
+      "enabled": true,
+      "isStarter": false
+    },
+    {
+      "channelId": "UC5TUbV6OXrGhXI4W0fK5wvw",
+      "name": "Pinkpop Archive",
+      "handle": null,
+      "kind": "festival",
+      "festivalBrand": "Pinkpop",
+      "enabled": true,
+      "isStarter": false
+    },
+    {
+      "channelId": "UCNY0LM2R8OlugWhK8OymKTw",
+      "name": "Qello Concerts by Stingray",
+      "handle": null,
+      "kind": "proshot",
+      "festivalBrand": "Qello Concerts",
+      "enabled": true,
+      "isStarter": false
+    },
+    {
+      "channelId": "UCH-1C7Vhu_E1jhbDu879fmw",
+      "name": "RemasteredConcerts100",
+      "handle": null,
+      "kind": "proshot",
+      "festivalBrand": "RemasteredConcerts100",
+      "enabled": true,
+      "isStarter": false
+    },
+    {
+      "channelId": "UC4fzrWITdu5tbexGo2yi7Tg",
+      "name": "Resurrection Fest",
+      "handle": "@resurrectionfesttv",
+      "kind": "festival",
+      "festivalBrand": "Resurrection Fest",
+      "enabled": true,
+      "isStarter": false
+    },
+    {
+      "channelId": "UCqrVWcoynFDFiFmNOo3Ih_g",
+      "name": "ReverenceLive",
+      "handle": "@official.rvrncelive",
+      "kind": "proshot",
+      "festivalBrand": "ReverenceLive",
+      "enabled": true,
+      "isStarter": false
+    },
+    {
+      "channelId": "UCWanNIfYGE9H-D_yBduVGFg",
+      "name": "Rock am Ring",
+      "handle": "@rockamringofficial",
+      "kind": "festival",
+      "festivalBrand": "Rock am Ring",
+      "enabled": true,
+      "isStarter": false
+    },
+    {
+      "channelId": "UCI5piXsv5S9NHj4D4X6AHDw",
+      "name": "slash musique",
+      "handle": null,
+      "kind": "proshot",
+      "festivalBrand": "slash musique",
+      "enabled": true,
+      "isStarter": false
+    },
+    {
+      "channelId": "UCd2KNtfphz8HvYzM4pwtHmg",
+      "name": "triple j",
+      "handle": "@triplej",
+      "kind": "session",
+      "festivalBrand": "triple j",
+      "enabled": true,
+      "isStarter": true
+    },
+    {
+      "channelId": "UCcmZl8_myJGxWMNYQLBiqcQ",
+      "name": "VIOLENT MOTION",
+      "handle": "@violentmotion",
+      "kind": "proshot",
+      "festivalBrand": null,
+      "enabled": true,
+      "isStarter": false
+    },
+    {
+      "channelId": "UCvQT6N9nu2BJ-lJuMg1jEZQ",
+      "name": "WackenTV",
+      "handle": "@WackenTV",
+      "kind": "festival",
+      "festivalBrand": "Wacken",
+      "enabled": true,
+      "isStarter": true
+    }
+  ],
+  "djChannels": [
+    {
+      "channelId": "UCmRioZnkNQ9IPr_bBoo-MbA",
+      "name": "A State of Trance",
+      "handle": "@asot",
+      "kind": "curator",
+      "festivalBrand": "A State of Trance",
+      "filterMode": "tracked_djs",
+      "allowedGenres": [
+        "Trance"
+      ],
+      "enabled": true,
+      "isStarter": true
+    },
+    {
+      "channelId": "UC45AaEqA7tmtykJQHR5L5hg",
+      "name": "amebe",
+      "handle": null,
+      "kind": "curator",
+      "festivalBrand": "Full",
+      "filterMode": "tracked_djs",
+      "allowedGenres": [],
+      "enabled": true,
+      "isStarter": false
+    },
+    {
+      "channelId": "UCGBpxWJr9FNOcFYA5GkKrMg",
+      "name": "Boiler Room",
+      "handle": "@boilerroom",
+      "kind": "curator",
+      "festivalBrand": "Boiler Room",
+      "filterMode": "tracked_djs",
+      "allowedGenres": [],
+      "enabled": true,
+      "isStarter": true
+    },
+    {
+      "channelId": "UCPKT_csvP72boVX0XrMtagQ",
+      "name": "Cercle",
+      "handle": "@Cercle",
+      "kind": "curator",
+      "festivalBrand": "Cercle",
+      "filterMode": "tracked_djs",
+      "allowedGenres": [
+        "Techno",
+        "Hard Dance"
+      ],
+      "enabled": true,
+      "isStarter": true
+    },
+    {
+      "channelId": "UCHF66aWLOxBW4l6VkSrS3cQ",
+      "name": "Coachella",
+      "handle": "@Coachella",
+      "kind": "festival",
+      "festivalBrand": "Coachella",
+      "filterMode": "tracked_djs",
+      "allowedGenres": [
+        "House",
+        "Techno",
+        "Trance",
+        "Drum & Bass",
+        "Dubstep & Bass"
+      ],
+      "enabled": true,
+      "isStarter": true
+    },
+    {
+      "channelId": "UCJUSZH98MEv0Sa5KKeP-PPQ",
+      "name": "Defected Records",
+      "handle": "@DefectedRecords",
+      "kind": "label",
+      "festivalBrand": "Defected",
+      "filterMode": "tracked_djs",
+      "allowedGenres": [],
+      "enabled": true,
+      "isStarter": true
+    },
+    {
+      "channelId": "UCJEKlziKdxoos1qbptjGgLg",
+      "name": "DJ Mag",
+      "handle": null,
+      "kind": "curator",
+      "festivalBrand": "Alexandra",
+      "filterMode": "tracked_djs",
+      "allowedGenres": [],
+      "enabled": true,
+      "isStarter": false
+    },
+    {
+      "channelId": "UC8eXqFK48M3bBSmMO1FRgIA",
+      "name": "Drumcode",
+      "handle": "@DrumcodeOfficial",
+      "kind": "label",
+      "festivalBrand": "Drumcode",
+      "filterMode": "tracked_djs",
+      "allowedGenres": [],
+      "enabled": true,
+      "isStarter": true
+    },
+    {
+      "channelId": "UCkMssNTvgGpQ2Dd1tVAQB0w",
+      "name": "F2F DIGITAL TV",
+      "handle": null,
+      "kind": "curator",
+      "festivalBrand": "FACE",
+      "filterMode": "tracked_djs",
+      "allowedGenres": [],
+      "enabled": true,
+      "isStarter": false
+    },
+    {
+      "channelId": "UCFCCYsnnuGFdDDJ4FkykOlg",
+      "name": "Gotec Club",
+      "handle": "@gotecclub76",
+      "kind": "curator",
+      "festivalBrand": null,
+      "filterMode": "tracked_djs",
+      "allowedGenres": [],
+      "enabled": true,
+      "isStarter": false
+    },
+    {
+      "channelId": "UCIv2ghTTiwJAPQ6rmX47vAQ",
+      "name": "HIVE Festival",
+      "handle": null,
+      "kind": "festival",
+      "festivalBrand": "HIVE",
+      "filterMode": "tracked_djs",
+      "allowedGenres": [],
+      "enabled": true,
+      "isStarter": false
+    },
+    {
+      "channelId": "UCVH17nNQOBxRCrJxhvnVrhg",
+      "name": "HOSTILE",
+      "handle": null,
+      "kind": "curator",
+      "festivalBrand": "HOSTILE",
+      "filterMode": "tracked_djs",
+      "allowedGenres": [],
+      "enabled": true,
+      "isStarter": false
+    },
+    {
+      "channelId": "UCVeF0tR8Yy4slAcG_s13aWg",
+      "name": "HSU - Harder Styles United",
+      "handle": null,
+      "kind": "festival",
+      "festivalBrand": "HTID",
+      "filterMode": "tracked_djs",
+      "allowedGenres": [],
+      "enabled": true,
+      "isStarter": false
+    },
+    {
+      "channelId": "UCi3WG3NGWPDrfKjBDvM0niQ",
+      "name": "HÖR BERLIN",
+      "handle": "@HORBERLIN",
+      "kind": "curator",
+      "festivalBrand": "HÖR Berlin",
+      "filterMode": "tracked_djs",
+      "allowedGenres": [],
+      "enabled": true,
+      "isStarter": true
+    },
+    {
+      "channelId": "UCmfF7JZv26UUKyRedViGIlw",
+      "name": "HÖR BERLIN",
+      "handle": null,
+      "kind": "curator",
+      "festivalBrand": "HÖR Berlin",
+      "filterMode": "tracked_djs",
+      "allowedGenres": [],
+      "enabled": true,
+      "isStarter": false
+    },
+    {
+      "channelId": "UCr45VhwCBYwMfdN-gz7W_OA",
+      "name": "Insomniac",
+      "handle": "@insomniac",
+      "kind": "festival",
+      "festivalBrand": "EDC",
+      "filterMode": "tracked_djs",
+      "allowedGenres": [],
+      "enabled": true,
+      "isStarter": true
+    },
+    {
+      "channelId": "UCSXm6c-n6lsjtyjvdD0bFVw",
+      "name": "Liquicity",
+      "handle": "@Liquicity",
+      "kind": "label",
+      "festivalBrand": "Liquicity",
+      "filterMode": "tracked_djs",
+      "allowedGenres": [],
+      "enabled": true,
+      "isStarter": true
+    },
+    {
+      "channelId": "UCQdCIrTpkhEH5Z8KPsn7NvQ",
+      "name": "Mixmag",
+      "handle": "@mixmag",
+      "kind": "curator",
+      "festivalBrand": "Mixmag",
+      "filterMode": "tracked_djs",
+      "allowedGenres": [],
+      "enabled": true,
+      "isStarter": true
+    },
+    {
+      "channelId": "UCAEwCfBRlB3jIY9whEfSP5Q",
+      "name": "Q-dance",
+      "handle": null,
+      "kind": "festival",
+      "festivalBrand": "Defqon.1",
+      "filterMode": "tracked_djs",
+      "allowedGenres": [],
+      "enabled": true,
+      "isStarter": false
+    },
+    {
+      "channelId": "UCF5DyJ_E48a5UCfkByG-nQQ",
+      "name": "TEGENDRAADS",
+      "handle": null,
+      "kind": "curator",
+      "festivalBrand": null,
+      "filterMode": "tracked_djs",
+      "allowedGenres": [],
+      "enabled": true,
+      "isStarter": false
+    },
+    {
+      "channelId": "UCsN8M73DMWa8SPp5o_0IAQQ",
+      "name": "Tomorrowland",
+      "handle": "@tomorrowland",
+      "kind": "festival",
+      "festivalBrand": "Tomorrowland",
+      "filterMode": "tracked_djs",
+      "allowedGenres": [],
+      "enabled": true,
+      "isStarter": true
+    },
+    {
+      "channelId": "UCd2KNtfphz8HvYzM4pwtHmg",
+      "name": "triple j",
+      "handle": null,
+      "kind": "curator",
+      "festivalBrand": "( for triple j’s 50th Tour)",
+      "filterMode": "tracked_djs",
+      "allowedGenres": [],
+      "enabled": true,
+      "isStarter": false
+    },
+    {
+      "channelId": "UCr8oc-LOaApCXWLjL7vdsgw",
+      "name": "UKF Drum & Bass",
+      "handle": "@UKFDrumandBass",
+      "kind": "label",
+      "festivalBrand": null,
+      "filterMode": "tracked_djs",
+      "allowedGenres": [],
+      "enabled": true,
+      "isStarter": true
+    },
+    {
+      "channelId": "UCX9fOfRkHANZM8iFWhMSpNg",
+      "name": "UMF TV (Ultra)",
+      "handle": "@UMFTV",
+      "kind": "festival",
+      "festivalBrand": "Ultra",
+      "filterMode": "tracked_djs",
+      "allowedGenres": [],
+      "enabled": true,
+      "isStarter": true
+    },
+    {
+      "channelId": "UCLsL15BKM8xltTCGKjMow8A",
+      "name": "VERKNIPT",
+      "handle": null,
+      "kind": "festival",
+      "festivalBrand": "Verknipt",
+      "filterMode": "tracked_djs",
+      "allowedGenres": [],
+      "enabled": true,
+      "isStarter": false
+    }
+  ],
+  "djArtists": [
+    {
+      "id": "999999999",
+      "name": "999999999",
+      "aliases": [],
+      "mbid": null,
+      "youtubeChannelId": null,
+      "youtubeChannelName": null,
+      "defaultGenres": [
+        "Techno"
+      ],
+      "active": true
+    },
+    {
+      "id": "aisha",
+      "name": "AISHA",
+      "aliases": [],
+      "mbid": "b821736e-3bc7-48d4-aeab-792ba438f0ab",
+      "youtubeChannelId": "UCqu04JW18o5xNDrhpnou98g",
+      "youtubeChannelName": "AISHA DJ",
+      "defaultGenres": [
+        "Hard Techno",
+        "Schranz"
+      ],
+      "active": true
+    },
+    {
+      "id": "alyssa-jolee",
+      "name": "ALYSSA JOLEE",
+      "aliases": [],
+      "mbid": "d3dc6114-ca77-447e-a81c-84f9d4d24751",
+      "youtubeChannelId": "UCGkRYxr30-zqGSSP_nDjlCg",
+      "youtubeChannelName": "ALYSSA JOLEE",
+      "defaultGenres": [
+        "Techno"
+      ],
+      "active": true
+    },
+    {
+      "id": "amelie-lens",
+      "name": "Amelie Lens",
+      "aliases": [],
+      "mbid": "67db280d-c3e4-49d9-978e-4050f4e209ef",
+      "youtubeChannelId": "UCg2JFUP67ZdKzehy8TWMUmw",
+      "youtubeChannelName": null,
+      "defaultGenres": [
+        "Techno"
+      ],
+      "active": true
+    },
+    {
+      "id": "andrea-botez",
+      "name": "Andrea Botez",
+      "aliases": [],
+      "mbid": "f5f97933-611c-4a8b-a0c4-36a32e1eeb8a",
+      "youtubeChannelId": "UCbFu27JAJRQR1VW0xDMxs-A",
+      "youtubeChannelName": "Andrea Botez",
+      "defaultGenres": [
+        "Techno"
+      ],
+      "active": true
+    },
+    {
+      "id": "aqua",
+      "name": "AQUA",
+      "aliases": [],
+      "mbid": "a1ed5e33-22ff-4e7d-a457-42f4309e135f",
+      "youtubeChannelId": "UCWc8bpjZY7GJWd4OvaVdYwg",
+      "youtubeChannelName": "DJ AQUA",
+      "defaultGenres": [
+        "Techno"
+      ],
+      "active": true
+    },
+    {
+      "id": "ave",
+      "name": "AVE",
+      "aliases": [],
+      "mbid": "2e258b9f-88bd-42a8-8bec-d977a1254546",
+      "youtubeChannelId": "UCX-4Dac5aI-PsLxSi5rcrPA",
+      "youtubeChannelName": "AVE",
+      "defaultGenres": [
+        "Techno"
+      ],
+      "active": true
+    },
+    {
+      "id": "charleen-herzig",
+      "name": "Charleen Herzig",
+      "aliases": [],
+      "mbid": null,
+      "youtubeChannelId": "UCVbGhC_eSq8q34xYPyNgQZw",
+      "youtubeChannelName": "Fastway2move",
+      "defaultGenres": [
+        "Hard Trance",
+        "Techno"
+      ],
+      "active": true
+    },
+    {
+      "id": "charlotte-de-witte",
+      "name": "Charlotte de Witte",
+      "aliases": [],
+      "mbid": null,
+      "youtubeChannelId": "UC-yOW3e6zBSo1JwLXq46Suw",
+      "youtubeChannelName": "Charlotte de Witte",
+      "defaultGenres": [
+        "Techno"
+      ],
+      "active": true
+    },
+    {
+      "id": "deadmau5",
+      "name": "deadmau5",
+      "aliases": [],
+      "mbid": "4a00ec9d-c635-463a-8cd4-eb61725f0c60",
+      "youtubeChannelId": "UCYEK6xds6eo-3tr4xRdflmQ",
+      "youtubeChannelName": "deadmau5",
+      "defaultGenres": [
+        "Progressive House",
+        "Electro House",
+        "Tech House",
+        "Deep House",
+        "Bass House",
+        "Melodic House",
+        "Melodic Techno",
+        "Progressive Trance",
+        "Future Bass",
+        "Dubstep",
+        "Trap",
+        "Breakbeat",
+        "Electronica",
+        "IDM",
+        "Drum & Bass"
+      ],
+      "active": true
+    },
+    {
+      "id": "dimension",
+      "name": "Dimension",
+      "aliases": [],
+      "mbid": "8314efe8-43e4-432e-a84d-f71450eb55ba",
+      "youtubeChannelId": "UCYQHXu4Ea4NTvBggGHT7cOQ",
+      "youtubeChannelName": "DnB Allstars",
+      "defaultGenres": [
+        "Drum & Bass"
+      ],
+      "active": true
+    },
+    {
+      "id": "elen-payne",
+      "name": "Elen Payne",
+      "aliases": [],
+      "mbid": null,
+      "youtubeChannelId": null,
+      "youtubeChannelName": null,
+      "defaultGenres": [
+        "Techno",
+        "Hard Dance"
+      ],
+      "active": true
+    },
+    {
+      "id": "excision",
+      "name": "Excision",
+      "aliases": [],
+      "mbid": "733c6e6f-0306-403e-9243-82b16a4f82d8",
+      "youtubeChannelId": "UCVvv7hEv2StiEdNarVoWelQ",
+      "youtubeChannelName": null,
+      "defaultGenres": [
+        "Melodic Dubstep",
+        "Riddim",
+        "Dubstep",
+        "Trap"
+      ],
+      "active": true
+    },
+    {
+      "id": "hannah-x",
+      "name": "HANNAH X",
+      "aliases": [],
+      "mbid": null,
+      "youtubeChannelId": null,
+      "youtubeChannelName": null,
+      "defaultGenres": [
+        "Hard Techno"
+      ],
+      "active": true
+    },
+    {
+      "id": "hysta",
+      "name": "Hysta",
+      "aliases": [],
+      "mbid": "8aad4574-7d51-4deb-a451-3caecff8d07b",
+      "youtubeChannelId": "UC_pww7VZbCq-HWybG9-nH9w",
+      "youtubeChannelName": "Hysta Official",
+      "defaultGenres": [
+        "Uptempo",
+        "Hardcore",
+        "Techno"
+      ],
+      "active": true
+    },
+    {
+      "id": "i-hate-models",
+      "name": "I Hate Models",
+      "aliases": [
+        "IHATEMODELS"
+      ],
+      "mbid": "f9a4de7f-d3c6-4de8-8892-7aca52610edd",
+      "youtubeChannelId": "UC6qQOTx9LuKMC5p2dbjmSRg",
+      "youtubeChannelName": null,
+      "defaultGenres": [
+        "Techno"
+      ],
+      "active": true
+    },
+    {
+      "id": "joanna",
+      "name": "joanna ☆",
+      "aliases": [
+        "Joanna Kuchta"
+      ],
+      "mbid": null,
+      "youtubeChannelId": "UCKVlF_uikEBcE3abBU_cMFA",
+      "youtubeChannelName": "joanna ☆",
+      "defaultGenres": [
+        "Hardcore",
+        "Techno"
+      ],
+      "active": true
+    },
+    {
+      "id": "k3yryu",
+      "name": "K3YRYU",
+      "aliases": [],
+      "mbid": null,
+      "youtubeChannelId": "UCZ2SFkxaQLu73EV7SFTWtKg",
+      "youtubeChannelName": "K3YRYU",
+      "defaultGenres": [
+        "Acid Techno",
+        "Hardstyle"
+      ],
+      "active": true
+    },
+    {
+      "id": "kira-x",
+      "name": "KIRA X",
+      "aliases": [],
+      "mbid": null,
+      "youtubeChannelId": "UCCiPJiEtyqN1K9yV9sEg8Bg",
+      "youtubeChannelName": "KIRA X",
+      "defaultGenres": [
+        "House"
+      ],
+      "active": true
+    },
+    {
+      "id": "lily-palmer",
+      "name": "Lily Palmer",
+      "aliases": [],
+      "mbid": null,
+      "youtubeChannelId": null,
+      "youtubeChannelName": null,
+      "defaultGenres": [],
+      "active": true
+    },
+    {
+      "id": "marie-vaunt",
+      "name": "Marie Vaunt",
+      "aliases": [],
+      "mbid": "b60392c4-6c78-45d0-8f9d-7ef9b81fac47",
+      "youtubeChannelId": "UC9mc-jlR9LhzsvrSfUvd1JA",
+      "youtubeChannelName": "Marie Vaunt",
+      "defaultGenres": [
+        "Acid Techno"
+      ],
+      "active": true
+    },
+    {
+      "id": "martina-h-belar",
+      "name": "Martina Høbelar",
+      "aliases": [],
+      "mbid": null,
+      "youtubeChannelId": null,
+      "youtubeChannelName": null,
+      "defaultGenres": [
+        "Hard Techno"
+      ],
+      "active": true
+    },
+    {
+      "id": "miss-monique",
+      "name": "Miss Monique",
+      "aliases": [],
+      "mbid": "167f05d9-c9d2-48b5-977d-98d7c78834f8",
+      "youtubeChannelId": "UClIIy-aQBXRi1OHupBcrjJw",
+      "youtubeChannelName": null,
+      "defaultGenres": [
+        "Progressive House",
+        "Melodic House",
+        "Melodic Techno",
+        "Trance"
+      ],
+      "active": true
+    },
+    {
+      "id": "nikolina",
+      "name": "NIKOLINA",
+      "aliases": [],
+      "mbid": "71b44377-7e79-4461-850c-660f409bd047",
+      "youtubeChannelId": "UCFCCYsnnuGFdDDJ4FkykOlg",
+      "youtubeChannelName": "Gotec Club",
+      "defaultGenres": [
+        "Techno",
+        "Hard Dance"
+      ],
+      "active": true
+    },
+    {
+      "id": "ninajirachi",
+      "name": "Ninajirachi",
+      "aliases": [],
+      "mbid": "6897b46a-9236-4480-9ed7-300f6b85d62f",
+      "youtubeChannelId": "UCcwCiUrlKs8dThVvGDcXkKg",
+      "youtubeChannelName": null,
+      "defaultGenres": [
+        "Electro House",
+        "Bass House",
+        "Future Bass",
+        "Dubstep",
+        "Trap",
+        "UK Garage",
+        "Breakbeat",
+        "Hardcore",
+        "Hyperpop",
+        "Electropop",
+        "Electronica",
+        "Drum & Bass",
+        "Techno",
+        "Trance"
+      ],
+      "active": true
+    },
+    {
+      "id": "nusha",
+      "name": "Nusha",
+      "aliases": [],
+      "mbid": "e122642d-b9de-4945-b428-e1066d588527",
+      "youtubeChannelId": "UC8j_jt1sa_pR8q-ZVMk1owg",
+      "youtubeChannelName": "NushaMusic",
+      "defaultGenres": [
+        "Hard Techno",
+        "Techno"
+      ],
+      "active": true
+    },
+    {
+      "id": "nyra",
+      "name": "NYRA",
+      "aliases": [],
+      "mbid": "8ac993fa-0f2e-4079-a930-1640765b1434",
+      "youtubeChannelId": "UCFCCYsnnuGFdDDJ4FkykOlg",
+      "youtubeChannelName": "Gotec Club",
+      "defaultGenres": [
+        "Trance"
+      ],
+      "active": true
+    },
+    {
+      "id": "powerlaura",
+      "name": "PowerLaura",
+      "aliases": [
+        "Power Laura"
+      ],
+      "mbid": null,
+      "youtubeChannelId": "UC208sXYM3-qBeCj0DcoHwcw",
+      "youtubeChannelName": "PowerLaura",
+      "defaultGenres": [
+        "Schranz"
+      ],
+      "active": true
+    },
+    {
+      "id": "ray-volpe",
+      "name": "RAY VOLPE",
+      "aliases": [],
+      "mbid": "1f35049a-ca31-461b-abf1-2df4b5b69930",
+      "youtubeChannelId": "UCDwe5YNKefeNGPiKiv3LYMg",
+      "youtubeChannelName": "RAY VOLPE",
+      "defaultGenres": [
+        "Dubstep"
+      ],
+      "active": true
+    },
+    {
+      "id": "restricted",
+      "name": "RESTRICTED",
+      "aliases": [],
+      "mbid": "0b5746a5-8610-4e69-80e0-579457797c04",
+      "youtubeChannelId": "UCD6pVr1om1W9JNlYu7riqlA",
+      "youtubeChannelName": "Restricted",
+      "defaultGenres": [
+        "Hard Techno"
+      ],
+      "active": true
+    },
+    {
+      "id": "rezz",
+      "name": "REZZ",
+      "aliases": [],
+      "mbid": "2eaf4267-4dd6-412a-9bb0-596afb90215b",
+      "youtubeChannelId": "UCMcWPM9eOz9Dsn7YwAlpOoQ",
+      "youtubeChannelName": "REZZ",
+      "defaultGenres": [
+        "Electro House",
+        "Midtempo Bass",
+        "Techno"
+      ],
+      "active": true
+    },
+    {
+      "id": "s3rl",
+      "name": "S3RL",
+      "aliases": [],
+      "mbid": "81345215-6ac2-4ed6-9a21-a560bd97db3f",
+      "youtubeChannelId": "UCb6JTMjrHZCYFD9Y04CBk9g",
+      "youtubeChannelName": null,
+      "defaultGenres": [
+        "Happy Hardcore",
+        "Hardcore"
+      ],
+      "active": true
+    },
+    {
+      "id": "sandy-kletz",
+      "name": "SANDY KLETZ",
+      "aliases": [],
+      "mbid": "555802c3-2185-4b93-a322-d3ff8c9a8b77",
+      "youtubeChannelId": null,
+      "youtubeChannelName": null,
+      "defaultGenres": [
+        "Hard Techno",
+        "Psytrance",
+        "Hard Trance"
+      ],
+      "active": true
+    },
+    {
+      "id": "sara-landry",
+      "name": "Sara Landry",
+      "aliases": [],
+      "mbid": "e7891efe-8326-4b04-bbc4-1271da101932",
+      "youtubeChannelId": "UC3l1zkKI2-_aAqlUNTDO9Lw",
+      "youtubeChannelName": null,
+      "defaultGenres": [
+        "Hard Techno",
+        "Acid Techno",
+        "Industrial Techno",
+        "Psytrance"
+      ],
+      "active": true
+    },
+    {
+      "id": "schnoxine",
+      "name": "Schnoxine",
+      "aliases": [],
+      "mbid": null,
+      "youtubeChannelId": "UC9kfs_TJ9ZMBtVu74cYaK0g",
+      "youtubeChannelName": "Schnoxine",
+      "defaultGenres": [
+        "Schranz",
+        "Hard Dance",
+        "Techno"
+      ],
+      "active": true
+    },
+    {
+      "id": "space-laces",
+      "name": "Space Laces",
+      "aliases": [],
+      "mbid": "5c2ece0c-880b-42bb-b696-df3e417c811c",
+      "youtubeChannelId": "UCjo8Mfqs3Dpv8z84hulbLKg",
+      "youtubeChannelName": null,
+      "defaultGenres": [
+        "Electro House",
+        "Bass House",
+        "Riddim",
+        "Dubstep"
+      ],
+      "active": true
+    },
+    {
+      "id": "sub-focus",
+      "name": "Sub Focus",
+      "aliases": [],
+      "mbid": null,
+      "youtubeChannelId": null,
+      "youtubeChannelName": null,
+      "defaultGenres": [
+        "Drum & Bass"
+      ],
+      "active": true
+    },
+    {
+      "id": "sullivan-king",
+      "name": "Sullivan King",
+      "aliases": [],
+      "mbid": "f1e0c3fb-1ecb-49fa-bebd-5b0aedb33737",
+      "youtubeChannelId": "UCiUtkoBARJmuFVyBwini_MA",
+      "youtubeChannelName": null,
+      "defaultGenres": [
+        "Dubstep",
+        "Dubstep & Bass"
+      ],
+      "active": true
+    },
+    {
+      "id": "valeria-ostina",
+      "name": "Valeria Ostina",
+      "aliases": [],
+      "mbid": null,
+      "youtubeChannelId": "UCpHsnYffUyEVD91Q3SWHoPw",
+      "youtubeChannelName": "Valeria Ostina",
+      "defaultGenres": [
+        "Techno"
+      ],
+      "active": true
+    },
+    {
+      "id": "violent-magic-orchestra",
+      "name": "Violent Magic Orchestra",
+      "aliases": [],
+      "mbid": "9ef8ceb8-0e1f-47fa-bff4-7f80bf9bfc1a",
+      "youtubeChannelId": "UCmfR7phQXn7kfYbUZQgFKVQ",
+      "youtubeChannelName": null,
+      "defaultGenres": [
+        "House",
+        "Techno",
+        "Hardcore"
+      ],
+      "active": true
+    },
+    {
+      "id": "vishy",
+      "name": "VISHY",
+      "aliases": [],
+      "mbid": null,
+      "youtubeChannelId": "UCcwcMjFXH8r7etelCGZb9rA",
+      "youtubeChannelName": "VISHY",
+      "defaultGenres": [
+        "Hard Techno",
+        "Hardstyle"
+      ],
+      "active": true
+    },
+    {
+      "id": "wilkinson",
+      "name": "Wilkinson",
+      "aliases": [],
+      "mbid": null,
+      "youtubeChannelId": "UCtaTjkogAC3Xh5J-ZPdX0BQ",
+      "youtubeChannelName": "WilkinsonMusic",
+      "defaultGenres": [
+        "Drum & Bass"
+      ],
+      "active": true
+    },
+    {
+      "id": "worship",
+      "name": "WORSHIP",
+      "aliases": [],
+      "mbid": "a749ee79-5cb6-4dcd-b312-2aa89f9ba11c",
+      "youtubeChannelId": "UCA8YrP2YjJn9eEtSe1j9BIQ",
+      "youtubeChannelName": "WORSHIP",
+      "defaultGenres": [
+        "Drum & Bass"
+      ],
+      "active": true
+    },
+    {
+      "id": "youna",
+      "name": "YOUNA",
+      "aliases": [],
+      "mbid": "0c658e6c-2c70-4985-af78-0f05b5adc1eb",
+      "youtubeChannelId": "UCnr8XmfD3_2Hib3U0mGPWgQ",
+      "youtubeChannelName": null,
+      "defaultGenres": [
+        "Progressive House",
+        "Melodic House",
+        "Melodic Techno"
+      ],
+      "active": true
+    },
+    {
+      "id": "t-f-k-a",
+      "name": "Ś T È F K A",
+      "aliases": [],
+      "mbid": null,
+      "youtubeChannelId": null,
+      "youtubeChannelName": null,
+      "defaultGenres": [
+        "Trance",
+        "Hard Dance"
+      ],
+      "active": true
+    },
+    {
+      "id": "saiko",
+      "name": "🛸 SAIKO",
+      "aliases": [],
+      "mbid": null,
+      "youtubeChannelId": "UCRmZMZHOLbyoYZE6N9SBJng",
+      "youtubeChannelName": "SAIKO",
+      "defaultGenres": [
+        "Techno"
+      ],
+      "active": true
+    }
+  ],
+  "artistAliases": [
+    {
+      "mbid": "cf075492-d880-4afc-b87b-d6b03e33dacc",
+      "name": "Electric Callboy",
+      "aliases": [
+        "Eskimo Callboy"
+      ]
+    },
+    {
+      "mbid": "ce2703e5-34f4-4389-883f-00f8ca2662c2",
+      "name": "HANABIE.",
+      "aliases": [
+        "花冷え。",
+        "HANABIE"
+      ]
+    },
+    {
+      "mbid": "bd0f203c-6d4b-4c44-89d1-63be9c60acc3",
+      "name": "Rain City Drive",
+      "aliases": [
+        "Slaves (US)"
+      ]
+    },
+    {
+      "mbid": "26aee5e8-a448-4b7e-b5f2-bd7da429c929",
+      "name": "愛探眼影",
+      "aliases": [
+        "Aisagasu Eye Shadow"
+      ]
+    }
+  ]
+}

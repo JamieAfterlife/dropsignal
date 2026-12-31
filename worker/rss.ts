@@ -9,9 +9,58 @@ import {
   isReleaseBlacklisted,
   localDateIso,
 } from './db';
+import { pickPreferredCover, releaseDedupeKeys } from './sync/deezer';
 import type { BandSetRow, DjSetRow, Env, ReleaseLinks, ReleaseRow, TrackItem } from './types';
 
 type ReleaseWithGenreRow = ReleaseRow & { resolved_genre?: string | null };
+
+function dedupeRssReleases(rows: ReleaseWithGenreRow[]): ReleaseWithGenreRow[] {
+  const byKey = new Map<string, ReleaseWithGenreRow>();
+  const out: ReleaseWithGenreRow[] = [];
+  const isDeezer = (r: ReleaseWithGenreRow): boolean => r.source === 'deezer' || r.id.startsWith('deezer:');
+  const parseLinks = (r: ReleaseWithGenreRow): ReleaseLinks => {
+    try {
+      return JSON.parse(r.links_json || '{}') as ReleaseLinks;
+    } catch {
+      return {};
+    }
+  };
+  for (const r of rows) {
+    const keys = releaseDedupeKeys(r);
+    const existing = keys.map((k) => byKey.get(k)).find(Boolean);
+    if (!existing) {
+      out.push(r);
+      for (const k of keys) byKey.set(k, r);
+      continue;
+    }
+    const existingIsDeezer = isDeezer(existing);
+    const incomingIsDeezer = isDeezer(r);
+    const existingLinks = parseLinks(existing);
+    const incomingLinks = parseLinks(r);
+    let primary = existing;
+    if (existingIsDeezer && !incomingIsDeezer) {
+      primary = r;
+    } else if (existingIsDeezer === incomingIsDeezer && !existingLinks.spotify && Boolean(incomingLinks.spotify)) {
+      primary = r;
+    }
+    const secondary = primary === r ? existing : r;
+    const primaryLinks = primary === r ? incomingLinks : existingLinks;
+    const secondaryLinks = primary === r ? existingLinks : incomingLinks;
+    const merged: ReleaseWithGenreRow = {
+      ...primary,
+      links_json: JSON.stringify({
+        ...secondaryLinks,
+        ...primaryLinks,
+        deezer: primaryLinks.deezer || secondaryLinks.deezer,
+      }),
+      cover_url: pickPreferredCover(primary.cover_url, secondary.cover_url),
+    };
+    const idx = out.indexOf(existing);
+    if (idx >= 0) out[idx] = merged;
+    for (const k of [...releaseDedupeKeys(existing), ...keys]) byKey.set(k, merged);
+  }
+  return out;
+}
 
 function escapeXml(value: string): string {
   return value
@@ -122,8 +171,10 @@ export async function generateReleaseRss(
 
   const items: Array<{ sortDate: string; xml: string }> = [];
 
-  for (const r of releaseRows) {
-    if (isCompilationDemoAppearance(r) || isReleaseBlacklisted(r, bl)) continue;
+  const dedupedReleaseRows = dedupeRssReleases(
+    releaseRows.filter((r) => !isCompilationDemoAppearance(r) && !isReleaseBlacklisted(r, bl)),
+  );
+  for (const r of dedupedReleaseRows) {
     const links: ReleaseLinks = {
       ...buildFallbackLinks(r.artist, r.title),
       ...(JSON.parse(r.links_json || '{}') as ReleaseLinks),
@@ -213,9 +264,11 @@ export async function generateDailyDigestRss(
     .bind(start, today)
     .all<ReleaseWithGenreRow>();
 
+  const dedupedReleaseRows = dedupeRssReleases(
+    releaseRows.filter((r) => !isCompilationDemoAppearance(r) && !isReleaseBlacklisted(r, bl)),
+  );
   const byDate = new Map<string, ReleaseWithGenreRow[]>();
-  for (const r of releaseRows) {
-    if (isCompilationDemoAppearance(r) || isReleaseBlacklisted(r, bl)) continue;
+  for (const r of dedupedReleaseRows) {
     const date = comparableDate(r.release_date);
     if (!date || date < start || date > today) continue;
     if (date === today && now.getTime() < todayPublishAt.getTime()) continue;

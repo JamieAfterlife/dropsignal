@@ -8,7 +8,14 @@ import {
 } from '../db';
 import { classifyGenreFromTags } from '../genres';
 import type { ArtistRow, Env, VideoSourceRow } from '../types';
-import { dedupeKey, fetchDeezerReleasesForArtist, resolveDeezerArtistId } from './deezer';
+import {
+  fetchDeezerArtistAlbums,
+  fetchDeezerReleasesForArtist,
+  isDeezerAlbumDeleted,
+  pickPreferredCover,
+  releaseDedupeKeys,
+  resolveDeezerArtistId,
+} from './deezer';
 import {
   enrichMusicBrainzRelease,
   fetchBatchedAppearances,
@@ -36,26 +43,44 @@ async function upsertReleases(db: D1Database, releases: NormalizedRelease[]): Pr
   let inserted = 0;
 
   // Load recent release keys to avoid Deezer/MusicBrainz duplicates
+  type ExistingRelease = {
+    id: string;
+    artist: string;
+    watched_artist: string;
+    title: string;
+    is_live: number;
+    source: string;
+    links_json: string;
+    cover_url: string | null;
+    genre: string | null;
+    musicbrainz_url: string | null;
+    tracklist_json: string | null;
+  };
   const { results: existing } = await db
-    .prepare('SELECT id, artist, title, source, links_json, cover_url, genre FROM releases WHERE release_date >= ?')
+    .prepare(
+      'SELECT id, artist, watched_artist, title, is_live, source, links_json, cover_url, genre, musicbrainz_url, tracklist_json FROM releases WHERE release_date >= ?',
+    )
     .bind(addDaysIso(now.slice(0, 10), -60))
-    .all<{
-      id: string;
-      artist: string;
-      title: string;
-      source: string;
-      links_json: string;
-      cover_url: string | null;
-      genre: string | null;
-    }>();
+    .all<ExistingRelease>();
 
-  const existingById = new Map(existing.map((r) => [r.id, r]));
-  const existingByKey = new Map(existing.map((r) => [dedupeKey(r.artist, r.title), r]));
+  const isDeezerRow = (r: { id: string; source: string }): boolean =>
+    r.id.startsWith('deezer:') || r.source === 'deezer';
+
+  const existingById = new Map<string, ExistingRelease>(existing.map((r) => [r.id, r]));
+  const existingByKey = new Map<string, ExistingRelease>();
+  for (const row of existing) {
+    for (const k of releaseDedupeKeys(row)) {
+      const prev = existingByKey.get(k);
+      if (!prev || (isDeezerRow(prev) && !isDeezerRow(row))) {
+        existingByKey.set(k, row);
+      }
+    }
+  }
 
   const statements: D1PreparedStatement[] = [];
   for (const r of releases) {
-    const key = dedupeKey(r.artist, r.title);
-    const matched = existingById.get(r.id) || existingByKey.get(key);
+    const keys = releaseDedupeKeys(r);
+    const matched = existingById.get(r.id) || keys.map((k) => existingByKey.get(k)).find(Boolean);
 
     if (matched) {
       // Merge links & upgrade cover/source if needed; skip write if nothing changed
@@ -64,27 +89,87 @@ async function upsertReleases(db: D1Database, releases: NormalizedRelease[]): Pr
       const mergedLinks = { ...prevLinks, ...r.links };
       const mergedLinksStr = JSON.stringify(mergedLinks);
       const mergedSource = matched.source !== r.source ? 'both' : matched.source;
-      const mergedCover = matched.cover_url || r.cover_url;
+      const mergedCover = pickPreferredCover(matched.cover_url, r.cover_url);
       const mergedGenre = r.genre || matched.genre || null;
+      const upgradeFromDeezer = matched.source === 'deezer' && r.source === 'musicbrainz';
+      const mergedTitle = upgradeFromDeezer ? r.title : matched.title;
+      const mergedArtist = upgradeFromDeezer ? r.artist : matched.artist;
+      const mergedMbUrl = upgradeFromDeezer ? matched.musicbrainz_url || r.musicbrainz_url : matched.musicbrainz_url;
+      const prevTracklistEmpty = !matched.tracklist_json || matched.tracklist_json === '[]';
+      const shouldUpgradeTracklist = upgradeFromDeezer && prevTracklistEmpty && r.tracklist.length > 0;
+      const mergedTracklistJson = shouldUpgradeTracklist ? JSON.stringify(r.tracklist) : matched.tracklist_json || '[]';
+
       if (
+        !upgradeFromDeezer &&
         mergedLinksStr === prevLinksStr &&
         mergedSource === matched.source &&
         mergedCover === matched.cover_url &&
         mergedGenre === (matched.genre || null)
       ) {
+        for (const k of keys) {
+          if (!existingByKey.has(k)) existingByKey.set(k, matched);
+        }
         continue;
       }
-      statements.push(
-        db
-          .prepare(
-            'UPDATE releases SET links_json = ?, source = ?, cover_url = COALESCE(?, cover_url), genre = COALESCE(?, genre) WHERE id = ?',
-          )
-          .bind(mergedLinksStr, mergedSource, mergedCover, r.genre || null, matched.id),
-      );
+
+      if (upgradeFromDeezer) {
+        statements.push(
+          db
+            .prepare(
+              'UPDATE releases SET title = ?, artist = ?, links_json = ?, source = ?, cover_url = COALESCE(?, cover_url), genre = COALESCE(?, genre), musicbrainz_url = COALESCE(musicbrainz_url, ?), tracklist_json = ? WHERE id = ?',
+            )
+            .bind(
+              mergedTitle,
+              mergedArtist,
+              mergedLinksStr,
+              mergedSource,
+              mergedCover,
+              r.genre || null,
+              r.musicbrainz_url,
+              mergedTracklistJson,
+              matched.id,
+            ),
+        );
+      } else {
+        statements.push(
+          db
+            .prepare(
+              'UPDATE releases SET links_json = ?, source = ?, cover_url = COALESCE(?, cover_url), genre = COALESCE(?, genre) WHERE id = ?',
+            )
+            .bind(mergedLinksStr, mergedSource, mergedCover, r.genre || null, matched.id),
+        );
+      }
+
+      // Update in-memory entry so subsequent items in this batch see the merged state
+      matched.title = mergedTitle;
+      matched.artist = mergedArtist;
+      matched.links_json = mergedLinksStr;
+      matched.source = mergedSource;
+      matched.cover_url = mergedCover;
+      matched.genre = mergedGenre;
+      matched.musicbrainz_url = mergedMbUrl;
+      matched.tracklist_json = mergedTracklistJson;
+      for (const k of keys) existingByKey.set(k, matched);
       continue;
     }
 
     inserted++;
+    const newRow: ExistingRelease = {
+      id: r.id,
+      artist: r.artist,
+      watched_artist: r.watched_artist,
+      title: r.title,
+      is_live: r.is_live ? 1 : 0,
+      source: r.source,
+      links_json: JSON.stringify(r.links),
+      cover_url: r.cover_url,
+      genre: r.genre || null,
+      musicbrainz_url: r.musicbrainz_url,
+      tracklist_json: JSON.stringify(r.tracklist),
+    };
+    existingById.set(r.id, newRow);
+    for (const k of keys) existingByKey.set(k, newRow);
+
     statements.push(
       db
         .prepare(
@@ -314,6 +399,7 @@ export async function runDeezerBatch(
 
   const allReleases: NormalizedRelease[] = [];
   const updates: D1PreparedStatement[] = [];
+  const succeeded = new Map<string, { fetchedAll: boolean; returnedIds: Set<string> }>();
   const now = new Date().toISOString();
 
   await Promise.allSettled(
@@ -341,12 +427,61 @@ export async function runDeezerBatch(
         );
       }
 
-      const rels = await fetchDeezerReleasesForArtist(artist, deezerId, start, end);
-      allReleases.push(...rels);
+      const res = await fetchDeezerArtistAlbums(artist, deezerId, start, end);
+      if (res.ok) {
+        succeeded.set(artist.mbid, {
+          fetchedAll: res.fetchedAll,
+          returnedIds: new Set(res.releases.map((r) => r.id)),
+        });
+        allReleases.push(...res.releases);
+      }
     }),
   );
 
   const found = await upsertReleases(env.DB, allReleases);
+
+  // Prune unrated Deezer-only releases that were removed from Deezer (e.g. spam uploads returning code 800)
+  if (succeeded.size > 0) {
+    const mbids = [...succeeded.keys()];
+    const placeholders = mbids.map(() => '?').join(', ');
+    const { results: storedDeezer } = await env.DB.prepare(
+      `SELECT r.id, r.watched_artist_id
+       FROM releases r
+       LEFT JOIN ratings rt ON rt.item_id = 'release:' || r.id
+       WHERE r.source = 'deezer'
+         AND r.id LIKE 'deezer:%'
+         AND r.release_date >= ?
+         AND r.release_date <= ?
+         AND rt.item_id IS NULL
+         AND r.watched_artist_id IN (${placeholders})`,
+    )
+      .bind(start, end, ...mbids)
+      .all<{ id: string; watched_artist_id: string }>()
+      .catch(() => ({ results: [] as Array<{ id: string; watched_artist_id: string }> }));
+
+    const toDelete: string[] = [];
+    let verifyCount = 0;
+    for (const row of storedDeezer) {
+      const info = succeeded.get(row.watched_artist_id);
+      if (!info || info.returnedIds.has(row.id)) continue;
+      if (info.fetchedAll) {
+        toDelete.push(row.id);
+      } else if (verifyCount < 5) {
+        const albumId = row.id.slice('deezer:'.length);
+        verifyCount++;
+        if (await isDeezerAlbumDeleted(albumId)) {
+          toDelete.push(row.id);
+        }
+      }
+    }
+    if (toDelete.length > 0) {
+      const delStmts = toDelete.map((id) => env.DB.prepare('DELETE FROM releases WHERE id = ?').bind(id));
+      for (let i = 0; i < delStmts.length; i += 40) {
+        await env.DB.batch(delStmts.slice(i, i + 40));
+      }
+    }
+  }
+
   for (let i = 0; i < updates.length; i += 40) {
     await env.DB.batch(updates.slice(i, i + 40));
   }
@@ -354,11 +489,11 @@ export async function runDeezerBatch(
 }
 
 /**
- * Rolling YouTube RSS-first sync: scans up to 36 channels per tick (0 API quota for RSS!).
+ * Rolling YouTube RSS-first sync: scans up to 24 channels per tick (0 API quota for RSS!).
  */
 export async function runYoutubeBatch(
   env: Env,
-  limitChannels = 36,
+  limitChannels = 24,
   opts?: { includeRemaining?: boolean; staleHours?: number },
 ): Promise<{ processed: number; found: number; remaining: number }> {
   const youtubeApiKey = env.YOUTUBE_API_KEY || (await getSettingValue(env.DB, 'youtube_api_key')) || undefined;
@@ -649,7 +784,7 @@ export async function runScheduledSync(
                         processed: r.checked,
                         found: r.added,
                       }))
-                    : await runYoutubeBatch(env, 36, { includeRemaining: !isScheduled, staleHours: isScheduled ? 6 : undefined });
+                    : await runYoutubeBatch(env, 24, { includeRemaining: !isScheduled, staleHours: isScheduled ? 6 : undefined });
 
     if (
       isScheduled &&

@@ -65,7 +65,14 @@ export interface ScrapedConcert {
     | 'musicfestivalsaustralia'
     | 'untitledgroup'
     | 'tmrw'
-    | 'metropolistouring';
+    | 'metropolistouring'
+    | 'swdpresents'
+    | 'frontiertouring'
+    | 'goodvibes'
+    | 'thephoenix'
+    | 'yourmate'
+    | 'tegdainty'
+    | 'trademarklive';
   image_url: string | null;
   category?: string | null;
   country?: 'NZ' | 'AU';
@@ -2351,6 +2358,509 @@ export function parseMetropolisTouringHtml(
   return out;
 }
 
+const SWD_NZ_CITY_RE =
+  /^(?:auckland|wellington|christchurch|dunedin|hamilton|tauranga|napier|new\s+plymouth|palmerston\s+north|queenstown|nelson|invercargill|whangarei|rotorua|wanganui|gisborne|hastings)\b/i;
+
+function normalizeSwdVenueCasing(raw: string): string {
+  const cleaned = raw.trim().replace(/\s+/g, ' ');
+  if (!cleaned) return cleaned;
+  const isAllUpper = cleaned === cleaned.toUpperCase() && /[A-Z]/.test(cleaned);
+  const hasWeirdLowerStart = /\b[a-z][A-Z]/.test(cleaned) || cleaned === cleaned.toLowerCase();
+  if (!isAllUpper && !hasWeirdLowerStart) return cleaned;
+  return cleaned
+    .toLowerCase()
+    .replace(/\b([a-z])([a-z']*)/g, (_m, first: string, rest: string) => first.toUpperCase() + rest);
+}
+
+function parseSwdDate(dayStr: string, monthStr: string, yearStr: string): string | null {
+  const day = Number.parseInt(dayStr, 10);
+  const month = Number.parseInt(monthStr, 10);
+  const rawYear = Number.parseInt(yearStr, 10);
+  const year = yearStr.length === 2 ? 2000 + rawYear : rawYear;
+  if (!day || !month || month < 1 || month > 12 || day < 1 || day > 31 || year < 2020) return null;
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+function cleanSwdTourTitle(rawTitle: string): string {
+  return decodeEntities(rawTitle)
+    .replace(/\s+/g, ' ')
+    .replace(/,?\s*(?:Australian(?:\s*(?:&|and)\s*New Zealand)?|New Zealand)\s+Tour\b.*$/i, '')
+    .trim();
+}
+
+function stripSwdHtmlText(html: string): string {
+  return decodeEntities(
+    html
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<\/(?:p|div|li|h\d)>/gi, '\n')
+      .replace(/<[^>]+>/g, ' '),
+  )
+    .replace(/\u00a0/g, ' ')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n+/g, '\n')
+    .trim();
+}
+
+/**
+ * Parse Soundworks Direct (swdpresents.com) Shopify blog Atom feed + homepage poster map
+ * into AU or NZ concert entries.
+ */
+export function parseSwdPresentsAtom(
+  atomXml: string,
+  homeHtml: string,
+  country: 'AU' | 'NZ' = 'AU',
+): ScrapedConcert[] {
+  if (!atomXml) return [];
+
+  // Map `/blogs/news/<slug>` -> poster URL from homepage
+  const posters = new Map<string, string>();
+  const posterRe = /href="(\/blogs\/news\/[^"#?]+)"[\s\S]{0,1400}?<img[^>]+src="([^"]+)"/gi;
+  let pm: RegExpExecArray | null;
+  while ((pm = posterRe.exec(homeHtml || '')) !== null) {
+    const slugPath = pm[1].trim();
+    if (posters.has(slugPath)) continue;
+    let src = decodeEntities(pm[2].trim());
+    if (src.startsWith('//')) src = `https:${src}`;
+    src = src.replace(/([?&])width=\d+/i, '$1width=800');
+    if (src.startsWith('http')) posters.set(slugPath, src);
+  }
+
+  const out: ScrapedConcert[] = [];
+  const seen = new Set<string>();
+  const entryRe = /<entry>([\s\S]*?)<\/entry>/gi;
+  let em: RegExpExecArray | null;
+  while ((em = entryRe.exec(atomXml)) !== null) {
+    const entry = em[1];
+    const titleRaw = (/<title[^>]*>([\s\S]*?)<\/title>/i.exec(entry) || [])[1] || '';
+    const entryUrl = decodeEntities((/<link[^>]+href="([^"]+)"/i.exec(entry) || [])[1] || '');
+    const contentRaw = (/<content[^>]*>([\s\S]*?)<\/content>/i.exec(entry) || [])[1] || '';
+    if (!titleRaw || !contentRaw) continue;
+
+    const cdataUnwrapped = contentRaw.replace(/^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/, '$1');
+    const contentHtml = decodeEntities(cdataUnwrapped);
+    const tourTitle = cleanSwdTourTitle(titleRaw);
+    if (!tourTitle) continue;
+
+    let pathname = '';
+    try {
+      pathname = new URL(entryUrl).pathname;
+    } catch {
+      const mPath = /\/blogs\/news\/[^"#?]+/.exec(entryUrl);
+      if (mPath) pathname = mPath[0];
+    }
+    const imageUrl = (pathname && posters.get(pathname)) || null;
+
+    const pushShow = (
+      eventDate: string,
+      rawCity: string,
+      rawVenue: string,
+      billLine: string,
+      ticketUrl: string,
+    ): void => {
+      const isNz = SWD_NZ_CITY_RE.test(rawCity.trim());
+      const showCountry: 'NZ' | 'AU' = isNz ? 'NZ' : 'AU';
+      if (showCountry !== country) return;
+
+      const venue = normalizeSwdVenueCasing(
+        rawVenue.replace(/\s*\((?:Lic\/AA|AA|18\+|All Ages)\)\s*$/i, '').trim(),
+      );
+      if (!venue) return;
+
+      const city =
+        country === 'AU'
+          ? normalizeAuCity(inferAuCityFromText(rawCity) || rawCity || 'Sydney')
+          : normalizeNzCity(inferNzCityFromText(rawCity) || rawCity || 'Auckland');
+      const region = country === 'AU' ? inferAuState(city, venue) : inferNzRegion(city);
+
+      let showTitle = tourTitle;
+      let lineupText = [tourTitle, billLine].filter(Boolean).join(' · ').slice(0, 2000);
+      if (/\bnot\s+performing\b/i.test(billLine)) {
+        const beforeExclusion = billLine
+          .split(/\s*[-–—]?\s*\*?[^-–—]*\bnot\s+performing\b/i)[0]
+          .replace(/\s*\((?:UK|US|USA|AU|AUS|NZ|EU|DE|SE|NO|CA|JP|AR)\)\s*/gi, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (beforeExclusion) {
+          showTitle = beforeExclusion;
+          lineupText = beforeExclusion;
+        }
+      }
+
+      const id = concertDedupeId(eventDate, venue, showTitle);
+      if (seen.has(id)) return;
+      seen.add(id);
+
+      out.push({
+        id,
+        title: showTitle,
+        lineup_text: lineupText,
+        venue,
+        city,
+        region,
+        event_date: eventDate,
+        event_time: null,
+        ticket_url: ticketUrl || entryUrl,
+        source: 'swdpresents',
+        image_url: imageUrl,
+        country,
+      });
+    };
+
+    // Pass 1: structured <li> cards with <h4><strong>DD/MM/YYYY - City, Venue</strong></h4>
+    let foundStructured = 0;
+    const liRe = /<li[^>]*>([\s\S]*?)<\/li>/gi;
+    let lm: RegExpExecArray | null;
+    while ((lm = liRe.exec(contentHtml)) !== null) {
+      const block = lm[1];
+      const h4M = /<h4[^>]*>([\s\S]*?)<\/h4>/i.exec(block);
+      if (!h4M) continue;
+      const heading = stripSwdHtmlText(h4M[1]);
+      const dateLocM = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})\s*[-–—]\s*(.+)$/.exec(heading);
+      if (!dateLocM) continue;
+      const eventDate = parseSwdDate(dateLocM[1], dateLocM[2], dateLocM[3]);
+      if (!eventDate) continue;
+
+      const locRest = dateLocM[4].trim();
+      let rawCity = '';
+      let rawVenue = '';
+      const dashFestM = /^([A-Za-z\s]+?)\s+[-–—]\s+(.+)$/.exec(locRest);
+      if (dashFestM) {
+        rawCity = dashFestM[1].trim();
+        rawVenue = dashFestM[2].trim();
+      } else {
+        const commaIdx = locRest.indexOf(',');
+        if (commaIdx > 0) {
+          rawCity = locRest.slice(0, commaIdx).trim();
+          rawVenue = locRest.slice(commaIdx + 1).trim();
+        } else {
+          rawCity = locRest;
+          rawVenue = locRest;
+        }
+      }
+
+      const pM = /<p[^>]*>([\s\S]*?)<\/p>/i.exec(block);
+      const billLine = pM ? stripSwdHtmlText(pM[1]) : '';
+      const aM = /<a[^>]+href="(https?:\/\/[^"]+)"/i.exec(block);
+      const ticketUrl = aM ? decodeEntities(aM[1].trim()) : entryUrl;
+
+      pushShow(eventDate, rawCity, rawVenue, billLine, ticketUrl);
+      foundStructured++;
+    }
+
+    // Pass 2: plain-text fallback (e.g. `27/2/27- Adelaide @ Lions Arts Factory (Lic/AA)`)
+    if (foundStructured === 0) {
+      const lines = stripSwdHtmlText(contentHtml).split('\n');
+      for (const line of lines) {
+        const tm = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})\s*[-–—]\s*([^@,]+?)\s*(?:@|,)\s*(.+)$/.exec(line.trim());
+        if (!tm) continue;
+        const eventDate = parseSwdDate(tm[1], tm[2], tm[3]);
+        if (!eventDate) continue;
+        pushShow(eventDate, tm[4].trim(), tm[5].trim(), '', entryUrl);
+      }
+    }
+  }
+
+  return out;
+}
+
+/**
+ * Parse Frontier Touring current tours search page JSON-LD (`MusicEvent` array).
+ * Note: Frontier hardcodes `addressCountry: "Australia"` even for NZ venues, so
+ * country is always inferred from the city text.
+ */
+export function parseFrontierTouringHtml(
+  html: string,
+  country: 'AU' | 'NZ' = 'AU',
+): ScrapedConcert[] {
+  if (!html) return [];
+  const out: ScrapedConcert[] = [];
+  const seen = new Set<string>();
+  const scriptRe = /<script[^>]+type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi;
+  let sm: RegExpExecArray | null;
+  while ((sm = scriptRe.exec(html)) !== null) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(sm[1]);
+    } catch {
+      continue;
+    }
+    const items = Array.isArray(parsed) ? parsed : [parsed];
+    for (const raw of items) {
+      if (!raw || typeof raw !== 'object') continue;
+      const ev = raw as Record<string, unknown>;
+      const type = String(ev['@type'] || '');
+      if (type !== 'MusicEvent' && type !== 'Event') continue;
+      const startDate = String(ev.startDate || '').slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate)) continue;
+      const rawName = decodeEntities(String(ev.name || '')).trim();
+      if (!rawName) continue;
+      const title = rawName.replace(/\s+202\d$/, '').trim() || rawName;
+      const loc = (ev.location && typeof ev.location === 'object' ? ev.location : {}) as Record<string, unknown>;
+      const locName = decodeEntities(String(loc.name || '')).trim();
+      if (!locName) continue;
+      const lastComma = locName.lastIndexOf(',');
+      const rawVenue = lastComma > 0 ? locName.slice(0, lastComma).trim() : locName;
+      const rawCity = lastComma > 0 ? locName.slice(lastComma + 1).trim() : '';
+      const isNz = SWD_NZ_CITY_RE.test(rawCity) || /\b(?:powerstation|spark arena|eden park|galatos|tuning fork|meow nui|wolfbrook|tsb arena|sky stadium|go media)\b/i.test(rawVenue);
+      const showCountry: 'NZ' | 'AU' = isNz ? 'NZ' : 'AU';
+      if (showCountry !== country) continue;
+
+      const city =
+        country === 'AU'
+          ? normalizeAuCity(inferAuCityFromText(rawCity) || rawCity || 'Sydney')
+          : normalizeNzCity(inferNzCityFromText(rawCity) || rawCity || 'Auckland');
+      const region = country === 'AU' ? inferAuState(city, rawVenue) : inferNzRegion(city);
+      const rawUrl = String(ev.url || '').trim();
+      const ticketUrl = rawUrl
+        ? rawUrl.replace(/^https?:\/\/frontiertouringcom\.coredna\.site/i, 'https://www.frontiertouring.com')
+        : 'https://www.frontiertouring.com/search/tours';
+      const imageUrl = typeof ev.image === 'string' && ev.image.startsWith('http') ? ev.image : null;
+
+      const id = concertDedupeId(startDate, rawVenue, title);
+      if (seen.has(id)) continue;
+      seen.add(id);
+
+      out.push({
+        id,
+        title,
+        lineup_text: title,
+        venue: rawVenue,
+        city,
+        region,
+        event_date: startDate,
+        event_time: null,
+        ticket_url: ticketUrl,
+        source: 'frontiertouring',
+        image_url: imageUrl,
+        country,
+      });
+    }
+  }
+  return out;
+}
+
+/**
+ * Extract active tour URLs from https://thephoenix.au/ homepage, prioritizing 2027/2026 slugs.
+ */
+export function parsePhoenixIndexHtml(html: string): string[] {
+  if (!html) return [];
+  const skip = /^\/(?:archive|sign-up|contact|about|privacy|terms|feed|comments|wp-json|wp-content|event|category|tag)\b/i;
+  const urls = new Set<string>();
+  const re = /href="(https?:\/\/(?:www\.)?thephoenix\.au(\/[^"#?]+))"/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(html)) !== null) {
+    const pathname = m[2];
+    if (!pathname || pathname === '/' || skip.test(pathname)) continue;
+    urls.add(m[1].replace(/\/?$/, '/'));
+  }
+  const list = [...urls];
+  return [
+    ...list.filter((u) => /202[78]/.test(u)),
+    ...list.filter((u) => /2026/.test(u) && !/202[78]/.test(u)),
+    ...list.filter((u) => !/202[678]/.test(u)),
+  ];
+}
+
+/**
+ * Parse a ThePhoenix.au tour detail page's Schema.org microdata event rows.
+ */
+export function parsePhoenixTourHtml(
+  html: string,
+  tourUrl: string,
+  country: 'AU' | 'NZ' = 'AU',
+): ScrapedConcert[] {
+  if (!html) return [];
+  const titleRaw = (/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html) || [])[1] || '';
+  const title = decodeEntities(titleRaw)
+    .replace(/\s*[-–—|]\s*ThePhoenix\.au.*$/i, '')
+    .replace(/\s+202\d$/, '')
+    .trim();
+  if (!title) return [];
+
+  const imgFallbackM = /src="(https:\/\/thephoenix\.au\/wp-content\/uploads\/202[5-9]\/[^"]+)"/i.exec(html);
+  const fallbackImage =
+    imgFallbackM && !/logo|navlogo|icon/i.test(imgFallbackM[1]) ? decodeEntities(imgFallbackM[1]) : null;
+
+  const out: ScrapedConcert[] = [];
+  const seen = new Set<string>();
+  const startRe = /itemprop="startDate"\s+content="(\d{4}-\d{2}-\d{2})[^"]*"/gi;
+  let m: RegExpExecArray | null;
+  while ((m = startRe.exec(html)) !== null) {
+    const eventDate = m[1];
+    const before = html.slice(Math.max(0, m.index - 700), m.index);
+    const after = html.slice(m.index, Math.min(html.length, m.index + 1600));
+    const locM = /class="location"[^>]*>([\s\S]*?)<\/span>/i.exec(after);
+    const venueM =
+      /class="venue"[^>]*>([\s\S]*?)<\/span>/i.exec(after) ||
+      /class="mobile-venue"[^>]*>([\s\S]*?)<\/span>/i.exec(after);
+    const rawCity = locM ? stripSwdHtmlText(locM[1]) : '';
+    const rawVenue = venueM ? stripSwdHtmlText(venueM[1]) : '';
+    if (!rawCity || !rawVenue) continue;
+
+    const isNz = SWD_NZ_CITY_RE.test(rawCity);
+    const showCountry: 'NZ' | 'AU' = isNz ? 'NZ' : 'AU';
+    if (showCountry !== country) continue;
+
+    const city =
+      country === 'AU'
+        ? normalizeAuCity(inferAuCityFromText(rawCity) || rawCity)
+        : normalizeNzCity(inferNzCityFromText(rawCity) || rawCity);
+    const region = country === 'AU' ? inferAuState(city, rawVenue) : inferNzRegion(city);
+    const venue = normalizeSwdVenueCasing(rawVenue);
+
+    const imgMetaM = /itemprop="image"\s+content="(https?:\/\/[^"]+)"/i.exec(before);
+    const imageUrl = imgMetaM ? decodeEntities(imgMetaM[1]) : fallbackImage;
+    const offerM = /itemprop="offers"[\s\S]{0,400}?itemprop="url"\s+content="(https?:\/\/[^"]+)"/i.exec(after);
+    const ticketUrl = offerM ? decodeEntities(offerM[1]) : tourUrl;
+
+    const id = concertDedupeId(eventDate, venue, title);
+    if (seen.has(id)) continue;
+    seen.add(id);
+
+    out.push({
+      id,
+      title,
+      lineup_text: title,
+      venue,
+      city,
+      region,
+      event_date: eventDate,
+      event_time: null,
+      ticket_url: ticketUrl,
+      source: 'thephoenix',
+      image_url: imageUrl,
+      country,
+    });
+  }
+  return out;
+}
+
+/**
+ * Extract active tour URLs from https://yourmatebookings.com/tours/ index page.
+ */
+export function parseYourMateIndexHtml(html: string): string[] {
+  if (!html) return [];
+  const urls = new Set<string>();
+  const re = /href="(https?:\/\/(?:www\.)?yourmatebookings\.com\/tours\/[^"#?]+\/?)"/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(html)) !== null) {
+    urls.add(m[1].replace(/\/?$/, '/'));
+  }
+  return [...urls];
+}
+
+const YOURMATE_FESTIVAL_CITIES: Array<[RegExp, string]> = [
+  [/froth\s*(?:&|and)\s*fury/i, 'Adelaide'],
+  [/perth\s+dethfest/i, 'Perth'],
+  [/melbourne\s+dethfest/i, 'Melbourne'],
+  [/brisbane\s+dethfest/i, 'Brisbane'],
+  [/sydney\s+dethfest/i, 'Sydney'],
+];
+
+/**
+ * Parse a Your Mate Bookings tour page `<li><h4>DD/MM/YYYY - Venue, City STATE</h4>...</li>` entries.
+ */
+export function parseYourMateTourHtml(
+  html: string,
+  tourUrl: string,
+  country: 'AU' | 'NZ' = 'AU',
+): ScrapedConcert[] {
+  if (!html) return [];
+  const titleRaw = (/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html) || [])[1] || '';
+  const title = decodeEntities(titleRaw)
+    .replace(/\s*[–—-]\s*YOURMATEBOOKINGS.*$/i, '')
+    .replace(/\s*\((?:USA|US|UK|SWE|SWEDEN|BR|BRA|BRAZIL|NZ|AU|AUS|DE|GER|FR|CA|JP|NO|FI|PL)\)\s*/gi, ' ')
+    .replace(/\s*(?:Return\s+to\s+Australia.*|Australian(?:\s*(?:&|and)\s*New Zealand)?\s+Tour.*|[–—-]\s*Summer\s*202\d.*)$/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!title) return [];
+
+  const imgRe = /src="(https:\/\/yourmatebookings\.com\/wp-content\/uploads\/202[5-9]\/[^"]+)"/gi;
+  let imageUrl: string | null = null;
+  let im: RegExpExecArray | null;
+  while ((im = imgRe.exec(html)) !== null) {
+    if (/shirt|logo|banner|icon/i.test(im[1])) continue;
+    imageUrl = decodeEntities(im[1]);
+    break;
+  }
+
+  const out: ScrapedConcert[] = [];
+  const seen = new Set<string>();
+  const liRe = /<li[^>]*>([\s\S]*?)<\/li>/gi;
+  let lm: RegExpExecArray | null;
+  while ((lm = liRe.exec(html)) !== null) {
+    const block = lm[1];
+    const h4M = /<h4[^>]*>([\s\S]*?)<\/h4>/i.exec(block);
+    if (!h4M) continue;
+    const heading = stripSwdHtmlText(h4M[1]);
+    const dm = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})\s*[-–—]\s*(.+)$/.exec(heading);
+    if (!dm) continue;
+    const eventDate = parseSwdDate(dm[1], dm[2], dm[3]);
+    if (!eventDate) continue;
+
+    const locRest = dm[4].trim();
+    const lastComma = locRest.lastIndexOf(',');
+    let rawVenue = '';
+    let rawCity = '';
+    if (lastComma > 0) {
+      rawVenue = locRest.slice(0, lastComma).trim();
+      rawCity = locRest
+        .slice(lastComma + 1)
+        .replace(/\s+(?:NSW|VIC|QLD|WA|SA|TAS|ACT|NT)\s*$/i, '')
+        .trim();
+    } else {
+      rawVenue = locRest;
+      const festHit = YOURMATE_FESTIVAL_CITIES.find(([re]) => re.test(locRest));
+      rawCity = festHit ? festHit[1] : locRest;
+    }
+
+    const isNz = SWD_NZ_CITY_RE.test(rawCity);
+    const showCountry: 'NZ' | 'AU' = isNz ? 'NZ' : 'AU';
+    if (showCountry !== country) continue;
+
+    const city =
+      country === 'AU'
+        ? normalizeAuCity(inferAuCityFromText(rawCity) || rawCity || 'Sydney')
+        : normalizeNzCity(inferNzCityFromText(rawCity) || rawCity || 'Auckland');
+    const region = country === 'AU' ? inferAuState(city, rawVenue) : inferNzRegion(city);
+    const venue = normalizeSwdVenueCasing(rawVenue);
+    if (!venue) continue;
+
+    const buyM = /<a[^>]+href="(https?:\/\/[^"]+)"[^>]*>\s*Buy\s+Tickets\s*<\/a>/i.exec(block);
+    let ticketUrl = buyM ? decodeEntities(buyM[1].trim()) : '';
+    if (!ticketUrl) {
+      const linkRe = /<a[^>]+href="(https?:\/\/[^"]+)"/gi;
+      let am: RegExpExecArray | null;
+      while ((am = linkRe.exec(block)) !== null) {
+        if (/facebook\.com/i.test(am[1])) continue;
+        ticketUrl = decodeEntities(am[1].trim());
+        break;
+      }
+    }
+    if (!ticketUrl) ticketUrl = tourUrl;
+
+    const id = concertDedupeId(eventDate, venue, title);
+    if (seen.has(id)) continue;
+    seen.add(id);
+
+    out.push({
+      id,
+      title,
+      lineup_text: title,
+      venue,
+      city,
+      region,
+      event_date: eventDate,
+      event_time: null,
+      ticket_url: ticketUrl,
+      source: 'yourmate',
+      image_url: imageUrl,
+      country,
+    });
+  }
+  return out;
+}
+
 /**
  * Parse Astor Theatre Perth homepage `<li>` event cards.
  */
@@ -3408,6 +3918,8 @@ export async function runConcertsSync(
       efAklTownHall,
       efTheCivic,
       efMichaelFowler,
+      swdPair,
+      nzPromotersPair,
     ] = await Promise.all([
       fetchText('https://www.eventfinda.co.nz/concerts-gig-guide/events/auckland'),
       fetchText('https://www.eventfinda.co.nz/concerts-gig-guide/events/auckland/page/2'),
@@ -3436,8 +3948,19 @@ export async function runConcertsSync(
       fetchText('https://www.eventfinda.co.nz/venue/auckland-town-hall'),
       fetchText('https://www.eventfinda.co.nz/venue/the-civic-auckland'),
       fetchText('https://www.eventfinda.co.nz/venue/michael-fowler-centre-wellington'),
+      Promise.all([
+        fetchText('https://swdpresents.com/blogs/news.atom'),
+        fetchText('https://swdpresents.com/'),
+      ]),
+      Promise.all([
+        fetchText('https://www.frontiertouring.com/search/tours?fields.tourType=current&orderBy=fields.startDate'),
+        fetchJson('https://www.goodvibespromotions.com/tours?format=json'),
+      ]),
     ]);
     allScraped = [
+      ...parseSwdPresentsAtom(swdPair[0], swdPair[1], 'NZ'),
+      ...parseFrontierTouringHtml(nzPromotersPair[0], 'NZ'),
+      ...parseSquarespaceEventsJson(nzPromotersPair[1], 'goodvibes', 'NZ Venue', 'Auckland', 'https://www.goodvibespromotions.com', 'NZ'),
       ...parseEventfindaHtml(efAkl1, 'Auckland'),
       ...parseEventfindaHtml(efAkl2, 'Auckland'),
       ...parseEventfindaHtml(efWlg1, 'Wellington'),
@@ -3489,6 +4012,7 @@ export async function runConcertsSync(
       efPer,
       efAdl,
       efGc,
+      auPromoterPair,
     ] = await Promise.all([
       fetchText('https://www.moshtix.com.au/v2/search?country=AU&category=music&Page=1'),
       fetchText('https://www.moshtix.com.au/v2/search?country=AU&category=music&Page=2'),
@@ -3510,8 +4034,16 @@ export async function runConcertsSync(
       fetchText('https://www.eventfinda.com.au/concerts-gig-guide/events/perth'),
       fetchText('https://www.eventfinda.com.au/concerts-gig-guide/events/adelaide'),
       fetchText('https://www.eventfinda.com.au/concerts-gig-guide/events/gold-coast'),
+      Promise.all([
+        fetchText('https://www.frontiertouring.com/search/tours?fields.tourType=current&orderBy=fields.startDate'),
+        fetchText('https://thephoenix.au/'),
+      ]),
     ]);
+    const phAuUrls = parsePhoenixIndexHtml(auPromoterPair[1]).slice(0, 8);
+    const phAuHtmls = await Promise.all(phAuUrls.map((u) => fetchText(u)));
     allScraped = [
+      ...parseFrontierTouringHtml(auPromoterPair[0], 'AU'),
+      ...phAuUrls.flatMap((u, i) => parsePhoenixTourHtml(phAuHtmls[i] || '', u, 'AU')),
       ...extractJsonLdEvents(mosh1, 'moshtix', 'AU Venue', 'Sydney', 'https://www.moshtix.com.au', 'AU'),
       ...extractJsonLdEvents(mosh2, 'moshtix', 'AU Venue', 'Sydney', 'https://www.moshtix.com.au', 'AU'),
       ...extractJsonLdEvents(mosh3, 'moshtix', 'AU Venue', 'Sydney', 'https://www.moshtix.com.au', 'AU'),
@@ -3620,6 +4152,8 @@ export async function runConcertsSync(
       metroCityHtml,
       metropolisHtml,
       astorHtml,
+      swdPair,
+      ymIndexHtml,
       mfaPayloads,
       festivalHtmls,
     ] = await Promise.all([
@@ -3635,6 +4169,11 @@ export async function runConcertsSync(
       fetchText('https://metroconcertclub.com/events/'),
       fetchText('https://metropolistouring.com/tours/'),
       fetchText('https://www.astortheatreperth.com/'),
+      Promise.all([
+        fetchText('https://swdpresents.com/blogs/news.atom'),
+        fetchText('https://swdpresents.com/'),
+      ]),
+      fetchText('https://yourmatebookings.com/tours/'),
       Promise.all(
         mfaMonths.map((month) =>
           fetchJson(`https://musicfestivalsaustralia.com/api/open/GetItemsByMonth?month=${month}&collectionId=${MFA_COLLECTION_ID}`),
@@ -3660,12 +4199,16 @@ export async function runConcertsSync(
         if (festCard) officialAuFestivals.push(festCard);
       }
     });
+    const ymAuUrls = parseYourMateIndexHtml(ymIndexHtml).slice(0, 10);
+    const ymAuHtmls = await Promise.all(ymAuUrls.map((u) => fetchText(u)));
     allScraped = [
       ...officialAuFestivals,
       ...parseTmrwEventsHtml(tmrwHtml),
       ...parseMetroCityPerthHtml(metroCityHtml),
       ...parseMetropolisTouringHtml(metropolisHtml, 'AU'),
       ...parseAstorTheatreHtml(astorHtml),
+      ...parseSwdPresentsAtom(swdPair[0], swdPair[1], 'AU'),
+      ...ymAuUrls.flatMap((u, i) => parseYourMateTourHtml(ymAuHtmls[i] || '', u, 'AU')),
       ...mfaPayloads.flatMap((p) => parseMusicFestivalsAustraliaJson(p)),
       ...parseEventfindaHtml(efFestAu1, 'Sydney', 'AU'),
       ...parseEventfindaHtml(efFestAu2, 'Sydney', 'AU'),
@@ -3770,6 +4313,7 @@ export async function runConcertsSync(
       notwJson,
       studioHtml,
       bigFanHtml,
+      nzPromotersIdx,
       ...festivalHtmls
     ] = await Promise.all([
       fetchText('https://www.powerstation.net.nz/shows/coming'),
@@ -3789,7 +4333,17 @@ export async function runConcertsSync(
       fetchJson('https://www.neckofthewoods.co.nz/events?format=json'),
       fetchText('https://studiovenue.co.nz/events-calendar/'),
       fetchText('https://www.bigfan.co.nz/events'),
+      Promise.all([
+        fetchText('https://thephoenix.au/'),
+        fetchText('https://yourmatebookings.com/tours/'),
+      ]),
       ...NZ_FESTIVAL_LINEUP_SOURCES.map((f) => fetchText(f.url)),
+    ]);
+    const phNzUrls = parsePhoenixIndexHtml(nzPromotersIdx[0]).slice(0, 8);
+    const ymNzUrls = parseYourMateIndexHtml(nzPromotersIdx[1]).slice(0, 8);
+    const [phNzHtmls, ymNzHtmls] = await Promise.all([
+      Promise.all(phNzUrls.map((u) => fetchText(u))),
+      Promise.all(ymNzUrls.map((u) => fetchText(u))),
     ]);
     NZ_FESTIVAL_LINEUP_SOURCES.forEach((src, i) => {
       const html = festivalHtmls[i];
@@ -3821,6 +4375,8 @@ export async function runConcertsSync(
       ...parseSquarespaceEventsJson(notwJson, 'neckofthewoods', 'Neck of the Woods', 'Auckland', 'https://www.neckofthewoods.co.nz'),
       ...parseStudioVenueHtml(studioHtml),
       ...parseBigFanHtml(bigFanHtml),
+      ...phNzUrls.flatMap((u, i) => parsePhoenixTourHtml(phNzHtmls[i] || '', u, 'NZ')),
+      ...ymNzUrls.flatMap((u, i) => parseYourMateTourHtml(ymNzHtmls[i] || '', u, 'NZ')),
     ];
   }
 
@@ -3878,6 +4434,13 @@ export async function runConcertsSync(
     'untitledgroup',
     'tmrw',
     'metropolistouring',
+    'swdpresents',
+    'frontiertouring',
+    'goodvibes',
+    'thephoenix',
+    'yourmate',
+    'tegdainty',
+    'trademarklive',
   ]);
   const candidates: MatchedConcert[] = [];
   for (const c of allScraped) {

@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { EyeOff, ListMusic, Play } from 'lucide-react';
+import { api, getCachedReleaseCover } from '../api';
 import type { FeedRelease } from '../types';
 import { OrdinalDate } from '../dateFormat';
 import { getYoutubeLinkProps } from '../utils/youtubeLinks';
@@ -28,7 +29,43 @@ export function ReleaseCard({
   onHide,
   onOpenTracks,
 }: ReleaseCardProps) {
+  const cachedCover = getCachedReleaseCover(release.id);
+  const [coverSrc, setCoverSrc] = useState<string | null>(cachedCover ?? release.coverUrl);
   const [imgError, setImgError] = useState(false);
+  const [triedFallback, setTriedFallback] = useState(cachedCover !== undefined);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const cached = getCachedReleaseCover(release.id);
+    setCoverSrc(cached ?? release.coverUrl);
+    setImgError(false);
+    setTriedFallback(cached !== undefined);
+  }, [release.id, release.coverUrl]);
+
+  const handleImgError = () => {
+    if (triedFallback) {
+      setImgError(true);
+      return;
+    }
+    const failedUrl = coverSrc || undefined;
+    const currentId = release.id;
+    setTriedFallback(true);
+    setImgError(true);
+    void api.resolveReleaseCover(currentId, failedUrl).then((fallbackUrl) => {
+      if (!mountedRef.current) return;
+      if (fallbackUrl && fallbackUrl !== failedUrl) {
+        setCoverSrc(fallbackUrl);
+        setImgError(false);
+      }
+    });
+  };
   const accent = accentFor(release);
   const initials = release.artist
     .split(/\s+/)
@@ -72,13 +109,13 @@ export function ReleaseCard({
             <span className="font-display text-2xl font-extrabold tracking-wide opacity-80" style={{ color: accent }}>
               {initials || '♪'}
             </span>
-            {release.coverUrl && !imgError && (
+            {coverSrc && !imgError && (
               <img
-                src={release.coverUrl}
+                src={coverSrc}
                 alt=""
                 loading="lazy"
                 referrerPolicy="no-referrer"
-                onError={() => setImgError(true)}
+                onError={handleImgError}
                 className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
               />
             )}
@@ -181,13 +218,13 @@ export function ReleaseCard({
         <span className="font-display text-sm font-extrabold tracking-wide" style={{ color: accent }}>
           {initials || '♪'}
         </span>
-        {release.coverUrl && !imgError && (
+        {coverSrc && !imgError && (
           <img
-            src={release.coverUrl}
+            src={coverSrc}
             alt=""
             loading="lazy"
             referrerPolicy="no-referrer"
-            onError={() => setImgError(true)}
+            onError={handleImgError}
             className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
           />
         )}

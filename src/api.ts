@@ -28,6 +28,13 @@ async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T;
 }
 
+const resolvedCoverMap = new Map<string, string | null>();
+const inFlightCoverMap = new Map<string, Promise<string | null>>();
+
+export function getCachedReleaseCover(id: string): string | null | undefined {
+  return resolvedCoverMap.get(id);
+}
+
 export const api = {
   authMe: () => apiFetch<{ authenticated: boolean; needsSetup: boolean }>('/api/auth/me'),
   setup: (payload: { password: string; youtubeApiKey?: string; listenbrainzUsername?: string }) =>
@@ -385,4 +392,27 @@ export const api = {
       },
     ),
   testPush: () => apiFetch<{ ok: boolean; sent: number; removed: number }>('/api/push/test', { method: 'POST' }),
+  resolveReleaseCover: (id: string, failedUrl?: string): Promise<string | null> => {
+    if (resolvedCoverMap.has(id)) {
+      return Promise.resolve(resolvedCoverMap.get(id) ?? null);
+    }
+    const existing = inFlightCoverMap.get(id);
+    if (existing) return existing;
+    const qs = failedUrl ? `?failed=${encodeURIComponent(failedUrl)}` : '';
+    const p = apiFetch<{ coverUrl: string | null }>(`/api/releases/${encodeURIComponent(id)}/cover${qs}`)
+      .then((res) => {
+        const url = res.coverUrl || null;
+        resolvedCoverMap.set(id, url);
+        return url;
+      })
+      .catch(() => {
+        resolvedCoverMap.set(id, null);
+        return null;
+      })
+      .finally(() => {
+        inFlightCoverMap.delete(id);
+      });
+    inFlightCoverMap.set(id, p);
+    return p;
+  },
 };

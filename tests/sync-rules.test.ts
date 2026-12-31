@@ -10,7 +10,13 @@ import {
   parseYoutubeDuration,
   titleMentionsArtist,
 } from '../worker/sync/youtube';
-import { dedupeKey } from '../worker/sync/deezer';
+import {
+  dedupeKey,
+  isCoverArtArchiveUrl,
+  matchesCoverLookupResult,
+  pickPreferredCover,
+  releaseDedupeKeys,
+} from '../worker/sync/deezer';
 import { filterEligibleListenBrainzArtists } from '../worker/sync/listenbrainz';
 import { hashPassword, verifyPassword } from '../worker/auth';
 import {
@@ -38,6 +44,7 @@ import {
   parseEventfindaHtml,
   parseFlicketEventsPayload,
   parseForumMelbourneHtml,
+  parseFrontierTouringHtml,
   parseLanewayLineupHtml,
   parseLanewayOfficialPageHtml,
   parseLiveNationVenueHtml,
@@ -47,11 +54,16 @@ import {
   parseMuzeekEvents,
   parseNorthernBassLineupHtml,
   parseOztixHtml,
+  parsePhoenixIndexHtml,
+  parsePhoenixTourHtml,
   parseRhythmAndVinesLineupHtml,
   parseSquarespaceEventsJson,
   parseStudioVenueHtml,
+  parseSwdPresentsAtom,
   parseTivoliHtml,
   parseTmrwEventsHtml,
+  parseYourMateIndexHtml,
+  parseYourMateTourHtml,
   parseTotaraStreetHtml,
   parseUntitledGroupHtml,
   preferRicherConcertTitle,
@@ -164,6 +176,123 @@ describe('Deezer deduplication', () => {
     expect(dedupeKey('Black Sabbath', 'Back To The Beginning (Live)')).toBe(
       dedupeKey('Black Sabbath', 'Back to the Beginning'),
     );
+  });
+
+  it('strips featured-artist suffixes with and without nested parentheses', () => {
+    expect(dedupeKey('Paledusk', 'SATISFIED?? feat. Awich & Aske (Age Factory)')).toBe(
+      dedupeKey('Paledusk', 'SATISFIED??'),
+    );
+    expect(dedupeKey('Paledusk', 'SATISFIED?? (feat. Awich & Aske (Age Factory))')).toBe(
+      dedupeKey('Paledusk', 'SATISFIED??'),
+    );
+    expect(dedupeKey('Artist', 'Song [ft. Guest]')).toBe(dedupeKey('Artist', 'Song'));
+    expect(dedupeKey('Artist', 'Song (with Phoebe Bridgers)')).toBe(dedupeKey('Artist', 'Song'));
+    expect(dedupeKey('Artist', 'Song - feat. Guest')).toBe(dedupeKey('Artist', 'Song'));
+    expect(dedupeKey('Artist', 'Song featuring Guest')).toBe(dedupeKey('Artist', 'Song'));
+    expect(dedupeKey('Artist', 'Song (Deluxe Edition) feat. Guest')).toBe(dedupeKey('Artist', 'Song'));
+  });
+
+  it('avoids false positives on non-feature titles', () => {
+    expect(dedupeKey('Band', '6 ft Under')).not.toBe(dedupeKey('Band', '6'));
+    expect(dedupeKey('Band', 'A Feat of Strength')).not.toBe(dedupeKey('Band', 'A'));
+    expect(dedupeKey('Band', 'Dance With Somebody')).not.toBe(dedupeKey('Band', 'Dance'));
+  });
+
+  it('shares releaseDedupeKeys across Deezer and MusicBrainz collaboration credits while separating live releases', () => {
+    const deezerKeys = releaseDedupeKeys({
+      artist: 'Paledusk',
+      watched_artist: 'Paledusk',
+      title: 'SATISFIED?? feat. Awich & Aske (Age Factory)',
+      is_live: 0,
+    });
+    const mbKeys = releaseDedupeKeys({
+      artist: 'Paledusk & Awich & Aske (Age Factory)',
+      watched_artist: 'Paledusk',
+      title: 'SATISFIED??',
+      is_live: 0,
+    });
+    const liveKeys = releaseDedupeKeys({
+      artist: 'Paledusk',
+      watched_artist: 'Paledusk',
+      title: 'SATISFIED??',
+      is_live: 1,
+    });
+    expect(deezerKeys).toContain('paledusk::satisfied');
+    expect(mbKeys).toContain('paledusk::satisfied');
+    expect(liveKeys).toContain('paledusk::satisfied:live');
+    expect(liveKeys).not.toContain('paledusk::satisfied');
+  });
+
+  it('prefers non-Cover-Art-Archive URLs when merging covers', () => {
+    const caa = 'https://coverartarchive.org/release-group/abc-123/front-250';
+    const deezer = 'https://cdn-images.dzcdn.net/images/cover/xyz/500x500-000000-80-0-0.jpg';
+    const itunes = 'https://is1-ssl.mzstatic.com/image/thumb/600x600bb.jpg';
+    expect(isCoverArtArchiveUrl(caa)).toBe(true);
+    expect(isCoverArtArchiveUrl(deezer)).toBe(false);
+    expect(pickPreferredCover(caa, deezer)).toBe(deezer);
+    expect(pickPreferredCover(deezer, caa)).toBe(deezer);
+    expect(pickPreferredCover(itunes, deezer)).toBe(itunes);
+    expect(pickPreferredCover(null, caa)).toBe(caa);
+    expect(pickPreferredCover(caa, null)).toBe(caa);
+  });
+
+  it('matches cover lookup results accurately and rejects mismatches', () => {
+    const losingMyself = {
+      artist: 'Showtek & Darren Styles',
+      watched_artist: 'Darren Styles',
+      title: 'Losing Myself',
+    };
+    expect(matchesCoverLookupResult(losingMyself, 'Showtek', 'Losing Myself - Single')).toBe(true);
+    expect(matchesCoverLookupResult(losingMyself, 'Showtek & Darren Styles', 'Losing Myself')).toBe(true);
+    expect(matchesCoverLookupResult(losingMyself, 'Other Artist', 'Losing Myself')).toBe(false);
+    expect(matchesCoverLookupResult(losingMyself, 'Showtek', 'Different Song')).toBe(false);
+
+    const concreteCasket = {
+      artist: 'Ingested',
+      watched_artist: 'Ingested',
+      title: 'Concrete Casket',
+    };
+    expect(matchesCoverLookupResult(concreteCasket, 'Ingested', 'Concrete Casket - Single')).toBe(true);
+    expect(matchesCoverLookupResult(concreteCasket, 'Unrelated Band', 'Concrete Casket - Single')).toBe(false);
+
+    const babymetal = {
+      artist: 'BABYMETAL',
+      watched_artist: 'Polyphia',
+      title: 'LEGEND - METAL FORTH',
+    };
+    expect(matchesCoverLookupResult(babymetal, 'BABYMETAL', 'BABYMETAL LEGEND - METAL FORTH')).toBe(true);
+    expect(matchesCoverLookupResult(babymetal, 'BABYMETAL', 'METAL FORTH')).toBe(false);
+  });
+
+  it('deduplicates anniversary editions and emits canonical Deezer/Spotify album keys', () => {
+    expect(dedupeKey('The Dillinger Escape Plan', 'Dissociation (10th Anniversary)')).toBe(
+      dedupeKey('The Dillinger Escape Plan', 'Dissociation'),
+    );
+    const mbKeys = releaseDedupeKeys({
+      id: '18c29ff8-b6bc-497e-a362-683978c2cdd2',
+      artist: 'The Dillinger Escape Plan',
+      watched_artist: 'The Dillinger Escape Plan',
+      title: 'Dissociation',
+      is_live: 0,
+      links_json: JSON.stringify({
+        spotify: 'https://open.spotify.com/album/7gXN452zh7M506xYNbvhMH',
+        deezer: 'https://www.deezer.com/album/1151168511',
+      }),
+    });
+    const dzKeys = releaseDedupeKeys({
+      id: 'deezer:1151168511',
+      artist: 'The Dillinger Escape Plan',
+      watched_artist: 'The Dillinger Escape Plan',
+      title: 'Dissociation (10th Anniversary)',
+      is_live: 0,
+      links_json: JSON.stringify({
+        deezer: 'https://www.deezer.com/album/1151168511',
+      }),
+    });
+    expect(mbKeys).toContain('deezer-album:1151168511');
+    expect(mbKeys).toContain('spotify-album:7gXN452zh7M506xYNbvhMH');
+    expect(dzKeys).toContain('deezer-album:1151168511');
+    expect(dzKeys).toContain('the dillinger escape plan::dissociation');
   });
 });
 
@@ -2016,5 +2145,238 @@ describe('AU Concerts parsing, normalization & festival dedupe', () => {
     expect(
       parseCentralConcertsFeed({ generatedAt: freshIso, country: 'AU', concerts: [] }, 'AU'),
     ).toBeNull();
+  });
+
+  it('parses Soundworks Direct Atom feed and homepage posters for AU and NZ', () => {
+    const homeHtml = `
+      <a href="/blogs/news/alestorm-tour">
+        <img src="//swdpresents.com/cdn/shop/files/Alestorm.png?v=123&amp;width=3200" alt="Alestorm" />
+      </a>
+      <a href="/blogs/news/freedom-of-fear-tour">
+        <img src="//swdpresents.com/cdn/shop/files/FoF.jpg?v=456&amp;width=3200" alt="FoF" />
+      </a>
+    `;
+    const atomXml = `<?xml version="1.0" encoding="UTF-8"?>
+      <feed xmlns="http://www.w3.org/2005/Atom">
+        <entry>
+          <title>ALESTORM with guests GLORYHAMMER, Australian &amp; New Zealand Tour May 18 - 29, 2027</title>
+          <link rel="alternate" type="text/html" href="https://swdpresents.com/blogs/news/alestorm-tour"/>
+          <content type="html"><![CDATA[
+            <ul>
+              <li>
+                <h4><strong>21/05/2027 - Melbourne, The Forum</strong></h4>
+                <p><strong>ALESTORM (UK)</strong> with Gloryhammer</p>
+                <a href="https://premier.ticketek.com.au/shows/show.aspx?sh=ALESTO27">Buy Tickets</a>
+              </li>
+              <li>
+                <h4><strong>29/05/2027 - Auckland, Powerstation</strong></h4>
+                <p><strong>ALESTORM (UK)</strong> - *Gloryhammer not performing</p>
+                <a href="https://aaaticketing.co.nz/event/alestorm">Buy Tickets</a>
+              </li>
+              <li>
+                <h4><strong>07/09/2027 - perth, mAGNET HOUSE</strong></h4>
+                <p><strong>ALESTORM (UK)</strong></p>
+                <a href="https://tickets.393murray.com.au/event/123">Buy Tickets</a>
+              </li>
+            </ul>
+          ]]></content>
+        </entry>
+        <entry>
+          <title>FREEDOM OF FEAR 'Duskhymne' Australian Tour Feb - Apr, 2027</title>
+          <link rel="alternate" type="text/html" href="https://swdpresents.com/blogs/news/freedom-of-fear-tour"/>
+          <content type="html"><![CDATA[
+            <p>27/2/27- Adelaide @ Lions Arts Factory (Lic/AA)</p>
+          ]]></content>
+        </entry>
+      </feed>`;
+
+    const au = parseSwdPresentsAtom(atomXml, homeHtml, 'AU');
+    expect(au).toHaveLength(3);
+    expect(au[0]).toMatchObject({
+      event_date: '2027-05-21',
+      city: 'Melbourne',
+      region: 'VIC',
+      venue: 'The Forum',
+      source: 'swdpresents',
+      country: 'AU',
+      image_url: 'https://swdpresents.com/cdn/shop/files/Alestorm.png?v=123&width=800',
+    });
+    expect(au[0].lineup_text).toContain('GLORYHAMMER');
+    expect(au[1]).toMatchObject({
+      event_date: '2027-09-07',
+      city: 'Perth',
+      region: 'WA',
+      venue: 'Magnet House',
+      country: 'AU',
+    });
+    expect(au[2]).toMatchObject({
+      event_date: '2027-02-27',
+      city: 'Adelaide',
+      region: 'SA',
+      venue: 'Lions Arts Factory',
+      source: 'swdpresents',
+      country: 'AU',
+      image_url: 'https://swdpresents.com/cdn/shop/files/FoF.jpg?v=456&width=800',
+    });
+
+    const nz = parseSwdPresentsAtom(atomXml, homeHtml, 'NZ');
+    expect(nz).toHaveLength(1);
+    expect(nz[0]).toMatchObject({
+      title: 'ALESTORM',
+      event_date: '2027-05-29',
+      city: 'Auckland',
+      venue: 'Powerstation',
+      source: 'swdpresents',
+      country: 'NZ',
+    });
+    expect(nz[0].lineup_text).not.toMatch(/gloryhammer/i);
+  });
+
+  it('parses Frontier Touring JSON-LD separating NZ from AU despite hardcoded addressCountry', () => {
+    const html = `<script type="application/ld+json">${JSON.stringify([
+      {
+        '@type': 'MusicEvent',
+        name: 'Bella Kay 2027',
+        startDate: '2027-05-05',
+        url: 'https://frontiertouringcom.coredna.site/bellakay',
+        image: 'https://frontiertouringcom.coredna.site/poster.jpg',
+        location: { name: 'Powerstation, Auckland', address: { addressCountry: 'Australia' } },
+      },
+      {
+        '@type': 'MusicEvent',
+        name: 'Bella Kay 2027',
+        startDate: '2027-05-03',
+        url: 'https://frontiertouringcom.coredna.site/bellakay',
+        location: { name: 'Forum, Melbourne', address: { addressCountry: 'Australia' } },
+      },
+    ])}</script>`;
+
+    const nz = parseFrontierTouringHtml(html, 'NZ');
+    expect(nz).toHaveLength(1);
+    expect(nz[0]).toMatchObject({
+      title: 'Bella Kay',
+      event_date: '2027-05-05',
+      venue: 'Powerstation',
+      city: 'Auckland',
+      source: 'frontiertouring',
+      country: 'NZ',
+      ticket_url: 'https://www.frontiertouring.com/bellakay',
+    });
+
+    const au = parseFrontierTouringHtml(html, 'AU');
+    expect(au).toHaveLength(1);
+    expect(au[0]).toMatchObject({
+      title: 'Bella Kay',
+      event_date: '2027-05-03',
+      venue: 'Forum',
+      city: 'Melbourne',
+      region: 'VIC',
+      source: 'frontiertouring',
+      country: 'AU',
+    });
+  });
+
+  it('parses ThePhoenix.au index and microdata tour pages', () => {
+    const idxHtml = `
+      <a href="https://thephoenix.au/archive/">Archive</a>
+      <a href="https://thephoenix.au/paleface-swiss-2027/">Paleface Swiss</a>
+      <a href="https://thephoenix.au/the-damned-2026/">The Damned</a>
+    `;
+    expect(parsePhoenixIndexHtml(idxHtml)).toEqual([
+      'https://thephoenix.au/paleface-swiss-2027/',
+      'https://thephoenix.au/the-damned-2026/',
+    ]);
+
+    const tourHtml = `
+      <title>Paleface Swiss 2027 - ThePhoenix.au</title>
+      <meta itemprop="image" content="https://thephoenix.au/wp-content/uploads/2026/07/Bandpic.jpg">
+      <span class="start-date" itemprop="startDate" content="2027-01-31T00:00:00-0700"></span>
+      <span class="location">MELBOURNE</span>
+      <span class="venue" itemprop="name">THE FORUM</span>
+      <span itemprop="offers"><meta itemprop="url" content="https://premier.ticketek.com.au/shows/1"></span>
+      <meta itemprop="image" content="https://thephoenix.au/wp-content/uploads/2026/07/Bandpic.jpg">
+      <span class="start-date" itemprop="startDate" content="2027-02-05T00:00:00-0700"></span>
+      <span class="location">AUCKLAND</span>
+      <span class="venue" itemprop="name">POWERSTATION</span>
+      <span itemprop="offers"><meta itemprop="url" content="https://ticketmaster.co.nz/event/2"></span>
+    `;
+    expect(parsePhoenixTourHtml(tourHtml, 'https://thephoenix.au/paleface-swiss-2027/', 'AU')).toEqual([
+      expect.objectContaining({
+        title: 'Paleface Swiss',
+        event_date: '2027-01-31',
+        city: 'Melbourne',
+        region: 'VIC',
+        venue: 'The Forum',
+        source: 'thephoenix',
+        country: 'AU',
+        ticket_url: 'https://premier.ticketek.com.au/shows/1',
+      }),
+    ]);
+    expect(parsePhoenixTourHtml(tourHtml, 'https://thephoenix.au/paleface-swiss-2027/', 'NZ')).toEqual([
+      expect.objectContaining({
+        title: 'Paleface Swiss',
+        event_date: '2027-02-05',
+        city: 'Auckland',
+        venue: 'Powerstation',
+        source: 'thephoenix',
+        country: 'NZ',
+        ticket_url: 'https://ticketmaster.co.nz/event/2',
+      }),
+    ]);
+  });
+
+  it('parses Your Mate Bookings index and tour pages skipping Facebook RSVP links', () => {
+    const idxHtml = `
+      <a href="https://yourmatebookings.com/tours/">All</a>
+      <a href="https://yourmatebookings.com/tours/deicide/">Deicide</a>
+    `;
+    expect(parseYourMateIndexHtml(idxHtml)).toEqual(['https://yourmatebookings.com/tours/deicide/']);
+
+    const tourHtml = `
+      <title>DEICIDE (USA) Return to Australia in 2027 &#8211; YOURMATEBOOKINGS</title>
+      <img src="https://yourmatebookings.com/wp-content/uploads/2026/10/deicide-poster.png" />
+      <ul>
+        <li>
+          <h4><strong>30/01/2027 - Froth and Fury</strong></h4>
+          <a href="https://www.facebook.com/events/123">RSVP</a>
+          <a href="https://www.frothandfuryfest.com/">Buy Tickets</a>
+        </li>
+        <li>
+          <h4><strong>31/01/2027 - Northcote Theatre, Northcote VIC</strong></h4>
+          <a href="https://www.facebook.com/events/456">RSVP</a>
+          <a href="https://moshtix.com.au/v2/event/deicide/200793">Buy Tickets</a>
+        </li>
+      </ul>
+    `;
+    const au = parseYourMateTourHtml(tourHtml, 'https://yourmatebookings.com/tours/deicide/', 'AU');
+    expect(au).toHaveLength(2);
+    expect(au[0]).toMatchObject({
+      title: 'DEICIDE',
+      event_date: '2027-01-30',
+      city: 'Adelaide',
+      region: 'SA',
+      ticket_url: 'https://www.frothandfuryfest.com/',
+      source: 'yourmate',
+      image_url: 'https://yourmatebookings.com/wp-content/uploads/2026/10/deicide-poster.png',
+    });
+    expect(au[1]).toMatchObject({
+      event_date: '2027-01-31',
+      venue: 'Northcote Theatre',
+      city: 'Melbourne',
+      region: 'VIC',
+      ticket_url: 'https://moshtix.com.au/v2/event/deicide/200793',
+    });
+  });
+
+  it('collapses performer-prefixed legacy festival titles onto canonical festival IDs', () => {
+    expect(
+      extractFestivalInfo('The Blistered Fingers | TSB Festival of Lights', '2026-12-31', 'New Plymouth')?.id,
+    ).toBe('festival:2027:new-plymouth:tsb-festival-of-lights');
+    expect(
+      extractFestivalInfo('Finn McColl | TSB Festival of Lights', '2027-01-02', 'New Plymouth')?.id,
+    ).toBe('festival:2027:new-plymouth:tsb-festival-of-lights');
+    expect(extractFestivalInfo('Laneway Festival 2027', '2027-02-21', 'Auckland')?.id).toBe(
+      'festival:2027:auckland:laneway-festival',
+    );
   });
 });

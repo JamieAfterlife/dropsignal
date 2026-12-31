@@ -27,7 +27,12 @@ import {
 import { generateDailyDigestRss, generateFullSetsRss, generateReleaseRss } from './rss';
 import { ensureVapidKeys, sendDropPushNotifications } from './push';
 import { searchMusicBrainzArtists } from './sync/musicbrainz';
-import { dedupeKey } from './sync/deezer';
+import {
+  isCoverArtArchiveUrl,
+  pickPreferredCover,
+  releaseDedupeKeys,
+  resolveReleaseCoverUrl,
+} from './sync/deezer';
 import { buildDiscoveryQueue, trackDiscoveredArtist } from './sync/discover';
 import { DJ_GENRE_TAXONOMY, parentGenresFor } from './dj-genres';
 import { inferConcertGenre } from './genres';
@@ -35,6 +40,7 @@ import {
   ALL_CONCERT_LOCK_FIELDS,
   concertDedupeId,
   concertTitleKey,
+  extractFestivalInfo,
   inferAuState,
   inferNzCityFromText,
   inferNzRegion,
@@ -312,28 +318,23 @@ app.get('/api/feed', async (c) => {
   type FeedReleaseItem = (typeof rawReleases)[number];
   const dedupedReleasesMap = new Map<string, FeedReleaseItem>();
   const dedupedReleases: FeedReleaseItem[] = [];
-  const releaseKeysFor = (r: FeedReleaseItem): string[] => {
-    const suffix = r.isLive ? ':live' : '';
-    const candidates = [
-      r.watchedArtist,
-      r.artist,
-      ...r.artist.split(/\s*(?:&|,|\+|\s+feat\.?\s+|\s+ft\.?\s+|\s+with\s+)\s*/i),
-    ]
-      .map((a) => a.trim())
-      .filter((a) => a.length >= 2);
-    return [...new Set(candidates.map((a) => `${dedupeKey(a, r.title)}${suffix}`))];
-  };
+  const isDeezerRelease = (r: FeedReleaseItem): boolean => r.source === 'deezer' || r.id.startsWith('deezer:');
   for (const r of rawReleases) {
-    const keys = releaseKeysFor(r);
+    const keys = releaseDedupeKeys(r);
     const existing = keys.map((k) => dedupedReleasesMap.get(k)).find(Boolean);
     if (!existing) {
       dedupedReleases.push(r);
       for (const k of keys) dedupedReleasesMap.set(k, r);
       continue;
     }
-    const existingIsDeezer = existing.source === 'deezer';
-    const incomingIsDeezer = r.source === 'deezer';
-    const primary = existingIsDeezer && !incomingIsDeezer ? r : existing;
+    const existingIsDeezer = isDeezerRelease(existing);
+    const incomingIsDeezer = isDeezerRelease(r);
+    let primary = existing;
+    if (existingIsDeezer && !incomingIsDeezer) {
+      primary = r;
+    } else if (existingIsDeezer === incomingIsDeezer && !existing.links.spotify && Boolean(r.links.spotify)) {
+      primary = r;
+    }
     const secondary = primary === r ? existing : r;
     const merged: FeedReleaseItem = {
       ...primary,
@@ -342,13 +343,13 @@ app.get('/api/feed', async (c) => {
         ...primary.links,
         deezer: primary.links.deezer || secondary.links.deezer,
       },
-      coverUrl: primary.coverUrl || secondary.coverUrl,
+      coverUrl: pickPreferredCover(primary.coverUrl, secondary.coverUrl),
       rating: Math.max(primary.rating, secondary.rating),
       isNew: Boolean(primary.isNew || secondary.isNew),
     };
     const idx = dedupedReleases.indexOf(existing);
     if (idx >= 0) dedupedReleases[idx] = merged;
-    for (const k of [...releaseKeysFor(existing), ...keys]) dedupedReleasesMap.set(k, merged);
+    for (const k of [...releaseDedupeKeys(existing), ...keys]) dedupedReleasesMap.set(k, merged);
   }
   const releases = collapseSameDayAlbumSingles(dedupedReleases);
 
@@ -500,6 +501,44 @@ app.post('/api/visit', async (c) => {
     .run();
   invalidateSettingsCache(c.env.DB);
   return c.json({ ok: true, lastSeenAt: now });
+});
+
+// --- Release Cover Fallback (Spotify oEmbed -> Deezer -> iTunes) ---
+app.get('/api/releases/:id/cover', async (c) => {
+  const id = decodeURIComponent(c.req.param('id'));
+  const failed = c.req.query('failed') || '';
+  const rel = await c.env.DB.prepare(
+    'SELECT id, title, artist, watched_artist, cover_url, links_json FROM releases WHERE id = ?',
+  )
+    .bind(id)
+    .first<Pick<ReleaseRow, 'id' | 'title' | 'artist' | 'watched_artist' | 'cover_url' | 'links_json'>>();
+  if (!rel) return c.json({ error: 'Release not found' }, 404);
+
+  if (rel.cover_url && !isCoverArtArchiveUrl(rel.cover_url) && rel.cover_url !== failed) {
+    return c.json({ coverUrl: rel.cover_url, cached: true });
+  }
+
+  let links: ReleaseLinks = {};
+  try {
+    links = JSON.parse(rel.links_json || '{}') as ReleaseLinks;
+  } catch {
+    links = {};
+  }
+
+  const coverUrl = await resolveReleaseCoverUrl({
+    id: rel.id,
+    title: rel.title,
+    artist: rel.artist,
+    watched_artist: rel.watched_artist,
+    links,
+  });
+
+  if (coverUrl && coverUrl !== failed) {
+    await c.env.DB.prepare('UPDATE releases SET cover_url = ? WHERE id = ?').bind(coverUrl, rel.id).run();
+    return c.json({ coverUrl, cached: false });
+  }
+
+  return c.json({ coverUrl: null, cached: false });
 });
 
 // --- Release Tracklist + Free Deezer 30-Second Audio Previews ---
@@ -742,6 +781,7 @@ app.get('/api/concerts', async (c) => {
   // CRUZE CONTROL Totara St vs Totara Street) without requiring manual DB cleanup.
   const mapped = results.map((r) => mapConcertRow(r, artistGenres));
   const seenByTitleCityDate = new Map<string, (typeof mapped)[number]>();
+  const seenByFestivalId = new Map<string, (typeof mapped)[number]>();
   const dedupedConcerts: Array<(typeof mapped)[number]> = [];
   const concertPriority = (item: (typeof mapped)[number]): number =>
     (item.watchlisted ? 100 : 0) +
@@ -753,11 +793,69 @@ app.get('/api/concerts', async (c) => {
     (item.imageUrl ? 2 : 0) -
     (/\bvenue$/i.test(item.venue) ? 5 : 0);
 
+  const mergeLineupStrings = (a: string, b: string, title: string): string => {
+    const titleNorm = title.trim().toLowerCase();
+    const parts = new Map<string, string>();
+    for (const raw of [a, b]) {
+      if (!raw) continue;
+      for (const piece of raw.split(/\s*[,|·]\s*/)) {
+        const trimmed = piece.trim();
+        const key = trimmed.toLowerCase();
+        if (!trimmed || trimmed.length < 2 || key === titleNorm) continue;
+        if (!parts.has(key)) parts.set(key, trimmed);
+      }
+    }
+    return [...parts.values()].join(', ').slice(0, 2000);
+  };
+
   for (const item of mapped) {
-    if (item.id.startsWith('festival:')) {
-      dedupedConcerts.push(item);
+    const festInfo = item.id.startsWith('festival:')
+      ? { id: item.id, festivalTitle: item.title, performer: null as string | null }
+      : extractFestivalInfo(item.title, item.date, item.city);
+
+    if (festInfo) {
+      const existing = seenByFestivalId.get(festInfo.id);
+      if (!existing) {
+        dedupedConcerts.push(item);
+        seenByFestivalId.set(festInfo.id, item);
+        continue;
+      }
+      const existingCanon = existing.id.startsWith('festival:');
+      const itemCanon = item.id.startsWith('festival:');
+      let primary = existing;
+      if (itemCanon && !existingCanon) {
+        primary = item;
+      } else if (itemCanon === existingCanon) {
+        const pDiff = concertPriority(item) - concertPriority(existing);
+        if (pDiff > 0 || (pDiff === 0 && item.lineup.length > existing.lineup.length)) {
+          primary = item;
+        }
+      }
+      const secondary = primary === item ? existing : item;
+      const mergedLineup =
+        mergeLineupStrings(
+          primary.lineup,
+          [secondary.lineup, festInfo.performer || ''].filter(Boolean).join(', '),
+          primary.title,
+        ) || primary.lineup;
+      const merged = {
+        ...primary,
+        date: primary.date <= secondary.date ? primary.date : secondary.date,
+        lineup: mergedLineup,
+        matchedArtists: [...new Set([...primary.matchedArtists, ...secondary.matchedArtists])].sort((a, b) =>
+          a.localeCompare(b, undefined, { sensitivity: 'base' }),
+        ),
+        genres: [...new Set([...primary.genres, ...secondary.genres])],
+        genre: primary.genre !== 'Other' ? primary.genre : secondary.genre,
+        imageUrl: primary.imageUrl || secondary.imageUrl,
+        watchlisted: Boolean(primary.watchlisted || secondary.watchlisted),
+      };
+      const idx = dedupedConcerts.indexOf(existing);
+      if (idx >= 0) dedupedConcerts[idx] = merged;
+      seenByFestivalId.set(festInfo.id, merged);
       continue;
     }
+
     const tk = concertTitleKey(item.title);
     const key = tk ? `${item.date}:${item.city.trim().toLowerCase()}:${tk}` : '';
     const existing = key ? seenByTitleCityDate.get(key) : undefined;

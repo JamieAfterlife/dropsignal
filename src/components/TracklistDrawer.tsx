@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { X, Play, Pause, ExternalLink } from 'lucide-react';
-import { api } from '../api';
+import { api, getCachedReleaseCover } from '../api';
 import { useDateFormat } from '../dateFormat';
 import { getYoutubeLinkProps } from '../utils/youtubeLinks';
 import type { FeedRelease, TrackPreview } from '../types';
@@ -22,7 +22,12 @@ export function TracklistDrawer({ release, onClose }: TracklistDrawerProps) {
   const [tracks, setTracks] = useState<TrackPreview[]>([]);
   const [loading, setLoading] = useState(false);
   const [playingUrl, setPlayingUrl] = useState<string | null>(null);
+  const [imgError, setImgError] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [release?.id]);
 
   useEffect(() => {
     if (!release) {
@@ -61,6 +66,7 @@ export function TracklistDrawer({ release, onClose }: TracklistDrawerProps) {
 
   if (!release) return null;
 
+  const coverSrc = getCachedReleaseCover(release.id) ?? release.coverUrl;
   const spotifyUrl = release.links.spotify || release.links.spotify_search;
   const ytMusicUrl = release.links.youtube_music || release.links.youtube_music_search;
   const youtubeUrl = release.links.youtube || release.links.youtube_search;
@@ -79,19 +85,21 @@ export function TracklistDrawer({ release, onClose }: TracklistDrawerProps) {
       >
         {/* Atmospheric blurred artwork header */}
         <div className="relative flex items-start gap-3.5 p-4 border-b border-[var(--border)] overflow-hidden">
-          {release.coverUrl && (
+          {coverSrc && !imgError && (
             <img
-              src={release.coverUrl}
+              src={coverSrc}
               alt=""
               aria-hidden="true"
+              onError={() => setImgError(true)}
               className="absolute inset-0 w-full h-full object-cover blur-2xl opacity-25 scale-125 pointer-events-none"
             />
           )}
           <div className="relative z-10 flex items-start gap-3.5 w-full">
-            {release.coverUrl && (
+            {coverSrc && !imgError && (
               <img
-                src={release.coverUrl}
+                src={coverSrc}
                 alt=""
+                onError={() => setImgError(true)}
                 className="w-16 h-16 rounded-xl object-cover ring-1 ring-white/15 shadow-lg shrink-0"
               />
             )}
