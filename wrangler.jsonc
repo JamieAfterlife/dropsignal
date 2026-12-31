@@ -1,0 +1,34 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "dropsignal",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-08",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "assets": {
+    "directory": "dist/client",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/feed.xml", "/digest.xml", "/sets.xml"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "dropsignal-db",
+      "database_id": "ee8cb421-4ccb-4720-bba5-9bb7cb0ba871",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "triggers": {
+    "crons": ["*/30 * * * *"]
+  },
+  "vars": {
+    "MUSICBRAINZ_CONTACT": "https://github.com/JamieAfterlife/new-music-releases",
+    "DEFAULT_TIMEZONE": "Pacific/Auckland"
+  }
+}

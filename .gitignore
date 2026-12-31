@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+*.log
+.DS_Store
+legacy-export/
+feeds/
+HANDOVER.md
+DESIGN_HANDOVER.md
+*-handover.md
+backups/

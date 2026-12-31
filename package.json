@@ -1,0 +1,39 @@
+{
+  "name": "dropsignal",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite build && wrangler dev",
+    "deploy": "vite build && wrangler deploy",
+    "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.worker.json",
+    "cf-typegen": "wrangler types",
+    "test": "vitest run",
+    "db:migrate:local": "wrangler d1 migrations apply dropsignal-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply dropsignal-db --remote",
+    "db:import:local": "node scripts/import-legacy.mjs --local",
+    "db:import:remote": "node scripts/import-legacy.mjs --remote",
+    "auth:hash": "node scripts/hash-password.mjs"
+  },
+  "dependencies": {
+    "hono": "^4.7.4",
+    "lucide-react": "^0.475.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.0.0",
+    "@tailwindcss/vite": "^4.0.9",
+    "@types/node": "^22.13.4",
+    "@types/react": "^19.0.6",
+    "@types/react-dom": "^19.0.4",
+    "@vitejs/plugin-react": "^4.3.4",
+    "tailwindcss": "^4.0.9",
+    "typescript": "^5.7.3",
+    "vite": "^6.1.1",
+    "vitest": "^3.0.7",
+    "wrangler": "^4.0.0"
+  }
+}

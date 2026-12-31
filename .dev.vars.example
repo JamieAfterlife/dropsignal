@@ -1,0 +1,9 @@
+# Copy to .dev.vars for local development (never commit .dev.vars)
+# Generate APP_PASSWORD_HASH and SESSION_SECRET with: npm run auth:hash
+APP_PASSWORD_HASH=
+SESSION_SECRET=local-dev-secret-change-me
+YOUTUBE_API_KEY=
+LASTFM_API_KEY=
+VAPID_PUBLIC_KEY=
+VAPID_PRIVATE_KEY=
+VAPID_SUBJECT=mailto:you@example.com

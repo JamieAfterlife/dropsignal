@@ -1,0 +1,324 @@
+import { useState } from 'react';
+import { EyeOff, ListMusic, Play } from 'lucide-react';
+import type { FeedRelease } from '../types';
+import { OrdinalDate } from '../dateFormat';
+import { getYoutubeLinkProps } from '../utils/youtubeLinks';
+import { StarRating } from './StarRating';
+
+interface ReleaseCardProps {
+  release: FeedRelease;
+  layout?: 'grid' | 'list';
+  onRate: (itemId: string, rating: number) => void;
+  onHide: (release: FeedRelease) => void;
+  onOpenTracks: (release: FeedRelease) => void;
+}
+
+function accentFor(release: FeedRelease): string {
+  if (release.isAppearance) return 'var(--feature)';
+  const t = release.type.toLowerCase();
+  if (t === 'album') return 'var(--album)';
+  if (t === 'ep') return 'var(--ep)';
+  return 'var(--single)';
+}
+
+export function ReleaseCard({
+  release,
+  layout = 'grid',
+  onRate,
+  onHide,
+  onOpenTracks,
+}: ReleaseCardProps) {
+  const [imgError, setImgError] = useState(false);
+  const accent = accentFor(release);
+  const initials = release.artist
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0] || '')
+    .join('')
+    .toUpperCase();
+
+  const spotifyUrl = release.links.spotify || release.links.spotify_search;
+  const ytMusicUrl = release.links.youtube_music || release.links.youtube_music_search;
+  const youtubeUrl = release.links.youtube || release.links.youtube_search;
+  const primaryUrl = spotifyUrl || release.links.deezer || release.musicbrainzUrl || '#';
+  const showMatch =
+    release.isAppearance &&
+    release.watchedArtist &&
+    release.watchedArtist.toLowerCase() !== release.artist.toLowerCase();
+
+  const badgeLabel = release.isAppearance
+    ? 'Feature'
+    : release.isLive
+      ? 'Live'
+      : release.isUpcoming
+        ? 'Upcoming'
+        : release.type;
+
+  if (layout === 'grid') {
+    return (
+      <article className="group flex flex-col gap-2.5 min-w-0 max-w-full">
+        {/* Big Square Sleeve Artwork */}
+        <div
+          className="relative aspect-square w-full rounded-2xl overflow-hidden shadow-lg card-elevated flex items-center justify-center border border-[var(--border)] group-hover:border-[var(--border-strong)] transition-colors"
+          style={{ background: `color-mix(in srgb, ${accent} 16%, var(--surface))` }}
+        >
+          <a
+            href={primaryUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="absolute inset-0 flex items-center justify-center"
+            aria-label={`Open ${release.title} by ${release.artist}`}
+          >
+            <span className="font-display text-2xl font-extrabold tracking-wide opacity-80" style={{ color: accent }}>
+              {initials || '♪'}
+            </span>
+            {release.coverUrl && !imgError && (
+              <img
+                src={release.coverUrl}
+                alt=""
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                onError={() => setImgError(true)}
+                className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+              />
+            )}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-black/25 pointer-events-none" />
+          </a>
+
+          {/* Top-left Type Badge */}
+          <div className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5 pointer-events-none">
+            <span
+              className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full backdrop-blur-md leading-none"
+              style={{
+                color: accent,
+                backgroundColor: 'rgba(6, 7, 8, 0.72)',
+              }}
+            >
+              {badgeLabel}
+            </span>
+          </div>
+
+          {/* Top-right New Dot + Hide button */}
+          <div className="absolute top-2.5 right-2.5 z-10 flex items-center gap-1.5">
+            {release.isNew && (
+              <span
+                title="New since your last visit"
+                className="w-2.5 h-2.5 rounded-full bg-[var(--brand)] ring-2 ring-black/60 shrink-0"
+              />
+            )}
+            <button
+              type="button"
+              onClick={() => onHide(release)}
+              title="Hide release"
+              aria-label={`Hide ${release.title}`}
+              className="opacity-0 group-hover:opacity-100 focus:opacity-100 w-7 h-7 rounded-full bg-black/70 hover:bg-black/90 text-white/85 hover:text-white flex items-center justify-center transition cursor-pointer backdrop-blur-md"
+            >
+              <EyeOff className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {/* Bottom-right Play/Open Button */}
+          <a
+            href={primaryUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Listen to ${release.title}`}
+            className="absolute bottom-2.5 right-2.5 z-10 w-9 h-9 rounded-full bg-[var(--brand)] text-[var(--brand-ink)] flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-transform"
+          >
+            <Play className="w-4 h-4 fill-current ml-0.5" />
+          </a>
+        </div>
+
+        {/* Clean Metadata Stack */}
+        <div className="px-0.5 min-w-0 space-y-1">
+          <a
+            href={primaryUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="block text-[13px] sm:text-sm font-bold text-[var(--text)] hover:text-[var(--brand)] truncate transition-colors leading-snug"
+            title={release.title}
+          >
+            {release.title}
+          </a>
+
+          <p className="text-xs text-[var(--text-muted)] truncate leading-snug">
+            {release.artist}
+            {showMatch && <span className="text-[var(--feature)] font-medium"> · via {release.watchedArtist}</span>}
+          </p>
+
+          <div className="flex items-center justify-between gap-1.5 pt-0.5">
+            {!release.isUpcoming ? (
+              <StarRating value={release.rating} onChange={(r) => onRate(release.itemId, r)} size="sm" compact />
+            ) : (
+              <span className="font-mono-num text-[11px] text-[var(--upcoming)] truncate"><OrdinalDate iso={release.date} /></span>
+            )}
+            <button
+              type="button"
+              onClick={() => onOpenTracks(release)}
+              title="View tracklist, previews & streaming links"
+              className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--surface)] hover:bg-[var(--brand-soft)] border border-[var(--border)] text-[11px] font-semibold text-[var(--text-muted)] hover:text-[var(--brand)] transition-colors cursor-pointer"
+            >
+              <ListMusic className="w-3 h-3" />
+              <span>Tracks</span>
+            </button>
+          </div>
+        </div>
+      </article>
+    );
+  }
+
+  // Sleek Horizontal List Row Mode
+  return (
+    <article className="group rounded-2xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] hover:border-[var(--border-strong)] p-3 transition-all duration-200 flex gap-3.5 items-center min-w-0 max-w-full overflow-hidden card-elevated">
+      {/* Sleeve Artwork */}
+      <a
+        href={primaryUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="relative w-16 h-16 sm:w-[76px] sm:h-[76px] rounded-xl overflow-hidden shrink-0 ring-1 ring-white/10 shadow-md flex items-center justify-center"
+        style={{ background: `color-mix(in srgb, ${accent} 16%, var(--bg))` }}
+      >
+        <span className="font-display text-sm font-extrabold tracking-wide" style={{ color: accent }}>
+          {initials || '♪'}
+        </span>
+        {release.coverUrl && !imgError && (
+          <img
+            src={release.coverUrl}
+            alt=""
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            onError={() => setImgError(true)}
+            className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+          />
+        )}
+      </a>
+
+      {/* Content Stack */}
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 min-w-0">
+            {release.isNew && (
+              <span
+                title="New since your last visit"
+                className="w-2 h-2 rounded-full bg-[var(--brand)] shrink-0"
+              />
+            )}
+            <span
+              className="text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-full leading-none"
+              style={{
+                color: accent,
+                backgroundColor: `color-mix(in srgb, ${accent} 14%, transparent)`,
+              }}
+            >
+              {release.type}
+            </span>
+            {release.isAppearance && (
+              <span className="text-[10px] font-bold uppercase tracking-wider leading-none text-[var(--feature)]">
+                · Feature
+              </span>
+            )}
+            {release.isLive && (
+              <span className="text-[10px] font-bold uppercase tracking-wider leading-none text-[var(--live)]">
+                · Live
+              </span>
+            )}
+            {release.isUpcoming && (
+              <span className="text-[10px] font-bold uppercase tracking-wider leading-none text-[var(--upcoming)]">
+                · Upcoming
+              </span>
+            )}
+            {release.genre && release.genre !== 'Other' && (
+              <span className="text-[10px] font-medium leading-none text-[var(--text-muted)] truncate">
+                · {release.genre}
+              </span>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onHide(release)}
+            title="Hide release"
+            aria-label={`Hide ${release.title}`}
+            className="opacity-70 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-[var(--text)] px-1.5 py-0.5 rounded-full hover:bg-white/5 transition cursor-pointer shrink-0"
+          >
+            <EyeOff className="w-3 h-3" />
+            <span className="hidden sm:inline">Hide</span>
+          </button>
+        </div>
+
+        <a
+          href={primaryUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="block text-[14px] font-bold text-[var(--text)] hover:text-[var(--brand)] truncate transition-colors leading-snug mt-1"
+        >
+          {release.title}
+        </a>
+
+        <p className="text-xs text-[var(--text-muted)] truncate mt-0.5">
+          {release.artist}
+          {showMatch && <span className="text-[var(--feature)] font-medium"> · via {release.watchedArtist}</span>}
+        </p>
+
+        {/* Bottom row: Action Pills + Inline Stars */}
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mt-2">
+          <div className="flex flex-wrap items-center gap-1 text-[11px]">
+            <button
+              type="button"
+              onClick={() => onOpenTracks(release)}
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 bg-white/[0.05] hover:bg-[var(--brand-soft)] text-[var(--text-muted)] hover:text-[var(--brand)] font-medium transition-colors cursor-pointer"
+              title="View tracklist & 30s previews"
+            >
+              <ListMusic className="w-3 h-3" />
+              Tracks
+            </button>
+            {spotifyUrl && (
+              <a
+                href={spotifyUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 bg-[#1db954]/12 hover:bg-[#1db954]/22 font-semibold text-[#4ade80] transition-colors"
+              >
+                Spotify
+              </a>
+            )}
+            {ytMusicUrl && (
+              <a
+                href={ytMusicUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hidden sm:inline-block px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0 text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-white/[0.05] transition-colors"
+              >
+                YT Music
+              </a>
+            )}
+            {youtubeUrl && (
+              <a
+                {...getYoutubeLinkProps(youtubeUrl)}
+                className="hidden sm:inline-block px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0 text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-white/[0.05] transition-colors"
+              >
+                YouTube
+              </a>
+            )}
+            {release.links.deezer && (
+              <a
+                href={release.links.deezer}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hidden sm:inline-block px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0 text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-white/[0.05] transition-colors"
+              >
+                Deezer
+              </a>
+            )}
+          </div>
+
+          {!release.isUpcoming ? (
+            <StarRating value={release.rating} onChange={(r) => onRate(release.itemId, r)} size="sm" compact />
+          ) : (
+            <span className="font-mono-num text-[10px] text-[var(--upcoming)]"><OrdinalDate iso={release.date} /></span>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}

@@ -1,0 +1,1 @@
+ALTER TABLE artists ADD COLUMN no_youtube_channel INTEGER NOT NULL DEFAULT 0;

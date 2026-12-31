@@ -1,0 +1,45 @@
+name: Scrape NZ & AU Concerts Feed
+
+on:
+  schedule:
+    # Daily at 16:00 UTC (5:00 AM NZDT / 3:00 AM AEST)
+    - cron: '0 16 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Playwright & Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install chromium --with-deps
+
+      - name: Scrape NZ & AU concert feeds
+        run: node scripts/scrape-concerts.mjs --out=feeds
+
+      - name: Publish JSON feeds to concert-feeds branch
+        run: |
+          mkdir -p /tmp/feeds-out
+          cp feeds/nz-concerts.json feeds/au-concerts.json /tmp/feeds-out/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan concert-feeds
+          git rm -rf .
+          cp /tmp/feeds-out/*.json .
+          git add nz-concerts.json au-concerts.json
+          git commit -m "chore: update NZ & AU concert feeds ($(date -u +%Y-%m-%d))"
+          git push --force origin concert-feeds

@@ -1,0 +1,181 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --brand: #2ee66b;
+  --brand-soft: rgba(46, 230, 107, 0.14);
+  --brand-glow: rgba(46, 230, 107, 0.18);
+  --brand-ink: #041508;
+  --bg: #060708;
+  --surface: #101215;
+  --surface-hover: #16191e;
+  --surface-raised: #1c2026;
+  --border: rgba(255, 255, 255, 0.075);
+  --border-strong: rgba(255, 255, 255, 0.15);
+  --text: #f5f7f9;
+  --text-muted: #939ead;
+  --album: #f5b951;
+  --ep: #60a5fa;
+  --single: #c084fc;
+  --feature: #4ade80;
+  --live: #fb7185;
+  --upcoming: #38bdf8;
+  --video: #f43f5e;
+  --dislike: #f97316;
+}
+
+:root[data-theme="red"] {
+  --brand: #fb3f62;
+  --brand-soft: rgba(251, 63, 98, 0.15);
+  --brand-glow: rgba(251, 63, 98, 0.2);
+  --brand-ink: #ffffff;
+  --bg: #080506;
+  --surface: #130d10;
+  --surface-hover: #1b1217;
+  --surface-raised: #24171d;
+  --border: rgba(255, 210, 220, 0.085);
+  --border-strong: rgba(255, 210, 220, 0.17);
+}
+
+:root[data-theme="purple"] {
+  --brand: #c084fc;
+  --brand-soft: rgba(192, 132, 252, 0.16);
+  --brand-glow: rgba(168, 85, 247, 0.22);
+  --brand-ink: #0f051a;
+  --bg: #07050b;
+  --surface: #110d18;
+  --surface-hover: #181322;
+  --surface-raised: #211a2e;
+  --border: rgba(220, 200, 255, 0.085);
+  --border-strong: rgba(220, 200, 255, 0.17);
+}
+
+:root[data-theme="grey"] {
+  --brand: #f4f4f5;
+  --brand-soft: rgba(244, 244, 245, 0.12);
+  --brand-glow: rgba(244, 244, 245, 0.1);
+  --brand-ink: #09090b;
+  --bg: #070709;
+  --surface: #111114;
+  --surface-hover: #18181d;
+  --surface-raised: #202027;
+  --border: rgba(255, 255, 255, 0.075);
+  --border-strong: rgba(255, 255, 255, 0.16);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse 80% 420px at 20% -140px, var(--brand-glow), transparent 68%),
+    radial-gradient(ellipse 60% 340px at 85% -160px, color-mix(in srgb, var(--brand) 10%, transparent), transparent 72%);
+  background-repeat: no-repeat;
+  color: var(--text);
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  caret-color: var(--brand);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+.font-display {
+  font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+
+::selection {
+  background: var(--brand-soft);
+  color: var(--text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.font-mono-num {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle obsidian card depth */
+.card-elevated {
+  box-shadow: 0 10px 26px -18px rgba(0, 0, 0, 0.85);
+}
+
+.card-elevated:hover {
+  box-shadow: 0 16px 34px -18px rgba(0, 0, 0, 0.92);
+}
+
+/* Mobile floating bottom pill dock */
+.pill-dock {
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+@keyframes eq-bar {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+
+.eq-bar-1 { animation: eq-bar 0.7s ease-in-out infinite; }
+.eq-bar-2 { animation: eq-bar 0.55s ease-in-out 0.15s infinite; }
+.eq-bar-3 { animation: eq-bar 0.8s ease-in-out 0.3s infinite; }
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.sheet-up {
+  animation: sheet-up 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-up,
+  .eq-bar-1,
+  .eq-bar-2,
+  .eq-bar-3 {
+    animation: none !important;
+  }
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.safe-bottom {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
