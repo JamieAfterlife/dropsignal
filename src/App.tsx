@@ -167,8 +167,8 @@ export default function App() {
         if (!res.remaining || res.remaining === 0 || res.processed === 0) break;
       }
 
-      // 2. Sweep all stale YouTube channels via RSS in batches of 24
-      for (let i = 0; i < 15; i++) {
+      // 2. Sweep all stale YouTube channels via RSS in batches of 36
+      for (let i = 0; i < 30; i++) {
         setSyncLabel(`YouTube (${i + 1})…`);
         const res = await api.triggerSync('youtube');
         totalFound += res.found;
