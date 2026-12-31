@@ -498,14 +498,49 @@ export async function scanYoutubeBatchDetailed(
   const budget = options?.subrequestBudget ?? 42;
   let subrequestsUsed = 0;
 
-  // Fetch channel RSS feeds in bounded batches of 6 to avoid YouTube RSS rate-limiting
+  // Fetch channel RSS feeds in bounded batches of 6 to avoid YouTube RSS rate-limiting.
+  // When an API key is available, skip RSS retries (1-unit playlistItems fallback is faster
+  // and cheaper in subrequests) and trip a per-batch circuit breaker if an entire chunk fails.
   const feedEntries: Array<{ source: VideoSourceRow; items: RawFeedVideo[] }> = [];
   const fallbackQueue: Array<{ source: VideoSourceRow; ids: string[] }> = [];
   const RSS_CONCURRENCY = 6;
+  const fallbackReserve = apiKey ? 6 : 0;
+  let rssBlocked = false;
+
+  async function runPlaylistFallbackChunk(targets: VideoSourceRow[]) {
+    const remaining = Math.max(0, budget - fallbackReserve - subrequestsUsed);
+    if (!apiKey || remaining === 0 || targets.length === 0) return;
+    const batch = targets.slice(0, remaining);
+    const fbResults = await Promise.all(
+      batch.map(async (source) => {
+        subrequestsUsed++;
+        try {
+          const ids = await fetchChannelUploadsPlaylistIds(source.channel_id, apiKey, 15);
+          return { source, ok: true, ids };
+        } catch {
+          return { source, ok: false, ids: [] as string[] };
+        }
+      }),
+    );
+    for (const fb of fbResults) {
+      if (fb.ids.length > 0) {
+        fallbackQueue.push({ source: fb.source, ids: fb.ids });
+      } else if (fb.ok) {
+        checkedChannelIds.push(fb.source.channel_id);
+      }
+    }
+  }
+
   for (let i = 0; i < sources.length; i += RSS_CONCURRENCY) {
-    if (subrequestsUsed >= budget) break;
+    if (subrequestsUsed >= budget - fallbackReserve) break;
     const chunk = sources.slice(i, i + RSS_CONCURRENCY);
-    const maxAttempts = subrequestsUsed >= budget - 10 ? 1 : 2;
+
+    if (rssBlocked && apiKey) {
+      await runPlaylistFallbackChunk(chunk);
+      continue;
+    }
+
+    const maxAttempts = apiKey ? 1 : subrequestsUsed >= budget - 10 ? 1 : 2;
     const results = await Promise.all(
       chunk.map(async (source) => ({
         source,
@@ -517,18 +552,22 @@ export async function scanYoutubeBatchDetailed(
         }),
       })),
     );
+    let rssOkCount = 0;
+    const failedSources: VideoSourceRow[] = [];
     for (const r of results) {
       if (r.rss.ok) {
+        rssOkCount++;
         checkedChannelIds.push(r.source.channel_id);
         feedEntries.push({ source: r.source, items: r.rss.items });
-      } else if (apiKey && subrequestsUsed < budget - 4) {
-        // Queue playlistItems fallback (1 quota unit) and defer videos.list to ONE batch call
-        subrequestsUsed++;
-        const ids = await fetchChannelUploadsPlaylistIds(r.source.channel_id, apiKey, 15).catch(() => []);
-        if (ids.length > 0) {
-          fallbackQueue.push({ source: r.source, ids });
-        }
+      } else {
+        failedSources.push(r.source);
       }
+    }
+    if (apiKey && chunk.length >= 4 && rssOkCount === 0) {
+      rssBlocked = true;
+    }
+    if (apiKey && failedSources.length > 0) {
+      await runPlaylistFallbackChunk(failedSources);
     }
   }
 

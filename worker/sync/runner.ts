@@ -354,11 +354,11 @@ export async function runDeezerBatch(
 }
 
 /**
- * Rolling YouTube RSS-first sync: scans up to 24 channels per tick (0 API quota for RSS!).
+ * Rolling YouTube RSS-first sync: scans up to 36 channels per tick (0 API quota for RSS!).
  */
 export async function runYoutubeBatch(
   env: Env,
-  limitChannels = 24,
+  limitChannels = 36,
   opts?: { includeRemaining?: boolean; staleHours?: number },
 ): Promise<{ processed: number; found: number; remaining: number }> {
   const youtubeApiKey = env.YOUTUBE_API_KEY || (await getSettingValue(env.DB, 'youtube_api_key')) || undefined;
@@ -649,7 +649,7 @@ export async function runScheduledSync(
                         processed: r.checked,
                         found: r.added,
                       }))
-                    : await runYoutubeBatch(env, 24, { includeRemaining: !isScheduled, staleHours: isScheduled ? 6 : undefined });
+                    : await runYoutubeBatch(env, 36, { includeRemaining: !isScheduled, staleHours: isScheduled ? 6 : undefined });
 
     if (
       isScheduled &&
