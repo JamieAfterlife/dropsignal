@@ -148,7 +148,7 @@ export function ReleaseCard({
               onClick={() => onHide(release)}
               title="Hide release"
               aria-label={`Hide ${release.title}`}
-              className="opacity-0 group-hover:opacity-100 focus:opacity-100 w-7 h-7 rounded-full bg-black/70 hover:bg-black/90 text-white/85 hover:text-white flex items-center justify-center transition cursor-pointer backdrop-blur-md"
+              className="opacity-75 sm:opacity-55 group-hover:opacity-100 hover:opacity-100 focus:opacity-100 w-7 h-7 rounded-full bg-black/70 hover:bg-black/90 text-white/85 hover:text-white flex items-center justify-center transition cursor-pointer backdrop-blur-md"
             >
               <EyeOff className="w-3.5 h-3.5" />
             </button>
@@ -276,7 +276,7 @@ export function ReleaseCard({
             onClick={() => onHide(release)}
             title="Hide release"
             aria-label={`Hide ${release.title}`}
-            className="opacity-70 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-[var(--text)] px-1.5 py-0.5 rounded-full hover:bg-white/5 transition cursor-pointer shrink-0"
+            className="opacity-60 group-hover:opacity-100 hover:opacity-100 focus:opacity-100 inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-[var(--text)] px-1.5 py-0.5 rounded-full hover:bg-white/5 transition cursor-pointer shrink-0"
           >
             <EyeOff className="w-3 h-3" />
             <span className="hidden sm:inline">Hide</span>

@@ -599,7 +599,7 @@ export function ConcertsView({
                       className={`p-1 rounded-md hover:bg-white/5 transition cursor-pointer shrink-0 ${
                         c.watchlisted
                           ? 'text-[var(--brand)] opacity-100'
-                          : 'opacity-70 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 text-[var(--text-muted)] hover:text-[var(--text)]'
+                          : 'opacity-60 group-hover:opacity-100 hover:opacity-100 focus:opacity-100 text-[var(--text-muted)] hover:text-[var(--text)]'
                       }`}
                     >
                       <Bookmark className={`w-3.5 h-3.5 ${c.watchlisted ? 'fill-current' : ''}`} />
@@ -607,16 +607,18 @@ export function ConcertsView({
                     <button
                       type="button"
                       onClick={() => setEditingConcert(c)}
+                      title="Edit gig & poster"
                       aria-label={`Edit ${c.title}`}
-                      className="opacity-70 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 text-[var(--text-muted)] hover:text-[var(--text)] p-1 rounded-md hover:bg-white/5 transition cursor-pointer shrink-0"
+                      className="opacity-60 group-hover:opacity-100 hover:opacity-100 focus:opacity-100 text-[var(--text-muted)] hover:text-[var(--text)] p-1 rounded-md hover:bg-white/5 transition cursor-pointer shrink-0"
                     >
                       <Pencil className="w-3.5 h-3.5" />
                     </button>
                     <button
                       type="button"
                       onClick={() => handleHide(c)}
+                      title="Hide concert"
                       aria-label={`Hide ${c.title}`}
-                      className="opacity-70 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 text-[var(--text-muted)] hover:text-[var(--text)] p-1 rounded-md hover:bg-white/5 transition cursor-pointer shrink-0"
+                      className="opacity-60 group-hover:opacity-100 hover:opacity-100 focus:opacity-100 text-[var(--text-muted)] hover:text-[var(--text)] p-1 rounded-md hover:bg-white/5 transition cursor-pointer shrink-0"
                     >
                       <EyeOff className="w-3.5 h-3.5" />
                     </button>
