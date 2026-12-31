@@ -172,6 +172,7 @@ export function ConcertsView({
           { job: 'concerts_au_promoters' as const, label: 'Untitled Group & Destroy All Lines (1/2)' },
           { job: 'concerts_au_promoters_2' as const, label: 'Destroy All Lines (2/2)' },
           { job: 'concerts_au_venues_east' as const, label: 'Live Nation AU & flagship venues' },
+          { job: 'concerts_au_venues_tickets' as const, label: 'Eventfinda & Moshtix AU venues' },
           { job: 'concerts_au_venues_other' as const, label: 'Music Festivals AU & regional cities' },
           { job: 'concerts_au_festivals' as const, label: 'Laneway & AU festival lineups' },
           { job: 'concerts_au_promoters_indie' as const, label: 'SWD, Phoenix & Your Mate' },

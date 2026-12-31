@@ -1,4 +1,4 @@
-import type { BlacklistRow, DateFormat, Env, ReleaseLinks, ReleaseRow, SiteSettings } from './types';
+import type { BlacklistRow, DateFormat, Env, ReleaseLinks, ReleaseRow, SiteSettings, StreamingService } from './types';
 
 const VALID_DATE_FORMATS: ReadonlySet<string> = new Set([
   'DD/MM/YYYY',
@@ -8,11 +8,19 @@ const VALID_DATE_FORMATS: ReadonlySet<string> = new Set([
   'MMM D, YYYY',
 ]);
 
+const VALID_STREAMING_SERVICES: ReadonlySet<string> = new Set([
+  'spotify',
+  'youtube_music',
+  'youtube',
+  'deezer',
+]);
+
 export const DEFAULT_SETTINGS: SiteSettings = {
   app_name: 'DropSignal',
   feed_title: "Jamie's new music",
   timezone: 'Pacific/Auckland',
   date_format: 'DD/MM/YYYY',
+  preferred_streaming_service: 'spotify',
   listenbrainz_username: '',
   min_listenbrainz_listens: 20,
   lastfm_username: '',
@@ -158,6 +166,9 @@ export async function getSettings(db: D1Database, env?: Env): Promise<SiteSettin
     date_format: VALID_DATE_FORMATS.has(map.get('date_format') || '')
       ? (map.get('date_format') as DateFormat)
       : DEFAULT_SETTINGS.date_format,
+    preferred_streaming_service: VALID_STREAMING_SERVICES.has(map.get('preferred_streaming_service') || '')
+      ? (map.get('preferred_streaming_service') as StreamingService)
+      : DEFAULT_SETTINGS.preferred_streaming_service,
     listenbrainz_username: map.get('listenbrainz_username') || '',
     min_listenbrainz_listens: Number(
       map.get('min_listenbrainz_listens') ?? DEFAULT_SETTINGS.min_listenbrainz_listens,
@@ -225,6 +236,14 @@ export async function getBlacklistSets(db: D1Database): Promise<BlacklistSets> {
     }
   }
   return sets;
+}
+
+export function isYearOnlyDate(raw: string): boolean {
+  return /^\d{4}$/.test((raw || '').trim());
+}
+
+export function isMonthOnlyDate(raw: string): boolean {
+  return /^\d{4}-\d{2}$/.test((raw || '').trim());
 }
 
 export function comparableDate(raw: string): string {

@@ -1,14 +1,80 @@
 import { useEffect, useRef, useState } from 'react';
 import { EyeOff, ListMusic, Play } from 'lucide-react';
 import { api, getCachedReleaseCover } from '../api';
-import type { FeedRelease } from '../types';
+import type { FeedRelease, StreamingService } from '../types';
 import { OrdinalDate } from '../dateFormat';
 import { getYoutubeLinkProps } from '../utils/youtubeLinks';
 import { StarRating } from './StarRating';
 
+export const STREAMING_SERVICE_OPTIONS: Array<{ value: StreamingService; label: string; shortLabel: string }> = [
+  { value: 'spotify', label: 'Spotify', shortLabel: 'Spotify' },
+  { value: 'youtube_music', label: 'YouTube Music', shortLabel: 'YT Music' },
+  { value: 'youtube', label: 'YouTube', shortLabel: 'YouTube' },
+  { value: 'deezer', label: 'Deezer', shortLabel: 'Deezer' },
+];
+
+export function resolvePrimaryReleaseLink(
+  release: FeedRelease,
+  preferredService: StreamingService = 'spotify',
+): { url: string; label: string; isYoutube: boolean } {
+  const spotifyUrl = release.links.spotify || release.links.spotify_search;
+  const ytMusicUrl = release.links.youtube_music || release.links.youtube_music_search;
+  const youtubeUrl = release.links.youtube || release.links.youtube_search;
+  const deezerUrl =
+    release.links.deezer ||
+    `https://www.deezer.com/search/${encodeURIComponent(`${release.artist} ${release.title}`)}`;
+
+  const pick = (
+    order: Array<{ url: string | null | undefined; label: string; isYoutube?: boolean }>,
+  ): { url: string; label: string; isYoutube: boolean } => {
+    for (const candidate of order) {
+      if (candidate.url) {
+        return { url: candidate.url, label: candidate.label, isYoutube: Boolean(candidate.isYoutube) };
+      }
+    }
+    return { url: '#', label: 'Release', isYoutube: false };
+  };
+
+  if (preferredService === 'youtube_music') {
+    return pick([
+      { url: ytMusicUrl, label: 'YouTube Music' },
+      { url: youtubeUrl, label: 'YouTube', isYoutube: true },
+      { url: spotifyUrl, label: 'Spotify' },
+      { url: deezerUrl, label: 'Deezer' },
+      { url: release.musicbrainzUrl, label: 'MusicBrainz' },
+    ]);
+  }
+  if (preferredService === 'youtube') {
+    return pick([
+      { url: youtubeUrl, label: 'YouTube', isYoutube: true },
+      { url: ytMusicUrl, label: 'YouTube Music' },
+      { url: spotifyUrl, label: 'Spotify' },
+      { url: deezerUrl, label: 'Deezer' },
+      { url: release.musicbrainzUrl, label: 'MusicBrainz' },
+    ]);
+  }
+  if (preferredService === 'deezer') {
+    return pick([
+      { url: deezerUrl, label: 'Deezer' },
+      { url: spotifyUrl, label: 'Spotify' },
+      { url: ytMusicUrl, label: 'YouTube Music' },
+      { url: youtubeUrl, label: 'YouTube', isYoutube: true },
+      { url: release.musicbrainzUrl, label: 'MusicBrainz' },
+    ]);
+  }
+  return pick([
+    { url: spotifyUrl, label: 'Spotify' },
+    { url: release.links.deezer, label: 'Deezer' },
+    { url: ytMusicUrl, label: 'YouTube Music' },
+    { url: youtubeUrl, label: 'YouTube', isYoutube: true },
+    { url: release.musicbrainzUrl, label: 'MusicBrainz' },
+  ]);
+}
+
 interface ReleaseCardProps {
   release: FeedRelease;
   layout?: 'grid' | 'list';
+  preferredService?: StreamingService;
   onRate: (itemId: string, rating: number) => void;
   onHide: (release: FeedRelease) => void;
   onOpenTracks: (release: FeedRelease) => void;
@@ -25,6 +91,7 @@ function accentFor(release: FeedRelease): string {
 export function ReleaseCard({
   release,
   layout = 'grid',
+  preferredService = 'spotify',
   onRate,
   onHide,
   onOpenTracks,
@@ -77,7 +144,10 @@ export function ReleaseCard({
   const spotifyUrl = release.links.spotify || release.links.spotify_search;
   const ytMusicUrl = release.links.youtube_music || release.links.youtube_music_search;
   const youtubeUrl = release.links.youtube || release.links.youtube_search;
-  const primaryUrl = spotifyUrl || release.links.deezer || release.musicbrainzUrl || '#';
+  const primary = resolvePrimaryReleaseLink(release, preferredService);
+  const primaryLinkProps = primary.isYoutube
+    ? getYoutubeLinkProps(primary.url)
+    : { href: primary.url, target: '_blank' as const, rel: 'noopener noreferrer' };
   const showMatch =
     release.isAppearance &&
     release.watchedArtist &&
@@ -100,11 +170,9 @@ export function ReleaseCard({
           style={{ background: `color-mix(in srgb, ${accent} 16%, var(--surface))` }}
         >
           <a
-            href={primaryUrl}
-            target="_blank"
-            rel="noopener noreferrer"
+            {...primaryLinkProps}
             className="absolute inset-0 flex items-center justify-center"
-            aria-label={`Open ${release.title} by ${release.artist}`}
+            aria-label={`Open ${release.title} by ${release.artist} on ${primary.label}`}
           >
             <span className="font-display text-2xl font-extrabold tracking-wide opacity-80" style={{ color: accent }}>
               {initials || '♪'}
@@ -156,10 +224,9 @@ export function ReleaseCard({
 
           {/* Bottom-right Play/Open Button */}
           <a
-            href={primaryUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`Listen to ${release.title}`}
+            {...primaryLinkProps}
+            title={`Listen on ${primary.label}`}
+            aria-label={`Open ${release.title} on ${primary.label}`}
             className="absolute bottom-2.5 right-2.5 z-10 w-9 h-9 rounded-full bg-[var(--brand)] text-[var(--brand-ink)] flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-transform"
           >
             <Play className="w-4 h-4 fill-current ml-0.5" />
@@ -169,9 +236,7 @@ export function ReleaseCard({
         {/* Clean Metadata Stack */}
         <div className="px-0.5 min-w-0 space-y-1">
           <a
-            href={primaryUrl}
-            target="_blank"
-            rel="noopener noreferrer"
+            {...primaryLinkProps}
             className="block text-[13px] sm:text-sm font-bold text-[var(--text)] hover:text-[var(--brand)] truncate transition-colors leading-snug"
             title={release.title}
           >
@@ -209,9 +274,7 @@ export function ReleaseCard({
     <article className="group rounded-2xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] hover:border-[var(--border-strong)] p-3 transition-all duration-200 flex gap-3.5 items-center min-w-0 max-w-full overflow-hidden card-elevated">
       {/* Sleeve Artwork */}
       <a
-        href={primaryUrl}
-        target="_blank"
-        rel="noopener noreferrer"
+        {...primaryLinkProps}
         className="relative w-16 h-16 sm:w-[76px] sm:h-[76px] rounded-xl overflow-hidden shrink-0 ring-1 ring-white/10 shadow-md flex items-center justify-center"
         style={{ background: `color-mix(in srgb, ${accent} 16%, var(--bg))` }}
       >
@@ -284,9 +347,7 @@ export function ReleaseCard({
         </div>
 
         <a
-          href={primaryUrl}
-          target="_blank"
-          rel="noopener noreferrer"
+          {...primaryLinkProps}
           className="block text-[14px] font-bold text-[var(--text)] hover:text-[var(--brand)] truncate transition-colors leading-snug mt-1"
         >
           {release.title}
@@ -314,7 +375,11 @@ export function ReleaseCard({
                 href={spotifyUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 bg-[#1db954]/12 hover:bg-[#1db954]/22 font-semibold text-[#4ade80] transition-colors"
+                className={
+                  preferredService === 'spotify'
+                    ? 'px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 bg-[#1db954]/12 hover:bg-[#1db954]/22 font-semibold text-[#4ade80] transition-colors'
+                    : 'hidden sm:inline-block px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0 text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-white/[0.05] transition-colors'
+                }
               >
                 Spotify
               </a>
@@ -324,7 +389,11 @@ export function ReleaseCard({
                 href={ytMusicUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hidden sm:inline-block px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0 text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-white/[0.05] transition-colors"
+                className={
+                  preferredService === 'youtube_music'
+                    ? 'px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 bg-[#ff0033]/15 hover:bg-[#ff0033]/25 font-semibold text-[#ff6b81] transition-colors'
+                    : 'hidden sm:inline-block px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0 text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-white/[0.05] transition-colors'
+                }
               >
                 YT Music
               </a>
@@ -332,7 +401,11 @@ export function ReleaseCard({
             {youtubeUrl && (
               <a
                 {...getYoutubeLinkProps(youtubeUrl)}
-                className="hidden sm:inline-block px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0 text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-white/[0.05] transition-colors"
+                className={
+                  preferredService === 'youtube'
+                    ? 'px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 bg-[#ff0000]/15 hover:bg-[#ff0000]/25 font-semibold text-[#ff6b6b] transition-colors'
+                    : 'hidden sm:inline-block px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0 text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-white/[0.05] transition-colors'
+                }
               >
                 YouTube
               </a>
@@ -342,7 +415,11 @@ export function ReleaseCard({
                 href={release.links.deezer}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hidden sm:inline-block px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0 text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-white/[0.05] transition-colors"
+                className={
+                  preferredService === 'deezer'
+                    ? 'px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 bg-[#a238ff]/18 hover:bg-[#a238ff]/28 font-semibold text-[#c48aff] transition-colors'
+                    : 'hidden sm:inline-block px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0 text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-white/[0.05] transition-colors'
+                }
               >
                 Deezer
               </a>

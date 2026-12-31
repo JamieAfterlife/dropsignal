@@ -29,7 +29,8 @@ import {
   timezoneForConcertCity,
 } from '../concertLocations';
 import { DATE_FORMAT_OPTIONS } from '../dateFormat';
-import type { DateFormat } from '../types';
+import type { DateFormat, StreamingService } from '../types';
+import { STREAMING_SERVICE_OPTIONS } from '../components/ReleaseCard';
 import { BandSetsManageSection } from '../components/BandSetsManageSection';
 import { DjSetsManageSection } from '../components/DjSetsManageSection';
 import { VideoSourcesManageSection } from '../components/VideoSourcesManageSection';
@@ -1205,6 +1206,25 @@ export function ManageView({
                   className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2 text-sm text-[var(--text)] focus:border-[var(--brand)] focus:outline-none"
                 >
                   {DATE_FORMAT_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="space-y-1">
+                <span className="text-xs font-semibold text-[var(--text-muted)]">Preferred streaming service</span>
+                <select
+                  value={settingsDraft.preferred_streaming_service || 'spotify'}
+                  onChange={(e) =>
+                    setSettingsDraft({
+                      ...settingsDraft,
+                      preferred_streaming_service: e.target.value as StreamingService,
+                    })
+                  }
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2 text-sm text-[var(--text)] focus:border-[var(--brand)] focus:outline-none"
+                >
+                  {STREAMING_SERVICE_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
                       {opt.label}
                     </option>

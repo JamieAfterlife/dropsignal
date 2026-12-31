@@ -189,6 +189,7 @@ export const NZ_CONCERT_BATCH_JOBS = [
 export const AU_CONCERT_BATCH_JOBS = [
   'concerts_au_aggregators',
   'concerts_au_venues_east',
+  'concerts_au_venues_tickets',
   'concerts_au_venues_other',
   'concerts_au_festivals',
   'concerts_au_promoters',
@@ -4224,7 +4225,7 @@ export async function runConcertsSync(
       ...parseEventfindaHtml(efGc, 'Gold Coast', 'AU'),
     ];
   } else if (batch === 'concerts_au_venues_east') {
-    // 22 fetches total (Live Nation AU, Tivoli, 5x Forum dateFrom windows, Enmore, Metro, Eventfinda AU venues, and Moshtix AU cities)
+    // 12 fetches total (Live Nation AU, Tivoli, 5x Forum dateFrom windows, Enmore, Metro)
     const nowMs = Date.now();
     const forumDates = [0, 30, 60, 100, 140].map((offsetDays) =>
       new Date(nowMs + offsetDays * 86400000).toISOString().slice(0, 10),
@@ -4238,6 +4239,29 @@ export async function runConcertsSync(
       forumHtmls,
       enmoreHtml,
       metroHtml,
+    ] = await Promise.all([
+      fetchText('https://www.palaistheatre.com.au/'),
+      fetchText('https://www.festivalhall.com.au/'),
+      fetchText('https://www.thefortitude.com.au/'),
+      fetchText('https://www.anitastheatre.com.au/'),
+      fetchText('https://thetivoli.com.au/events'),
+      Promise.all(forumDates.map((d) => fetchText(`https://forummelbourne.com.au/shows?dateFrom=${d}`))),
+      fetchText('https://www.enmoretheatre.com.au/'),
+      fetchText('https://www.metrotheatre.com.au/'),
+    ]);
+    allScraped = [
+      ...parseLiveNationVenueHtml(palaisHtml, 'palaistheatre', 'Palais Theatre', 'Melbourne', 'https://www.palaistheatre.com.au', 'AU'),
+      ...parseLiveNationVenueHtml(festivalHallHtml, 'festivalhall', 'Festival Hall', 'Melbourne', 'https://www.festivalhall.com.au', 'AU'),
+      ...parseLiveNationVenueHtml(fortitudeHtml, 'fortitudemusichall', 'The Fortitude Music Hall', 'Brisbane', 'https://www.thefortitude.com.au', 'AU'),
+      ...parseLiveNationVenueHtml(anitasHtml, 'anitastheatre', "Anita's Theatre", 'Wollongong', 'https://www.anitastheatre.com.au', 'AU'),
+      ...parseTivoliHtml(tivoliHtml),
+      ...forumHtmls.flatMap((h) => parseForumMelbourneHtml(h)),
+      ...parseCenturyVenueHtml(enmoreHtml, 'enmoretheatre', 'Enmore Theatre', 'Sydney', 'https://www.enmoretheatre.com.au'),
+      ...parseCenturyVenueHtml(metroHtml, 'metrotheatre', 'Metro Theatre', 'Sydney', 'https://www.metrotheatre.com.au'),
+    ];
+  } else if (batch === 'concerts_au_venues_tickets') {
+    // 10 fetches total (5 Eventfinda AU venue pages + 5 Moshtix AU city pages)
+    const [
       efEnmore,
       efMetro,
       efHordern,
@@ -4249,14 +4273,6 @@ export async function runConcertsSync(
       moshPer,
       moshAdl,
     ] = await Promise.all([
-      fetchText('https://www.palaistheatre.com.au/'),
-      fetchText('https://www.festivalhall.com.au/'),
-      fetchText('https://www.thefortitude.com.au/'),
-      fetchText('https://www.anitastheatre.com.au/'),
-      fetchText('https://thetivoli.com.au/events'),
-      Promise.all(forumDates.map((d) => fetchText(`https://forummelbourne.com.au/shows?dateFrom=${d}`))),
-      fetchText('https://www.enmoretheatre.com.au/'),
-      fetchText('https://www.metrotheatre.com.au/'),
       fetchText('https://www.eventfinda.com.au/venue/enmore-theatre-newtown'),
       fetchText('https://www.eventfinda.com.au/venue/metro-theatre-sydney'),
       fetchText('https://www.eventfinda.com.au/venue/hordern-pavilion-sydney'),
@@ -4269,14 +4285,6 @@ export async function runConcertsSync(
       fetchText('https://www.moshtix.com.au/v2/search?country=AU&category=music&query=adelaide&Page=1'),
     ]);
     allScraped = [
-      ...parseLiveNationVenueHtml(palaisHtml, 'palaistheatre', 'Palais Theatre', 'Melbourne', 'https://www.palaistheatre.com.au', 'AU'),
-      ...parseLiveNationVenueHtml(festivalHallHtml, 'festivalhall', 'Festival Hall', 'Melbourne', 'https://www.festivalhall.com.au', 'AU'),
-      ...parseLiveNationVenueHtml(fortitudeHtml, 'fortitudemusichall', 'The Fortitude Music Hall', 'Brisbane', 'https://www.thefortitude.com.au', 'AU'),
-      ...parseLiveNationVenueHtml(anitasHtml, 'anitastheatre', "Anita's Theatre", 'Wollongong', 'https://www.anitastheatre.com.au', 'AU'),
-      ...parseTivoliHtml(tivoliHtml),
-      ...forumHtmls.flatMap((h) => parseForumMelbourneHtml(h)),
-      ...parseCenturyVenueHtml(enmoreHtml, 'enmoretheatre', 'Enmore Theatre', 'Sydney', 'https://www.enmoretheatre.com.au'),
-      ...parseCenturyVenueHtml(metroHtml, 'metrotheatre', 'Metro Theatre', 'Sydney', 'https://www.metrotheatre.com.au'),
       ...parseEventfindaHtml(efEnmore, 'Sydney', 'AU'),
       ...parseEventfindaHtml(efMetro, 'Sydney', 'AU'),
       ...parseEventfindaHtml(efHordern, 'Sydney', 'AU'),
@@ -4346,7 +4354,7 @@ export async function runConcertsSync(
     AU_FESTIVAL_LINEUP_SOURCES.forEach((src, i) => {
       const rawHtml = festivalHtmls[i];
       if (!rawHtml) return;
-      const html = rawHtml.length > 350_000 ? rawHtml.slice(0, 350_000) : rawHtml;
+      const html = rawHtml.length > 250_000 ? rawHtml.slice(0, 250_000) : rawHtml;
       const names = src.parser(html);
       if (names.length >= 3) {
         festivalLineups.push({
@@ -4357,7 +4365,7 @@ export async function runConcertsSync(
       }
       if (src.slugMatch === 'laneway' && src.cityMatch) {
         const capCity = src.cityMatch.charAt(0).toUpperCase() + src.cityMatch.slice(1);
-        const festCard = parseLanewayOfficialPageHtml(rawHtml, capCity, src.url, 'AU');
+        const festCard = parseLanewayOfficialPageHtml(html, capCity, src.url, 'AU');
         if (festCard) officialAuFestivals.push(festCard);
       }
     });

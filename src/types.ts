@@ -115,12 +115,14 @@ export interface DiscoverSavedItem {
 }
 
 export type DateFormat = 'DD/MM/YYYY' | 'MM/DD/YYYY' | 'YYYY-MM-DD' | 'D MMM YYYY' | 'MMM D, YYYY';
+export type StreamingService = 'spotify' | 'youtube_music' | 'youtube' | 'deezer';
 
 export interface SiteSettings {
   app_name: string;
   feed_title: string;
   timezone: string;
   date_format: DateFormat;
+  preferred_streaming_service: StreamingService;
   listenbrainz_username: string;
   min_listenbrainz_listens: number;
   lastfm_username: string;

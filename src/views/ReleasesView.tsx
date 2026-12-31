@@ -1,8 +1,8 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Search, ArrowUpDown, RefreshCw, CheckCheck, LayoutGrid, List, Sparkles } from 'lucide-react';
-import type { FeedRelease, FeedVideo } from '../types';
+import type { FeedRelease, FeedVideo, StreamingService } from '../types';
 import { OrdinalDate } from '../dateFormat';
-import { ReleaseCard } from '../components/ReleaseCard';
+import { ReleaseCard, STREAMING_SERVICE_OPTIONS } from '../components/ReleaseCard';
 import { isLiveVideo, VideoCard } from '../components/VideoCard';
 import { TracklistDrawer } from '../components/TracklistDrawer';
 
@@ -24,6 +24,8 @@ interface ReleasesViewProps {
   onHideRelease: (release: FeedRelease) => void;
   onHideVideo: (video: FeedVideo) => void;
   onOpenOnboarding?: () => void;
+  preferredService?: StreamingService;
+  onChangePreferredService?: (service: StreamingService) => void;
 }
 
 const FILTER_OPTIONS = [
@@ -84,6 +86,8 @@ export function ReleasesView({
   onHideRelease,
   onHideVideo,
   onOpenOnboarding,
+  preferredService = 'spotify',
+  onChangePreferredService,
 }: ReleasesViewProps) {
   const [search, setSearch] = useState(() => localStorage.getItem('ds:search') || '');
   const [newOnly, setNewOnly] = useState(false);
@@ -240,8 +244,23 @@ export function ReleasesView({
           </p>
         </div>
 
-        {/* Grid / List View Switcher */}
-        <div className="inline-flex items-center p-1 rounded-full bg-[var(--surface)] border border-[var(--border)] shrink-0" role="group" aria-label="Layout view">
+        {/* Play Service + Grid / List View Switcher */}
+        <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
+          {onChangePreferredService && (
+            <select
+              aria-label="Play button service"
+              value={preferredService}
+              onChange={(e) => onChangePreferredService(e.target.value as StreamingService)}
+              className="h-8 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--text)] focus:border-[var(--brand)] focus:outline-none cursor-pointer"
+            >
+              {STREAMING_SERVICE_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  Play: {opt.shortLabel}
+                </option>
+              ))}
+            </select>
+          )}
+          <div className="inline-flex items-center p-1 rounded-full bg-[var(--surface)] border border-[var(--border)] shrink-0" role="group" aria-label="Layout view">
           <button
             type="button"
             onClick={() => setMode('grid')}
@@ -272,6 +291,7 @@ export function ReleasesView({
             <List className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">List</span>
           </button>
+          </div>
         </div>
       </header>
 
@@ -452,6 +472,7 @@ export function ReleasesView({
                           key={r.id}
                           release={r}
                           layout={viewMode}
+                          preferredService={preferredService}
                           onRate={onRate}
                           onHide={onHideRelease}
                           onOpenTracks={setDrawerRelease}

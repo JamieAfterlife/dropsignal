@@ -71,7 +71,15 @@ import {
   parseUntitledGroupHtml,
   preferRicherConcertTitle,
 } from '../worker/sync/concerts';
-import { collapseSameDayAlbumSingles, displayReleaseType, isCompilationDemoAppearance } from '../worker/db';
+import {
+  collapseSameDayAlbumSingles,
+  displayReleaseType,
+  isCompilationDemoAppearance,
+  isMonthOnlyDate,
+  isYearOnlyDate,
+} from '../worker/db';
+import { resolvePrimaryReleaseLink } from '../src/components/ReleaseCard';
+import type { FeedRelease } from '../src/types';
 
 describe('MusicBrainz batching & release rules', () => {
   it('batches multiple artist MBIDs into one Lucene OR query', () => {
@@ -2447,6 +2455,82 @@ describe('AU Concerts parsing, normalization & festival dedupe', () => {
     expect(parseOfficialNzFestivalPageHtml(rv2027Html, rvSpec, '2027-06-01')).toMatchObject({
       title: 'Rhythm & Vines 2027',
       event_date: '2027-12-29',
+    });
+  });
+});
+
+describe('Partial release dates & streaming service links', () => {
+  it('identifies year-only and month-only release dates', () => {
+    expect(isYearOnlyDate('2027')).toBe(true);
+    expect(isYearOnlyDate(' 2027 ')).toBe(true);
+    expect(isYearOnlyDate('2027-01')).toBe(false);
+    expect(isYearOnlyDate('2027-01-01')).toBe(false);
+
+    expect(isMonthOnlyDate('2027-01')).toBe(true);
+    expect(isMonthOnlyDate(' 2027-01 ')).toBe(true);
+    expect(isMonthOnlyDate('2027')).toBe(false);
+    expect(isMonthOnlyDate('2027-01-01')).toBe(false);
+  });
+
+  it('resolves primary release link according to preferred streaming service', () => {
+    const baseRelease: FeedRelease = {
+      id: 'rel-1',
+      itemId: 'release:rel-1',
+      title: 'Test Album',
+      artist: 'Test Band',
+      watchedArtist: 'Test Band',
+      date: '2027-01-01',
+      comparableDate: '2027-01-01',
+      type: 'Album',
+      isLive: false,
+      isAppearance: false,
+      isUpcoming: false,
+      coverUrl: null,
+      musicbrainzUrl: 'https://musicbrainz.org/release-group/rel-1',
+      links: {
+        spotify: 'https://open.spotify.com/album/abc',
+        youtube_music: 'https://music.youtube.com/playlist?list=xyz',
+        youtube: 'https://www.youtube.com/watch?v=123',
+        deezer: 'https://www.deezer.com/album/999',
+      },
+      source: 'musicbrainz',
+      rating: 0,
+    };
+
+    expect(resolvePrimaryReleaseLink(baseRelease, 'spotify')).toEqual({
+      url: 'https://open.spotify.com/album/abc',
+      label: 'Spotify',
+      isYoutube: false,
+    });
+    expect(resolvePrimaryReleaseLink(baseRelease, 'youtube_music')).toEqual({
+      url: 'https://music.youtube.com/playlist?list=xyz',
+      label: 'YouTube Music',
+      isYoutube: false,
+    });
+    expect(resolvePrimaryReleaseLink(baseRelease, 'youtube')).toEqual({
+      url: 'https://www.youtube.com/watch?v=123',
+      label: 'YouTube',
+      isYoutube: true,
+    });
+    expect(resolvePrimaryReleaseLink(baseRelease, 'deezer')).toEqual({
+      url: 'https://www.deezer.com/album/999',
+      label: 'Deezer',
+      isYoutube: false,
+    });
+
+    const missingLinks: FeedRelease = {
+      ...baseRelease,
+      links: {},
+    };
+    expect(resolvePrimaryReleaseLink(missingLinks, 'deezer')).toEqual({
+      url: 'https://www.deezer.com/search/Test%20Band%20Test%20Album',
+      label: 'Deezer',
+      isYoutube: false,
+    });
+    expect(resolvePrimaryReleaseLink(missingLinks, 'spotify')).toEqual({
+      url: 'https://musicbrainz.org/release-group/rel-1',
+      label: 'MusicBrainz',
+      isYoutube: false,
     });
   });
 });

@@ -7,6 +7,7 @@ import {
   getSettings,
   isCompilationDemoAppearance,
   isReleaseBlacklisted,
+  isYearOnlyDate,
   localDateIso,
 } from './db';
 import { pickPreferredCover, releaseDedupeKeys } from './sync/deezer';
@@ -172,7 +173,9 @@ export async function generateReleaseRss(
   const items: Array<{ sortDate: string; xml: string }> = [];
 
   const dedupedReleaseRows = dedupeRssReleases(
-    releaseRows.filter((r) => !isCompilationDemoAppearance(r) && !isReleaseBlacklisted(r, bl)),
+    releaseRows.filter(
+      (r) => !isYearOnlyDate(r.release_date) && !isCompilationDemoAppearance(r) && !isReleaseBlacklisted(r, bl),
+    ),
   );
   for (const r of dedupedReleaseRows) {
     const links: ReleaseLinks = {
@@ -265,7 +268,9 @@ export async function generateDailyDigestRss(
     .all<ReleaseWithGenreRow>();
 
   const dedupedReleaseRows = dedupeRssReleases(
-    releaseRows.filter((r) => !isCompilationDemoAppearance(r) && !isReleaseBlacklisted(r, bl)),
+    releaseRows.filter(
+      (r) => !isYearOnlyDate(r.release_date) && !isCompilationDemoAppearance(r) && !isReleaseBlacklisted(r, bl),
+    ),
   );
   const byDate = new Map<string, ReleaseWithGenreRow[]>();
   for (const r of dedupedReleaseRows) {

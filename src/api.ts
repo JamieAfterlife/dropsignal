@@ -225,6 +225,7 @@ export const api = {
       | 'concerts_nz_promoters'
       | 'concerts_au_aggregators'
       | 'concerts_au_venues_east'
+      | 'concerts_au_venues_tickets'
       | 'concerts_au_venues_other'
       | 'concerts_au_festivals'
       | 'concerts_au_promoters'

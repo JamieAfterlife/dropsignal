@@ -21,7 +21,9 @@ import {
   getSettingValue,
   invalidateSettingsCache,
   isCompilationDemoAppearance,
+  isMonthOnlyDate,
   isReleaseBlacklisted,
+  isYearOnlyDate,
   localDateIso,
 } from './db';
 import { generateDailyDigestRss, generateFullSetsRss, generateReleaseRss } from './rss';
@@ -284,7 +286,7 @@ app.get('/api/feed', async (c) => {
   }
 
   const rawReleases = releasesRes.results
-    .filter((r) => !isCompilationDemoAppearance(r) && !isReleaseBlacklisted(r, bl))
+    .filter((r) => !isYearOnlyDate(r.release_date) && !isCompilationDemoAppearance(r) && !isReleaseBlacklisted(r, bl))
     .map((r) => {
       const comp = comparableDate(r.release_date);
       const links: ReleaseLinks = {
@@ -302,7 +304,7 @@ app.get('/api/feed', async (c) => {
         type: displayReleaseType(r),
         isLive: Boolean(r.is_live),
         isAppearance: Boolean(r.is_appearance),
-        isUpcoming: comp > today,
+        isUpcoming: comp > today || (isMonthOnlyDate(r.release_date) && r.release_date >= today.slice(0, 7)),
         coverUrl: r.cover_url,
         musicbrainzUrl: r.musicbrainz_url,
         links,
@@ -2033,6 +2035,7 @@ app.patch('/api/settings', async (c) => {
     'feed_title',
     'timezone',
     'date_format',
+    'preferred_streaming_service',
     'listenbrainz_username',
     'min_listenbrainz_listens',
     'lastfm_username',
@@ -2674,6 +2677,7 @@ app.post('/api/sync', async (c) => {
     | 'concerts_nz_promoters'
     | 'concerts_au_aggregators'
     | 'concerts_au_venues_east'
+    | 'concerts_au_venues_tickets'
     | 'concerts_au_venues_other'
     | 'concerts_au_festivals'
     | 'concerts_au_promoters'

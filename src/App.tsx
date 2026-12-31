@@ -17,6 +17,7 @@ import type {
   FeedVideo,
   ManageChannelsSubTab,
   ManageSectionId,
+  StreamingService,
   TabId,
   ThemeName,
   WatchSubTab,
@@ -289,6 +290,23 @@ export default function App() {
             onHideRelease={handleHideRelease}
             onHideVideo={handleHideVideo}
             onOpenOnboarding={() => setOnboardingOpen(true)}
+            preferredService={feed.settings.preferred_streaming_service || 'spotify'}
+            onChangePreferredService={(service: StreamingService) => {
+              const previous = feed.settings.preferred_streaming_service || 'spotify';
+              setFeed((prev) =>
+                prev
+                  ? { ...prev, settings: { ...prev.settings, preferred_streaming_service: service } }
+                  : prev,
+              );
+              void api.updateSettings({ preferred_streaming_service: service }).catch(() => {
+                setFeed((prev) =>
+                  prev
+                    ? { ...prev, settings: { ...prev.settings, preferred_streaming_service: previous } }
+                    : prev,
+                );
+                showToast('Failed to save streaming service preference');
+              });
+            }}
           />
         ) : activeTab === 'discover' ? (
           <DiscoverView onNotify={(msg) => showToast(msg)} onDataChanged={loadFeed} />

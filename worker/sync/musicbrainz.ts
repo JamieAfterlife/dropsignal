@@ -1,4 +1,4 @@
-import { comparableDate } from '../db';
+import { comparableDate, isYearOnlyDate } from '../db';
 import { classifyGenreFromTags } from '../genres';
 import type { ArtistRow, ReleaseLinks, TrackItem } from '../types';
 
@@ -260,7 +260,7 @@ export async function fetchBatchedReleaseGroups(
   const out: NormalizedRelease[] = [];
   for (const group of groups) {
     const norm = normalizeMbReleaseGroup(group, byMbid);
-    if (!norm) continue;
+    if (!norm || isYearOnlyDate(norm.release_date)) continue;
     const comp = comparableDate(norm.release_date);
     if (comp < start || comp > end) continue;
     if (excludeVarious && isVariousArtists(norm.artist, norm.artist_ids)) continue;
@@ -341,7 +341,7 @@ export async function fetchBatchedAppearances(
   const out: NormalizedRelease[] = [];
   for (const { group, watched } of grouped.values()) {
     const norm = normalizeMbReleaseGroup(group, byMbid, watched);
-    if (!norm) continue;
+    if (!norm || isYearOnlyDate(norm.release_date)) continue;
     const comp = comparableDate(norm.release_date);
     if (comp < start || comp > end) continue;
     if (excludeVarious && isVariousArtists(norm.artist, norm.artist_ids)) continue;
