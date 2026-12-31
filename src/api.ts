@@ -167,6 +167,7 @@ export const api = {
     region?: string;
     country?: 'NZ' | 'AU';
     date: string;
+    endDate?: string | null;
     time?: string | null;
     lineup?: string;
     ticketUrl?: string;
@@ -185,6 +186,7 @@ export const api = {
       city?: string;
       region?: string;
       date?: string;
+      endDate?: string | null;
       time?: string | null;
       lineup?: string;
       ticketUrl?: string;

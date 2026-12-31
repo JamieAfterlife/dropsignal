@@ -12,6 +12,7 @@ export interface ScrapedConcert {
   city: string;
   region: string;
   event_date: string; // YYYY-MM-DD
+  end_date?: string | null; // YYYY-MM-DD (optional multi-day end date)
   event_time: string | null;
   ticket_url: string;
   source:
@@ -307,6 +308,22 @@ const MFA_COLLECTION_ID = '5d4522775fb5b6000175ac0f';
  * Parse Music Festivals Australia monthly Squarespace calendar JSON
  * (`/api/open/GetItemsByMonth?month=MM-YYYY&collectionId=5d4522775fb5b6000175ac0f`).
  */
+export function normalizeConcertEndDate(
+  startDate: string,
+  rawEndDate: string | null | undefined,
+): string | null {
+  if (!rawEndDate || !/^\d{4}-\d{2}-\d{2}$/.test(rawEndDate) || !/^\d{4}-\d{2}-\d{2}$/.test(startDate)) {
+    return null;
+  }
+  if (rawEndDate <= startDate) return null;
+  const startMs = Date.parse(`${startDate}T00:00:00Z`);
+  const endMs = Date.parse(`${rawEndDate}T00:00:00Z`);
+  if (Number.isNaN(startMs) || Number.isNaN(endMs)) return null;
+  const diffDays = (endMs - startMs) / 86400000;
+  if (diffDays <= 0 || diffDays > 14) return null;
+  return rawEndDate;
+}
+
 export function parseMusicFestivalsAustraliaJson(payload: unknown): ScrapedConcert[] {
   if (!Array.isArray(payload)) return [];
   const out: ScrapedConcert[] = [];
@@ -318,8 +335,9 @@ export function parseMusicFestivalsAustraliaJson(payload: unknown): ScrapedConce
       title?: string;
       fullUrl?: string;
       assetUrl?: string;
-      structuredContent?: { startDate?: number };
+      structuredContent?: { startDate?: number; endDate?: number };
       startDate?: number;
+      endDate?: number;
       location?: { addressTitle?: string; addressLine1?: string; addressLine2?: string };
     };
     const title = typeof item.title === 'string' ? decodeEntities(item.title).trim() : '';
@@ -329,11 +347,27 @@ export function parseMusicFestivalsAustraliaJson(payload: unknown): ScrapedConce
         : typeof item.startDate === 'number'
           ? item.startDate
           : null;
+    const endMs =
+      typeof item.structuredContent?.endDate === 'number'
+        ? item.structuredContent.endDate
+        : typeof item.endDate === 'number'
+          ? item.endDate
+          : null;
     if (!title || !startMs) continue;
 
     const dt = new Date(startMs);
     if (Number.isNaN(dt.getTime())) continue;
     const eventDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Sydney' }).format(dt);
+    let endDate: string | null = null;
+    if (endMs) {
+      const endDt = new Date(endMs);
+      if (!Number.isNaN(endDt.getTime())) {
+        endDate = normalizeConcertEndDate(
+          eventDate,
+          new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Sydney' }).format(endDt),
+        );
+      }
+    }
 
     const loc = item.location || {};
     const addrTitle = typeof loc.addressTitle === 'string' ? decodeEntities(loc.addressTitle).trim() : '';
@@ -372,6 +406,7 @@ export function parseMusicFestivalsAustraliaJson(payload: unknown): ScrapedConce
       city,
       region,
       event_date: eventDate,
+      end_date: endDate,
       event_time: null,
       ticket_url: ticketUrl,
       source: 'musicfestivalsaustralia',
@@ -686,14 +721,13 @@ export function parseOfficialNzFestivalPageHtml(
     explicitEndDate || (spec.endNextYear ? `${year + 1}-${spec.endMonthDay}` : `${year}-${spec.endMonthDay}`);
   if (endDate < todayIso) return null;
 
-  // Keep ongoing multi-day festivals visible through their final day without a schema change.
-  const eventDate = startDate < todayIso && endDate >= todayIso ? endDate : startDate;
+  const normalizedEndDate = normalizeConcertEndDate(startDate, endDate);
   const title = `${spec.title} ${year}`;
   const city = normalizeNzCity(spec.city);
   const region = inferNzRegion(city);
   const lineup = spec.parser ? spec.parser(capped) : [];
   const lineupText = lineup.length > 0 ? lineup.join(', ').slice(0, 2000) : title;
-  const id = getFestivalDedupeId(title, startDate, city) || concertDedupeId(eventDate, spec.venue, title);
+  const id = getFestivalDedupeId(title, startDate, city) || concertDedupeId(startDate, spec.venue, title);
 
   return {
     id,
@@ -702,7 +736,8 @@ export function parseOfficialNzFestivalPageHtml(
     venue: spec.venue,
     city,
     region,
-    event_date: eventDate,
+    event_date: startDate,
+    end_date: normalizedEndDate,
     event_time: null,
     ticket_url: spec.ticketUrl,
     source: 'officialfestival',
@@ -1747,6 +1782,9 @@ export function extractJsonLdEvents(
       if (!title || !dateMatch) continue;
 
       const eventDate = dateMatch[1];
+      const endRaw = String(ev.endDate || '').trim();
+      const endMatch = /^(\d{4}-\d{2}-\d{2})/.exec(endRaw);
+      const endDate = endMatch ? normalizeConcertEndDate(eventDate, endMatch[1]) : null;
       const timeMatch = /T(\d{2}:\d{2})/.exec(startRaw);
       const loc = (ev.location || {}) as Record<string, unknown>;
       const addr = (loc.address || {}) as Record<string, unknown>;
@@ -1792,6 +1830,7 @@ export function extractJsonLdEvents(
         city,
         region,
         event_date: eventDate,
+        end_date: endDate,
         event_time: timeMatch ? timeMatch[1] : null,
         ticket_url: ticketUrl,
         source,
@@ -3769,6 +3808,7 @@ export const ALL_CONCERT_LOCK_FIELDS = [
   'city',
   'region',
   'event_date',
+  'end_date',
   'event_time',
   'ticket_url',
   'lineup_text',
@@ -3788,6 +3828,7 @@ export interface ExistingConcertRow {
   city: string;
   region: string;
   event_date: string;
+  end_date?: string | null;
   event_time: string | null;
   ticket_url: string;
   source: string;
@@ -3802,6 +3843,7 @@ export interface ConcertResolvedFields {
   city: string;
   region: string;
   event_date: string;
+  end_date?: string | null;
   event_time: string | null;
   ticket_url: string;
   lineup_text: string;
@@ -3845,6 +3887,9 @@ export function applyConcertFieldLocks(
     city: locked.has('city') ? existing.city : incoming.city,
     region: locked.has('region') ? existing.region : incoming.region,
     event_date: locked.has('event_date') ? existing.event_date : incoming.event_date,
+    end_date: locked.has('end_date')
+      ? (existing.end_date ?? null)
+      : (incoming.end_date ?? existing.end_date ?? null),
     event_time: locked.has('event_time') ? existing.event_time : incoming.event_time,
     ticket_url: locked.has('ticket_url') ? existing.ticket_url : incoming.ticket_url,
     lineup_text: locked.has('lineup_text') ? existing.lineup_text || '' : incoming.lineup_text,
@@ -3949,10 +3994,17 @@ export function dedupeAndMergeConcerts(items: MatchedConcert[]): Map<string, Mat
         a.localeCompare(b, undefined, { sensitivity: 'base' }),
       );
       if (festId) {
-        if (c.event_date < prev.event_date) prev.event_date = c.event_date;
+        const minStart = c.event_date < prev.event_date ? c.event_date : prev.event_date;
+        const maxEnd = [prev.end_date, c.end_date, prev.event_date, c.event_date]
+          .filter((d): d is string => Boolean(d && /^\d{4}-\d{2}-\d{2}$/.test(d)))
+          .sort()
+          .pop();
+        prev.event_date = minStart;
+        prev.end_date = normalizeConcertEndDate(minStart, maxEnd);
         prev.title = preferCleanerFestivalTitle(prev.title, itemTitle);
         prev.lineup_text = mergeLineupText(prev.lineup_text, itemLineup);
       } else {
+        if (!prev.end_date && c.end_date) prev.end_date = c.end_date;
         const prevTitle = prev.title;
         prev.title = preferRicherConcertTitle(prevTitle, itemTitle);
         prev.lineup_text = mergeNormalConcertLineup(
@@ -4940,6 +4992,7 @@ export async function runConcertsSync(
       city: c.city,
       region: c.region,
       event_date: eventDate,
+      end_date: normalizeConcertEndDate(eventDate, c.end_date),
       event_time: c.event_time,
       ticket_url: c.ticket_url,
       lineup_text: lineup,
@@ -4955,8 +5008,8 @@ export async function runConcertsSync(
       env.DB.prepare(
         `INSERT INTO concerts (
           id, title, matched_artists_json, lineup_text, venue, city, region,
-          event_date, event_time, ticket_url, source, image_url, genre, country
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          event_date, end_date, event_time, ticket_url, source, image_url, genre, country
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
           title = excluded.title,
           matched_artists_json = excluded.matched_artists_json,
@@ -4965,6 +5018,7 @@ export async function runConcertsSync(
           city = excluded.city,
           region = excluded.region,
           event_date = excluded.event_date,
+          end_date = COALESCE(excluded.end_date, concerts.end_date),
           event_time = excluded.event_time,
           ticket_url = excluded.ticket_url,
           image_url = COALESCE(NULLIF(excluded.image_url, ''), concerts.image_url),
@@ -4979,6 +5033,7 @@ export async function runConcertsSync(
         resolved.city,
         resolved.region,
         resolved.event_date,
+        resolved.end_date ?? null,
         resolved.event_time,
         resolved.ticket_url,
         c.source,

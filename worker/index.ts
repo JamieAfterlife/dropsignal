@@ -261,7 +261,7 @@ app.get('/api/feed', async (c) => {
       c.env.DB.prepare(
         `SELECT
           (SELECT COUNT(*) FROM videos WHERE status = 'review') AS pending_videos,
-          (SELECT COUNT(*) FROM concerts WHERE hidden = 0 AND event_date >= ? AND matched_artists_json != '[]') AS upcoming_concerts`,
+          (SELECT COUNT(*) FROM concerts WHERE hidden = 0 AND COALESCE(end_date, event_date) >= ? AND matched_artists_json != '[]') AS upcoming_concerts`,
       )
         .bind(today)
         .first<{ pending_videos: number; upcoming_concerts: number }>(),
@@ -699,6 +699,7 @@ app.get('/api/concerts', async (c) => {
     city: string;
     region: string;
     event_date: string;
+    end_date?: string | null;
     event_time: string | null;
     ticket_url: string;
     source: string;
@@ -740,6 +741,7 @@ app.get('/api/concerts', async (c) => {
       city,
       region,
       date: r.event_date,
+      endDate: r.end_date || null,
       time: r.event_time,
       ticketUrl: r.ticket_url,
       source: r.source,
@@ -752,12 +754,12 @@ app.get('/api/concerts', async (c) => {
   };
   const [trackedRes, discoveryRes, artistGenreRes, djRes] = await Promise.all([
     c.env.DB.prepare(
-      "SELECT * FROM concerts WHERE hidden = 0 AND country = ? AND event_date >= ? AND (matched_artists_json != '[]' OR watchlisted = 1 OR id LIKE 'festival:%') ORDER BY event_date ASC LIMIT 1000",
+      "SELECT * FROM concerts WHERE hidden = 0 AND country = ? AND COALESCE(end_date, event_date) >= ? AND (matched_artists_json != '[]' OR watchlisted = 1 OR id LIKE 'festival:%') ORDER BY event_date ASC LIMIT 1000",
     )
       .bind(activeCountry, today)
       .all<ConcertRow>(),
     c.env.DB.prepare(
-      "SELECT * FROM concerts WHERE hidden = 0 AND country = ? AND event_date >= ? AND matched_artists_json = '[]' AND watchlisted = 0 AND id NOT LIKE 'festival:%' ORDER BY event_date ASC LIMIT 2500",
+      "SELECT * FROM concerts WHERE hidden = 0 AND country = ? AND COALESCE(end_date, event_date) >= ? AND matched_artists_json = '[]' AND watchlisted = 0 AND id NOT LIKE 'festival:%' ORDER BY event_date ASC LIMIT 2500",
     )
       .bind(activeCountry, today)
       .all<ConcertRow>(),
@@ -1045,6 +1047,7 @@ app.post('/api/concerts', async (c) => {
     region?: string;
     country?: string;
     date?: string;
+    endDate?: string | null;
     time?: string | null;
     lineup?: string;
     ticketUrl?: string;
@@ -1058,6 +1061,8 @@ app.post('/api/concerts', async (c) => {
   if (!title || !venue || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     return c.json({ error: 'Title, venue, and valid YYYY-MM-DD date are required.' }, 400);
   }
+  const rawEndDate = (body.endDate || '').trim();
+  const endDate = /^\d{4}-\d{2}-\d{2}$/.test(rawEndDate) && rawEndDate > date ? rawEndDate : null;
   const country: 'NZ' | 'AU' = (body.country || settings.concert_country || 'NZ').toUpperCase() === 'AU' ? 'AU' : 'NZ';
   const defaultCity = settings.concert_city || (country === 'AU' ? 'Sydney' : 'Auckland');
   const city = (body.city || defaultCity).trim() || defaultCity;
@@ -1090,8 +1095,8 @@ app.post('/api/concerts', async (c) => {
   await c.env.DB.prepare(
     `INSERT INTO concerts (
       id, title, matched_artists_json, lineup_text, venue, city, region,
-      event_date, event_time, ticket_url, source, image_url, genre, locked_fields_json, country
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'manual', ?, ?, ?, ?)`,
+      event_date, end_date, event_time, ticket_url, source, image_url, genre, locked_fields_json, country
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'manual', ?, ?, ?, ?)`,
   )
     .bind(
       id,
@@ -1102,6 +1107,7 @@ app.post('/api/concerts', async (c) => {
       city,
       region,
       date,
+      endDate,
       time,
       ticketUrl,
       imageUrl,
@@ -1122,6 +1128,7 @@ app.post('/api/concerts', async (c) => {
       city,
       region,
       date,
+      endDate,
       time,
       ticketUrl,
       source: 'manual',
@@ -1219,6 +1226,7 @@ app.patch('/api/concerts/:id', async (c) => {
       city: string;
       region: string;
       event_date: string;
+      end_date?: string | null;
       event_time: string | null;
       ticket_url: string;
       source: string;
@@ -1236,6 +1244,7 @@ app.patch('/api/concerts/:id', async (c) => {
     city?: string;
     region?: string;
     date?: string;
+    endDate?: string | null;
     time?: string | null;
     lineup?: string;
     ticketUrl?: string;
@@ -1258,6 +1267,7 @@ app.patch('/api/concerts/:id', async (c) => {
         city: existing.city,
         region: existing.region,
         date: existing.event_date,
+        endDate: existing.end_date || null,
         time: existing.event_time,
         ticketUrl: existing.ticket_url,
         source: existing.source,
@@ -1297,6 +1307,12 @@ app.patch('/api/concerts/:id', async (c) => {
         : existing.region;
   const nextDate =
     body.date !== undefined && /^\d{4}-\d{2}-\d{2}$/.test(body.date.trim()) ? body.date.trim() : existing.event_date;
+  const nextEndDate =
+    body.endDate !== undefined
+      ? body.endDate && /^\d{4}-\d{2}-\d{2}$/.test(body.endDate.trim()) && body.endDate.trim() > nextDate
+        ? body.endDate.trim()
+        : null
+      : existing.end_date || null;
   const nextTime =
     body.time !== undefined ? (body.time && body.time.trim() ? body.time.trim() : null) : existing.event_time;
   const nextTicketUrl = body.ticketUrl !== undefined ? body.ticketUrl.trim() : existing.ticket_url;
@@ -1314,6 +1330,7 @@ app.patch('/api/concerts/:id', async (c) => {
   if (nextCity !== existing.city) locks.add('city');
   if (nextRegion !== existing.region) locks.add('region');
   if (nextDate !== existing.event_date) locks.add('event_date');
+  if (nextEndDate !== (existing.end_date || null)) locks.add('end_date');
   if (nextTime !== existing.event_time) locks.add('event_time');
   if (nextTicketUrl !== existing.ticket_url) locks.add('ticket_url');
   if (nextLineup !== (existing.lineup_text || '')) locks.add('lineup_text');
@@ -1353,7 +1370,7 @@ app.patch('/api/concerts/:id', async (c) => {
   const lockedFields = [...locks];
   await c.env.DB.prepare(
     `UPDATE concerts SET
-      title = ?, venue = ?, city = ?, region = ?, event_date = ?, event_time = ?,
+      title = ?, venue = ?, city = ?, region = ?, event_date = ?, end_date = ?, event_time = ?,
       ticket_url = ?, lineup_text = ?, matched_artists_json = ?, image_url = ?, genre = ?, locked_fields_json = ?
      WHERE id = ?`,
   )
@@ -1363,6 +1380,7 @@ app.patch('/api/concerts/:id', async (c) => {
       nextCity,
       nextRegion,
       nextDate,
+      nextEndDate,
       nextTime,
       nextTicketUrl,
       nextLineup,
@@ -1385,6 +1403,7 @@ app.patch('/api/concerts/:id', async (c) => {
       city: nextCity,
       region: nextRegion,
       date: nextDate,
+      endDate: nextEndDate,
       time: nextTime,
       ticketUrl: nextTicketUrl,
       source: existing.source,

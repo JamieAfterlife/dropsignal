@@ -32,6 +32,7 @@ import {
   inferAuState,
   inferNzRegion,
   normalizeAuCity,
+  normalizeConcertEndDate,
   normalizeNzCity,
   isNonConcertEvent,
   matchTrackedArtistsForConcert,
@@ -80,6 +81,7 @@ import {
 } from '../worker/db';
 import { resolvePrimaryReleaseLink } from '../src/components/ReleaseCard';
 import { buildCalendarMonthGrid } from '../src/components/ConcertsCalendar';
+import { formatDisplayDateRange } from '../src/dateFormat';
 import type { FeedRelease } from '../src/types';
 
 describe('MusicBrainz batching & release rules', () => {
@@ -2428,7 +2430,8 @@ describe('AU Concerts parsing, normalization & festival dedupe', () => {
     const aumOnDec31 = parseOfficialNzFestivalPageHtml(aumHtml, aumSpec, '2026-12-31');
     expect(aumOnDec31).toMatchObject({
       title: "Aum New Year's Eve Festival 2026",
-      event_date: '2027-01-02',
+      event_date: '2026-12-30',
+      end_date: '2027-01-02',
       city: 'Auckland',
       source: 'officialfestival',
       country: 'NZ',
@@ -2445,7 +2448,8 @@ describe('AU Concerts parsing, normalization & festival dedupe', () => {
     expect(rvOnDec31).toMatchObject({
       id: 'festival:2027:gisborne:rhythm-and-vines',
       title: 'Rhythm & Vines 2026',
-      event_date: '2026-12-31',
+      event_date: '2026-12-29',
+      end_date: '2026-12-31',
       city: 'Gisborne',
       source: 'officialfestival',
     });
@@ -2551,5 +2555,47 @@ describe('Partial release dates & streaming service links', () => {
     expect(feb2028[1]).toEqual({ dateIso: '2028-02-01', day: 1, inCurrentMonth: true });
     expect(feb2028[29]).toEqual({ dateIso: '2028-02-29', day: 29, inCurrentMonth: true });
     expect(feb2028.filter((c) => c.inCurrentMonth)).toHaveLength(29);
+  });
+
+  it('normalizes and formats multi-day concert date ranges', () => {
+    expect(normalizeConcertEndDate('2026-12-30', '2027-01-02')).toBe('2027-01-02');
+    expect(normalizeConcertEndDate('2026-12-30', '2026-12-30')).toBeNull();
+    expect(normalizeConcertEndDate('2026-12-30', '2026-12-29')).toBeNull();
+    expect(normalizeConcertEndDate('2026-12-30', '2027-02-15')).toBeNull();
+
+    expect(formatDisplayDateRange('2026-12-30', '2027-01-02', 'DD/MM/YYYY')).toBe(
+      '30/12/2026 – 02/01/2027',
+    );
+    expect(formatDisplayDateRange('2026-12-30', null, 'DD/MM/YYYY')).toBe('30/12/2026');
+    expect(formatDisplayDateRange('2026-12-30', '2026-12-30', 'DD/MM/YYYY')).toBe('30/12/2026');
+
+    const jsonLd = extractJsonLdEvents(
+      `<script type="application/ld+json">${JSON.stringify({
+        '@type': 'MusicEvent',
+        name: 'Test Fest',
+        startDate: '2027-01-20T12:00:00+13:00',
+        endDate: '2027-01-22T23:00:00+13:00',
+        location: { name: 'Park', address: { addressLocality: 'Auckland' } },
+      })}</script>`,
+      'eventfinda',
+      'Venue',
+      'Auckland',
+      'https://example.com',
+      'NZ',
+    );
+    expect(jsonLd[0]).toMatchObject({ event_date: '2027-01-20', end_date: '2027-01-22' });
+
+    const mfa = parseMusicFestivalsAustraliaJson([
+      {
+        title: 'Multi Day AU Fest',
+        fullUrl: '/events/multi-day',
+        structuredContent: {
+          startDate: Date.parse('2027-03-05T02:00:00Z'),
+          endDate: Date.parse('2027-03-07T10:00:00Z'),
+        },
+        location: { addressTitle: 'Showground', addressLine2: 'Sydney NSW' },
+      },
+    ]);
+    expect(mfa[0]).toMatchObject({ event_date: '2027-03-05', end_date: '2027-03-07' });
   });
 });

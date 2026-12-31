@@ -98,14 +98,31 @@ export function formatDisplayDate(iso: string | null | undefined, format: DateFo
   }
 }
 
+export function formatDisplayDateRange(
+  startIso: string | null | undefined,
+  endIso: string | null | undefined,
+  format: DateFormat = 'DD/MM/YYYY',
+): string {
+  const start = formatDisplayDate(startIso, format);
+  if (!startIso || !endIso) return start;
+  const startDay = startIso.trim().slice(0, 10);
+  const endDay = endIso.trim().slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(startDay) && /^\d{4}-\d{2}-\d{2}$/.test(endDay) && endDay > startDay) {
+    return `${start} – ${formatDisplayDate(endDay, format)}`;
+  }
+  return start;
+}
+
 interface DateFormatContextValue {
   format: DateFormat;
   formatDate: (iso: string | null | undefined) => string;
+  formatDateRange: (startIso: string | null | undefined, endIso?: string | null) => string;
 }
 
 const DateFormatContext = createContext<DateFormatContextValue>({
   format: 'DD/MM/YYYY',
   formatDate: (iso) => formatDisplayDate(iso, 'DD/MM/YYYY'),
+  formatDateRange: (startIso, endIso) => formatDisplayDateRange(startIso, endIso, 'DD/MM/YYYY'),
 });
 
 export function DateFormatProvider({
@@ -119,6 +136,7 @@ export function DateFormatProvider({
     () => ({
       format,
       formatDate: (iso) => formatDisplayDate(iso, format),
+      formatDateRange: (startIso, endIso) => formatDisplayDateRange(startIso, endIso, format),
     }),
     [format],
   );

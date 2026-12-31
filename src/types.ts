@@ -70,6 +70,7 @@ export interface ConcertItem {
   city: string;
   region: string;
   date: string;
+  endDate?: string | null;
   time: string | null;
   ticketUrl: string;
   source: string;

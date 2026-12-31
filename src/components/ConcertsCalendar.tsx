@@ -86,7 +86,7 @@ export function ConcertsCalendar({
   onToggleWatchlist,
   isFestivalConcert,
 }: ConcertsCalendarProps) {
-  const { formatDate } = useDateFormat();
+  const { formatDate, formatDateRange } = useDateFormat();
   const todayIso = useMemo(() => getLocalTodayIso(), []);
   const initialNow = useMemo(() => new Date(), []);
 
@@ -97,12 +97,27 @@ export function ConcertsCalendar({
 
   const byDate = useMemo(() => {
     const map = new Map<string, ConcertItem[]>();
-    for (const c of concerts) {
-      const key = (c.date || '').slice(0, 10);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) continue;
+    const pushDay = (key: string, c: ConcertItem) => {
       const list = map.get(key) || [];
       list.push(c);
       map.set(key, list);
+    };
+    for (const c of concerts) {
+      const startKey = (c.date || '').slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(startKey)) continue;
+      const endKey = (c.endDate || '').slice(0, 10);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(endKey) && endKey > startKey) {
+        const startMs = Date.parse(`${startKey}T00:00:00Z`);
+        const endMs = Date.parse(`${endKey}T00:00:00Z`);
+        const days = Math.min(14, Math.round((endMs - startMs) / 86400000));
+        for (let d = 0; d <= days; d++) {
+          const dt = new Date(startMs + d * 86400000);
+          const iso = `${dt.getUTCFullYear()}-${pad2(dt.getUTCMonth() + 1)}-${pad2(dt.getUTCDate())}`;
+          pushDay(iso, c);
+        }
+      } else {
+        pushDay(startKey, c);
+      }
     }
     return map;
   }, [concerts]);
@@ -401,7 +416,12 @@ export function ConcertsCalendar({
                   </div>
 
                   <div className="min-w-0 flex-1 space-y-0.5">
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {c.endDate && c.endDate > c.date && (
+                        <span className="font-mono-num text-[10px] font-bold text-[var(--brand)]">
+                          {formatDateRange(c.date, c.endDate)}
+                        </span>
+                      )}
                       {c.time && (
                         <span className="font-mono-num text-[10px] font-bold text-[var(--brand)]">
                           {c.time}

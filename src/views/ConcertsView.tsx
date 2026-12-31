@@ -103,7 +103,7 @@ export function ConcertsView({
   onNotify,
   onDataChanged,
 }: ConcertsViewProps) {
-  const { formatDate } = useDateFormat();
+  const { formatDateRange } = useDateFormat();
   const homeCountry: 'NZ' | 'AU' = concertCountry.toUpperCase() === 'AU' ? 'AU' : 'NZ';
   const [viewCountry, setViewCountry] = useState<'NZ' | 'AU'>(homeCountry);
   const [travelCity, setTravelCity] = useState('');
@@ -618,7 +618,7 @@ export function ConcertsView({
                 <div className="absolute top-2.5 left-2.5 right-2.5 flex items-start justify-between gap-1.5 z-10">
                   <div className="flex flex-wrap items-center gap-1 min-w-0">
                     <span className="font-mono-num text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/75 text-[var(--brand)] backdrop-blur-md">
-                      {formatDate(c.date)}
+                      {formatDateRange(c.date, c.endDate)}
                     </span>
                     {isFestival && (
                       <span
@@ -721,7 +721,7 @@ export function ConcertsView({
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="font-mono-num text-[11px] font-bold text-[var(--brand)] inline-flex items-center gap-1">
                       <Calendar className="w-3 h-3" />
-                      {formatDate(c.date)}
+                      {formatDateRange(c.date, c.endDate)}
                       {c.time ? ` · ${c.time}` : ''}
                     </span>
                     <span className="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-[var(--surface-raised)] text-[var(--text-muted)]">

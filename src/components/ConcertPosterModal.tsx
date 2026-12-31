@@ -55,7 +55,7 @@ export function ConcertPosterModal({
   onEdit,
   onHide,
 }: ConcertPosterModalProps) {
-  const { formatDate } = useDateFormat();
+  const { formatDateRange } = useDateFormat();
   const [baseUrl, setBaseUrl] = useState<string | null>(concert.imageUrl);
   const [candidateIdx, setCandidateIdx] = useState(0);
   const [dimensions, setDimensions] = useState<{ width: number; height: number } | null>(null);
@@ -220,7 +220,7 @@ export function ConcertPosterModal({
             <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-0.5 text-[11px] text-[var(--text-muted)]">
               <span className="inline-flex items-center gap-1 font-mono-num text-[var(--brand)] font-semibold">
                 <Calendar className="w-3 h-3" />
-                {formatDate(concert.date)}
+                {formatDateRange(concert.date, concert.endDate)}
                 {concert.time ? ` · ${concert.time}` : ''}
               </span>
               <span className="inline-flex items-center gap-1 truncate">

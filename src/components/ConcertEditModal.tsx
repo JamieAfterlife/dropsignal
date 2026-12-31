@@ -21,6 +21,7 @@ export function ConcertEditModal({
   const isEdit = concert !== null;
   const [title, setTitle] = useState(concert?.title || '');
   const [date, setDate] = useState(concert?.date || new Date().toISOString().slice(0, 10));
+  const [endDate, setEndDate] = useState(concert?.endDate || '');
   const [time, setTime] = useState(concert?.time || '');
   const [venue, setVenue] = useState(concert?.venue || '');
   const [city, setCity] = useState(concert?.city || defaultCity);
@@ -52,6 +53,7 @@ export function ConcertEditModal({
       const payload = {
         title: title.trim(),
         date: date.trim(),
+        endDate: endDate.trim() && endDate.trim() > date.trim() ? endDate.trim() : null,
         time: time.trim() || null,
         venue: venue.trim(),
         city: city.trim() || defaultCity,
@@ -142,16 +144,28 @@ export function ConcertEditModal({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block text-[11px] font-semibold text-[var(--text-muted)] mb-1">
-                Date *
+                Start date *
               </label>
               <input
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
                 required
+                className="w-full h-9 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-xs text-[var(--text)] focus:border-[var(--brand)] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-[var(--text-muted)] mb-1">
+                End date (optional)
+              </label>
+              <input
+                type="date"
+                value={endDate}
+                min={date}
+                onChange={(e) => setEndDate(e.target.value)}
                 className="w-full h-9 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-xs text-[var(--text)] focus:border-[var(--brand)] focus:outline-none"
               />
             </div>
