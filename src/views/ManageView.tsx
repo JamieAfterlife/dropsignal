@@ -31,10 +31,12 @@ import {
 import { DATE_FORMAT_OPTIONS } from '../dateFormat';
 import type { DateFormat, StreamingService } from '../types';
 import { STREAMING_SERVICE_OPTIONS } from '../components/ReleaseCard';
+import { AdminPanel } from '../components/AdminPanel';
 import { BandSetsManageSection } from '../components/BandSetsManageSection';
 import { DjSetsManageSection } from '../components/DjSetsManageSection';
 import { VideoSourcesManageSection } from '../components/VideoSourcesManageSection';
 import type {
+  AuthUser,
   ManageChannelsSubTab,
   ManagePayload,
   ManageSectionId,
@@ -43,6 +45,9 @@ import type {
 } from '../types';
 
 interface ManageViewProps {
+  currentUser?: AuthUser | null;
+  isAdmin?: boolean;
+  onUserUpdated?: (user: AuthUser) => void;
   theme: ThemeName;
   onThemeChange: (t: ThemeName) => void;
   onLogout: () => void;
@@ -105,13 +110,22 @@ const SECTION_META: Array<{
   },
   {
     id: 'account',
-    title: 'API Keys, Hidden & Security',
-    subtitle: 'ListenBrainz, Last.fm, API keys & password',
+    title: 'Account, Hidden & Security',
+    subtitle: 'Profile, password, ListenBrainz & API keys',
     icon: Shield,
+  },
+  {
+    id: 'admin',
+    title: 'Admin & Users',
+    subtitle: 'Invite codes, registration mode & user roles',
+    icon: Users,
   },
 ];
 
 export function ManageView({
+  currentUser,
+  isAdmin = true,
+  onUserUpdated,
   theme,
   onThemeChange,
   onLogout,
@@ -148,9 +162,21 @@ export function ManageView({
   const [settingsDraft, setSettingsDraft] = useState<Partial<SiteSettings>>({});
   const [ytKeyInput, setYtKeyInput] = useState('');
   const [tmKeyInput, setTmKeyInput] = useState('');
+  const [currentPasswordInput, setCurrentPasswordInput] = useState('');
   const [newPasswordInput, setNewPasswordInput] = useState('');
+  const [accountUsername, setAccountUsername] = useState(currentUser?.username || '');
+  const [accountDisplayName, setAccountDisplayName] = useState(currentUser?.displayName || '');
+  const [savingAccount, setSavingAccount] = useState(false);
+  const [rotatingRss, setRotatingRss] = useState(false);
   const [hiddenLoaded, setHiddenLoaded] = useState(false);
   const [loadingHidden, setLoadingHidden] = useState(false);
+
+  useEffect(() => {
+    if (currentUser) {
+      setAccountUsername(currentUser.username);
+      setAccountDisplayName(currentUser.displayName || currentUser.username);
+    }
+  }, [currentUser]);
 
   useEffect(() => {
     if (initialSection) {
@@ -320,19 +346,34 @@ export function ManageView({
 
   async function handleSaveSettings() {
     const res = await api.updateSettings(settingsDraft);
-    setData((prev) => (prev ? { ...prev, settings: res.settings } : prev));
-    setSettingsDraft(res.settings);
+    if (
+      isAdmin &&
+      (settingsDraft.app_name !== undefined || settingsDraft.concerts_feed_url !== undefined)
+    ) {
+      await api.updateAdminSettings({
+        app_name: settingsDraft.app_name,
+        concerts_feed_url: settingsDraft.concerts_feed_url,
+      });
+    }
+    const nextSettings = {
+      ...res.settings,
+      ...(isAdmin && settingsDraft.app_name !== undefined ? { app_name: settingsDraft.app_name } : {}),
+      ...(isAdmin && settingsDraft.concerts_feed_url !== undefined
+        ? { concerts_feed_url: settingsDraft.concerts_feed_url }
+        : {}),
+    };
+    setData((prev) => (prev ? { ...prev, settings: nextSettings } : prev));
+    setSettingsDraft(nextSettings);
     onNotify('Settings saved');
     onDataChanged();
   }
 
   async function handleSaveKeys() {
-    const payload: { youtubeApiKey?: string; ticketmasterApiKey?: string; newPassword?: string } = {};
+    const payload: { youtubeApiKey?: string; ticketmasterApiKey?: string } = {};
     if (ytKeyInput.trim()) payload.youtubeApiKey = ytKeyInput.trim();
     if (tmKeyInput.trim()) payload.ticketmasterApiKey = tmKeyInput.trim();
-    if (newPasswordInput.trim()) payload.newPassword = newPasswordInput.trim();
     if (Object.keys(payload).length === 0) {
-      onNotify('Enter a key or new password to update');
+      onNotify('Enter a key to update');
       return;
     }
     await api.updateSecrets(payload);
@@ -347,8 +388,50 @@ export function ManageView({
     );
     setYtKeyInput('');
     setTmKeyInput('');
-    setNewPasswordInput('');
-    onNotify('API keys / password updated');
+    onNotify('API keys updated');
+  }
+
+  async function handleSaveAccount() {
+    setSavingAccount(true);
+    try {
+      const payload: {
+        username?: string;
+        displayName?: string;
+        currentPassword?: string;
+        newPassword?: string;
+      } = {
+        username: accountUsername.trim() || undefined,
+        displayName: accountDisplayName.trim() || undefined,
+      };
+      if (newPasswordInput.trim()) {
+        payload.currentPassword = currentPasswordInput;
+        payload.newPassword = newPasswordInput.trim();
+      }
+      const res = await api.updateAccount(payload);
+      onUserUpdated?.(res.user);
+      setCurrentPasswordInput('');
+      setNewPasswordInput('');
+      onNotify('Account updated');
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Failed to update account');
+    } finally {
+      setSavingAccount(false);
+    }
+  }
+
+  async function handleRotateRssToken() {
+    setRotatingRss(true);
+    try {
+      const res = await api.rotateRssToken();
+      setData((prev) =>
+        prev ? { ...prev, settings: { ...prev.settings, rss_token: res.rssToken } } : prev,
+      );
+      onNotify('RSS token rotated — update your feed reader URLs');
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Failed to rotate RSS token');
+    } finally {
+      setRotatingRss(false);
+    }
   }
 
   async function handleTestPush() {
@@ -591,6 +674,15 @@ export function ManageView({
   }
 
   function renderSectionContent(section: ManageSectionId) {
+    if (section === 'admin' && isAdmin) {
+      return (
+        <AdminPanel
+          currentUserId={currentUser?.id || manageData.user?.id || 'admin'}
+          initialRegistrationMode={manageData.registrationMode}
+          onNotify={onNotify}
+        />
+      );
+    }
     if (section === 'sync') {
       return (
         <div className="space-y-4">
@@ -608,15 +700,16 @@ export function ManageView({
             </div>
 
             <div className="flex flex-wrap gap-2">
-              {(
-                [
-                  { id: 'musicbrainz', label: 'MusicBrainz' },
-                  { id: 'deezer', label: 'Deezer' },
-                  { id: 'youtube', label: 'YouTube' },
-                  { id: 'listenbrainz', label: 'ListenBrainz' },
-                  { id: 'concerts', label: 'Concerts' },
-                  { id: 'discover_youtube', label: 'Discover YT Channels' },
-                ] as const
+              {(isAdmin
+                ? ([
+                    { id: 'musicbrainz', label: 'MusicBrainz' },
+                    { id: 'deezer', label: 'Deezer' },
+                    { id: 'youtube', label: 'YouTube' },
+                    { id: 'listenbrainz', label: 'ListenBrainz' },
+                    { id: 'concerts', label: 'Concerts' },
+                    { id: 'discover_youtube', label: 'Discover YT Channels' },
+                  ] as const)
+                : ([{ id: 'listenbrainz', label: 'My ListenBrainz' }] as const)
               ).map((job) => (
                 <button
                   key={job.id}
@@ -1147,14 +1240,16 @@ export function ManageView({
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
             <h2 className="font-display text-base font-bold text-[var(--text)]">Feed &amp; Region Settings</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <label className="space-y-1">
-                <span className="text-xs font-semibold text-[var(--text-muted)]">App name</span>
-                <input
-                  value={settingsDraft.app_name || ''}
-                  onChange={(e) => setSettingsDraft({ ...settingsDraft, app_name: e.target.value })}
-                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2 text-sm text-[var(--text)] focus:border-[var(--brand)] focus:outline-none"
-                />
-              </label>
+              {isAdmin && (
+                <label className="space-y-1">
+                  <span className="text-xs font-semibold text-[var(--text-muted)]">App name (global)</span>
+                  <input
+                    value={settingsDraft.app_name || ''}
+                    onChange={(e) => setSettingsDraft({ ...settingsDraft, app_name: e.target.value })}
+                    className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2 text-sm text-[var(--text)] focus:border-[var(--brand)] focus:outline-none"
+                  />
+                </label>
+              )}
               <label className="space-y-1">
                 <span className="text-xs font-semibold text-[var(--text-muted)]">Feed title</span>
                 <input
@@ -1271,22 +1366,24 @@ export function ManageView({
                   {settingsDraft.concert_region || 'North Island'} · {settingsDraft.concert_country || 'NZ'}
                 </p>
               </label>
-              <label className="space-y-1 sm:col-span-2">
-                <span className="text-xs font-semibold text-[var(--text-muted)]">
-                  Central concerts feed URL (optional)
-                </span>
-                <input
-                  value={settingsDraft.concerts_feed_url || ''}
-                  onChange={(e) =>
-                    setSettingsDraft({ ...settingsDraft, concerts_feed_url: e.target.value })
-                  }
-                  placeholder="https://raw.githubusercontent.com/<user>/<repo>/concert-feeds"
-                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2 text-sm text-[var(--text)] focus:border-[var(--brand)] focus:outline-none"
-                />
-                <p className="text-[11px] text-[var(--text-muted)]">
-                  Pull pre-scraped NZ/AU concert JSON in 1 fetch (falls back to built-in scrapers if blank or stale).
-                </p>
-              </label>
+              {isAdmin && (
+                <label className="space-y-1 sm:col-span-2">
+                  <span className="text-xs font-semibold text-[var(--text-muted)]">
+                    Central concerts feed URL (optional · global)
+                  </span>
+                  <input
+                    value={settingsDraft.concerts_feed_url || ''}
+                    onChange={(e) =>
+                      setSettingsDraft({ ...settingsDraft, concerts_feed_url: e.target.value })
+                    }
+                    placeholder="https://raw.githubusercontent.com/<user>/<repo>/concert-feeds"
+                    className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2 text-sm text-[var(--text)] focus:border-[var(--brand)] focus:outline-none"
+                  />
+                  <p className="text-[11px] text-[var(--text-muted)]">
+                    Pull pre-scraped NZ/AU concert JSON in 1 fetch (falls back to built-in scrapers if blank or stale).
+                  </p>
+                </label>
+              )}
               <label className="space-y-1">
                 <span className="text-xs font-semibold text-[var(--text-muted)]">Lookback days</span>
                 <input
@@ -1432,54 +1529,116 @@ export function ManageView({
 
         <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3.5">
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-base font-bold text-[var(--text)]">API Keys &amp; Password</h2>
-            <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[var(--surface-raised)] text-[var(--text-muted)]">
-              {manageData.hasYoutubeKey ? 'YouTube key set' : 'Optional'}
+            <h2 className="font-display text-base font-bold text-[var(--text)]">My Account &amp; Password</h2>
+            <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[var(--brand-soft)] text-[var(--brand)] uppercase">
+              {currentUser?.role || manageData.user?.role || 'user'}
             </span>
           </div>
-          <label className="block space-y-1">
-            <span className="text-xs font-semibold text-[var(--text-muted)]">
-              YouTube Data API v3 Key {manageData.hasYoutubeKey ? '(configured — enter to replace)' : '(optional & free)'}
-            </span>
-            <input
-              type="password"
-              value={ytKeyInput}
-              onChange={(e) => setYtKeyInput(e.target.value)}
-              placeholder="AIza…"
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2 text-sm text-[var(--text)] focus:border-[var(--brand)] focus:outline-none"
-            />
-          </label>
-          <label className="block space-y-1">
-            <span className="text-xs font-semibold text-[var(--text-muted)]">
-              Ticketmaster Discovery API Key{' '}
-              {manageData.hasTicketmasterKey ? '(configured — enter to replace)' : '(optional & free)'}
-            </span>
-            <input
-              type="password"
-              value={tmKeyInput}
-              onChange={(e) => setTmKeyInput(e.target.value)}
-              placeholder="Optional Ticketmaster Consumer Key"
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2 text-sm text-[var(--text)] focus:border-[var(--brand)] focus:outline-none"
-            />
-          </label>
-          <label className="block space-y-1">
-            <span className="text-xs font-semibold text-[var(--text-muted)]">Change login password</span>
-            <input
-              type="password"
-              value={newPasswordInput}
-              onChange={(e) => setNewPasswordInput(e.target.value)}
-              placeholder="Leave blank to keep current password"
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2 text-sm text-[var(--text)] focus:border-[var(--brand)] focus:outline-none"
-            />
-          </label>
-          <button
-            type="button"
-            onClick={handleSaveKeys}
-            className="px-5 py-2.5 rounded-full bg-[var(--brand)] text-[var(--brand-ink)] text-xs font-bold cursor-pointer hover:opacity-90 transition"
-          >
-            Save keys / password
-          </button>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label className="block space-y-1">
+              <span className="text-xs font-semibold text-[var(--text-muted)]">Username</span>
+              <input
+                type="text"
+                value={accountUsername}
+                onChange={(e) => setAccountUsername(e.target.value)}
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2 text-sm text-[var(--text)] focus:border-[var(--brand)] focus:outline-none"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-semibold text-[var(--text-muted)]">Display name</span>
+              <input
+                type="text"
+                value={accountDisplayName}
+                onChange={(e) => setAccountDisplayName(e.target.value)}
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2 text-sm text-[var(--text)] focus:border-[var(--brand)] focus:outline-none"
+              />
+            </label>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label className="block space-y-1">
+              <span className="text-xs font-semibold text-[var(--text-muted)]">Current password</span>
+              <input
+                type="password"
+                value={currentPasswordInput}
+                onChange={(e) => setCurrentPasswordInput(e.target.value)}
+                placeholder="Required to change password"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2 text-sm text-[var(--text)] focus:border-[var(--brand)] focus:outline-none"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-semibold text-[var(--text-muted)]">New password</span>
+              <input
+                type="password"
+                value={newPasswordInput}
+                onChange={(e) => setNewPasswordInput(e.target.value)}
+                placeholder="Leave blank to keep current (min 6)"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2 text-sm text-[var(--text)] focus:border-[var(--brand)] focus:outline-none"
+              />
+            </label>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={savingAccount}
+              onClick={handleSaveAccount}
+              className="px-5 py-2.5 rounded-full bg-[var(--brand)] text-[var(--brand-ink)] text-xs font-bold cursor-pointer hover:opacity-90 transition disabled:opacity-60"
+            >
+              {savingAccount ? 'Saving…' : 'Save account'}
+            </button>
+            <button
+              type="button"
+              disabled={rotatingRss}
+              onClick={handleRotateRssToken}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-[var(--border)] bg-[var(--bg)] text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer transition disabled:opacity-60"
+            >
+              <RotateCcw className={`w-3.5 h-3.5 ${rotatingRss ? 'animate-spin' : ''}`} />
+              Rotate RSS token
+            </button>
+          </div>
         </div>
+
+        {isAdmin && (
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3.5">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-base font-bold text-[var(--text)]">System API Keys (Admin)</h2>
+              <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[var(--surface-raised)] text-[var(--text-muted)]">
+                {manageData.hasYoutubeKey ? 'YouTube key set' : 'Optional'}
+              </span>
+            </div>
+            <label className="block space-y-1">
+              <span className="text-xs font-semibold text-[var(--text-muted)]">
+                YouTube Data API v3 Key {manageData.hasYoutubeKey ? '(configured — enter to replace)' : '(optional & free)'}
+              </span>
+              <input
+                type="password"
+                value={ytKeyInput}
+                onChange={(e) => setYtKeyInput(e.target.value)}
+                placeholder="AIza…"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2 text-sm text-[var(--text)] focus:border-[var(--brand)] focus:outline-none"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-semibold text-[var(--text-muted)]">
+                Ticketmaster Discovery API Key{' '}
+                {manageData.hasTicketmasterKey ? '(configured — enter to replace)' : '(optional & free)'}
+              </span>
+              <input
+                type="password"
+                value={tmKeyInput}
+                onChange={(e) => setTmKeyInput(e.target.value)}
+                placeholder="Optional Ticketmaster Consumer Key"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2 text-sm text-[var(--text)] focus:border-[var(--brand)] focus:outline-none"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={handleSaveKeys}
+              className="px-5 py-2.5 rounded-full bg-[var(--brand)] text-[var(--brand-ink)] text-xs font-bold cursor-pointer hover:opacity-90 transition"
+            >
+              Save API keys
+            </button>
+          </div>
+        )}
 
         {/* Lazy-Loaded Hidden Items Disclosure */}
         <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
@@ -1624,7 +1783,7 @@ export function ManageView({
 
             {/* Clean Grouped Settings List (Sync-first order) */}
             <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden divide-y divide-[var(--border)]">
-              {SECTION_META.map((sec) => {
+              {SECTION_META.filter((s) => isAdmin || s.id !== 'admin').map((sec) => {
                 const Icon = sec.icon;
                 const badge = getSectionBadge(sec.id);
                 return (
@@ -1769,7 +1928,7 @@ export function ManageView({
 
             {/* Category Nav (Sync-first order) */}
             <nav className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2 space-y-1" aria-label="Manage sections">
-              {SECTION_META.map((sec) => {
+              {SECTION_META.filter((s) => isAdmin || s.id !== 'admin').map((sec) => {
                 const Icon = sec.icon;
                 const active = desktopSection === sec.id;
                 const badge = getSectionBadge(sec.id);

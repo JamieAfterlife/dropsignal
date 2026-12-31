@@ -1,4 +1,4 @@
-import { getBlacklistSets, getSettings } from '../db';
+import { getBlacklistSets, getUserSettings } from '../db';
 import type { Env } from '../types';
 
 const LB_ROOT = 'https://api.listenbrainz.org/1';
@@ -67,14 +67,17 @@ export function filterEligibleListenBrainzArtists(
   });
 }
 
-export async function runListenBrainzSync(env: Env): Promise<{ processed: number; found: number }> {
-  const settings = await getSettings(env.DB, env);
+export async function runListenBrainzSync(
+  env: Env,
+  userId = 'admin',
+): Promise<{ processed: number; found: number }> {
+  const settings = await getUserSettings(env.DB, userId, env);
   const username = (settings.listenbrainz_username || '').trim();
   if (!username) {
     return { processed: 0, found: 0 };
   }
 
-  const bl = await getBlacklistSets(env.DB);
+  const bl = await getBlacklistSets(env.DB, userId);
   const stats = await fetchListenBrainzTopArtists(username, 'all_time', 3);
   const eligible = filterEligibleListenBrainzArtists(
     stats,
@@ -83,10 +86,14 @@ export async function runListenBrainzSync(env: Env): Promise<{ processed: number
     bl.artistMbids,
   );
 
-  const { results: existingRows } = await env.DB.prepare('SELECT mbid, name FROM artists').all<{
-    mbid: string;
-    name: string;
-  }>();
+  const { results: existingRows } = await env.DB.prepare(
+    `SELECT a.mbid, a.name
+     FROM user_artists ua
+     INNER JOIN artists a ON a.mbid = ua.artist_mbid
+     WHERE ua.user_id = ?`,
+  )
+    .bind(userId)
+    .all<{ mbid: string; name: string }>();
   const existingMbids = new Set(existingRows.map((r) => r.mbid));
   const existingNames = new Set(existingRows.map((r) => r.name.trim().toLowerCase()));
 
@@ -96,7 +103,7 @@ export async function runListenBrainzSync(env: Env): Promise<{ processed: number
     const mbid = a.artist_mbid!.trim();
     const cleanName = a.artist_name.trim();
     if (!existingMbids.has(mbid) && existingNames.has(cleanName.toLowerCase())) {
-      // Avoid adding a second MBID for an artist name already tracked
+      // Avoid adding a second MBID for an artist name already tracked by this user
       continue;
     }
     if (!existingMbids.has(mbid)) {
@@ -104,13 +111,23 @@ export async function runListenBrainzSync(env: Env): Promise<{ processed: number
       existingMbids.add(mbid);
       existingNames.add(cleanName.toLowerCase());
     }
+    const listens = Number(a.listen_count);
     stmts.push(
       env.DB.prepare(
         `INSERT INTO artists (mbid, name, lastfm_scrobbles, lastfm_user, manual_tracking, active)
          VALUES (?, ?, ?, ?, 0, 1)
          ON CONFLICT(mbid) DO UPDATE SET
+           active = 1,
            lastfm_scrobbles = MAX(COALESCE(artists.lastfm_scrobbles, 0), excluded.lastfm_scrobbles)`,
-      ).bind(mbid, cleanName, Number(a.listen_count), `lb:${username}`),
+      ).bind(mbid, cleanName, listens, `lb:${username}`),
+      env.DB.prepare(
+        `INSERT INTO user_artists (user_id, artist_mbid, manual_tracking, active, lastfm_scrobbles, lastfm_user)
+         VALUES (?, ?, 0, 1, ?, ?)
+         ON CONFLICT(user_id, artist_mbid) DO UPDATE SET
+           active = 1,
+           lastfm_scrobbles = MAX(COALESCE(user_artists.lastfm_scrobbles, 0), excluded.lastfm_scrobbles),
+           lastfm_user = excluded.lastfm_user`,
+      ).bind(userId, mbid, listens, `lb:${username}`),
     );
   }
 

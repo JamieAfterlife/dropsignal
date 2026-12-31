@@ -4,7 +4,9 @@ import {
   fetchVideoBlacklistForIds,
   getSettings,
   getSettingValue,
+  getUserSettings,
   invalidateSettingsCache,
+  invalidateUserSettingsCache,
 } from '../worker/db';
 import { isObviouslyExcludedDjVideo } from '../worker/dj-genres';
 import { reclassifyAllDjSets } from '../worker/sync/dj-sets';
@@ -14,6 +16,9 @@ import type { VideoSourceRow } from '../worker/types';
 function createSettingsMockDb(initial: Record<string, string>) {
   let queryCount = 0;
   const rows = Object.entries(initial).map(([key, value]) => ({ key, value }));
+  const userRows = new Map<string, Array<{ key: string; value: string }>>([
+    ['admin', Object.entries(initial).map(([key, value]) => ({ key, value }))],
+  ]);
   const db = {
     prepare(sql: string) {
       let bound: unknown[] = [];
@@ -24,13 +29,22 @@ function createSettingsMockDb(initial: Record<string, string>) {
         },
         async all() {
           queryCount++;
+          if (sql.includes('FROM user_settings')) {
+            const uid = String(bound[0] || 'admin');
+            return { results: userRows.get(uid) || [] };
+          }
           if (sql.includes('FROM settings')) {
             return { results: rows };
           }
           return { results: [] };
         },
         async run() {
-          if (sql.includes('INSERT OR IGNORE INTO settings')) {
+          if (sql.includes('INSERT OR IGNORE INTO user_settings')) {
+            const uid = String(bound[0]);
+            const list = userRows.get(uid) || [];
+            list.push({ key: String(bound[1]), value: String(bound[2]) });
+            userRows.set(uid, list);
+          } else if (sql.includes('INSERT OR IGNORE INTO settings')) {
             rows.push({ key: String(bound[0]), value: String(bound[1]) });
           }
           return { success: true };
@@ -54,13 +68,22 @@ describe('settings WeakMap TTL cache', () => {
     expect(sA1.app_name).toBe('AppA');
     expect(valA).toBe('AppA');
     expect(sB1.app_name).toBe('AppB');
-    expect(dbA.getQueryCount()).toBe(1);
-    expect(dbB.getQueryCount()).toBe(1);
+    // 1 global settings read + 1 user_settings read per DB
+    expect(dbA.getQueryCount()).toBe(2);
+    expect(dbB.getQueryCount()).toBe(2);
 
     invalidateSettingsCache(dbA.db);
     await getSettingValue(dbA.db, 'app_name');
-    expect(dbA.getQueryCount()).toBe(2);
-    expect(dbB.getQueryCount()).toBe(1);
+    expect(dbA.getQueryCount()).toBe(3);
+    expect(dbB.getQueryCount()).toBe(2);
+
+    const uA = await getUserSettings(dbA.db, 'admin');
+    expect(uA.rss_token).toBe('tok-a');
+    expect(dbA.getQueryCount()).toBe(3);
+
+    invalidateUserSettingsCache(dbA.db, 'admin');
+    await getUserSettings(dbA.db, 'admin');
+    expect(dbA.getQueryCount()).toBe(4);
   });
 });
 

@@ -72,13 +72,26 @@ function createMockDb(options: {
           return stmt;
         },
         async all<T>() {
-          if (sql.includes('FROM settings')) {
+          if (sql.includes('FROM user_settings') || sql.includes('FROM settings')) {
             return {
               results: Object.entries(settingsMap).map(([key, value]) => ({ key, value })) as T[],
             };
           }
           if (sql.includes('FROM blacklist')) {
             return { results: blacklist as T[] };
+          }
+          if (sql.includes('FROM user_dj_artists')) {
+            return {
+              results: djSets.flatMap((s) =>
+                JSON.parse(s.matched_djs_json || '[]').map((name: string) => ({ name, aliases_json: '[]' })),
+              ) as T[],
+            };
+          }
+          if (sql.includes('FROM user_artists')) {
+            return { results: [] as T[] };
+          }
+          if (sql.includes('FROM dj_channels')) {
+            return { results: [] as T[] };
           }
           if (sql.includes('FROM dj_sets')) {
             return { results: djSets.filter((s) => s.hidden === 0) as T[] };
@@ -90,7 +103,7 @@ function createMockDb(options: {
             throw new Error('Unexpected query to videos table');
           }
           if (sql.includes('FROM releases')) {
-            const [start, end] = bound as [string, string];
+            const [, start, end] = bound as [string, string, string];
             const filtered = releases
               .filter((r) => r.release_date >= start && r.release_date <= end)
               .map((r) => {

@@ -1,7 +1,36 @@
 export type ThemeName = 'green' | 'red' | 'purple' | 'grey';
 export type TabId = 'releases' | 'discover' | 'watch' | 'concerts' | 'history' | 'manage';
 export type WatchSubTab = 'dj' | 'band' | 'videos';
-export type ManageSectionId = 'sync' | 'channels' | 'library' | 'preferences' | 'account';
+export type ManageSectionId = 'sync' | 'channels' | 'library' | 'preferences' | 'account' | 'admin';
+export type UserRole = 'admin' | 'user';
+export type RegistrationMode = 'invite' | 'open' | 'closed';
+
+export interface AuthUser {
+  id: string;
+  username: string;
+  displayName: string | null;
+  role: UserRole;
+}
+
+export interface AdminUserSummary {
+  id: string;
+  username: string;
+  displayName: string | null;
+  role: UserRole;
+  createdAt: string;
+  artistCount: number;
+}
+
+export interface InviteCodeItem {
+  code: string;
+  createdBy: string;
+  note: string | null;
+  maxUses: number;
+  uses: number;
+  expiresAt: string | null;
+  revoked: boolean;
+  createdAt: string;
+}
 export type ManageChannelsSubTab = 'sources' | 'review' | 'dj' | 'band';
 
 export interface ReleaseLinks {
@@ -75,6 +104,7 @@ export interface ConcertItem {
   ticketUrl: string;
   source: string;
   imageUrl: string | null;
+  hasCustomPoster?: boolean;
   genre?: string;
   genres?: string[];
   lockedFields?: string[];
@@ -421,6 +451,8 @@ export interface VideoSourceItem {
 }
 
 export interface ManagePayload {
+  user?: AuthUser;
+  registrationMode?: RegistrationMode;
   settings: SiteSettings;
   vapidPublicKey: string | null;
   hasYoutubeKey: boolean;

@@ -2,7 +2,7 @@ import {
   addDaysIso,
   fetchExistingIds,
   fetchVideoBlacklistForIds,
-  getSettings,
+  getGlobalSyncSettings,
   getSettingValue,
   localDateIso,
 } from '../db';
@@ -35,12 +35,16 @@ import { runBandSetsBatch } from './band-sets';
 import { runDjSetsBatch, runDjSetsSearchFallback } from './dj-sets';
 import { discoverYoutubeChannelsFromMusicBrainz, resolveYoutubeChannelHandle } from './youtube-discovery';
 import { scanYoutubeBatchDetailed } from './youtube';
-import { sendDropPushNotifications } from '../push';
+import { sendDropPushNotificationsToUsers } from '../push';
 
-async function upsertReleases(db: D1Database, releases: NormalizedRelease[]): Promise<number> {
-  if (releases.length === 0) return 0;
+async function upsertReleases(
+  db: D1Database,
+  releases: NormalizedRelease[],
+): Promise<{ inserted: number; newArtistMbids: string[] }> {
+  if (releases.length === 0) return { inserted: 0, newArtistMbids: [] };
   const now = new Date().toISOString();
   let inserted = 0;
+  const newArtistMbids = new Set<string>();
 
   // Load recent release keys to avoid Deezer/MusicBrainz duplicates
   type ExistingRelease = {
@@ -83,7 +87,17 @@ async function upsertReleases(db: D1Database, releases: NormalizedRelease[]): Pr
     const matched = existingById.get(r.id) || keys.map((k) => existingByKey.get(k)).find(Boolean);
 
     if (matched) {
-      // Merge links & upgrade cover/source if needed; skip write if nothing changed
+      // Ensure release_artists links exist for merged/collab artists
+      const linkMbids = [...new Set([r.watched_artist_id, ...r.artist_ids].filter((m): m is string => Boolean(m && m.trim())))];
+      for (const mbid of linkMbids) {
+        statements.push(
+          db
+            .prepare('INSERT OR IGNORE INTO release_artists (release_id, artist_mbid) VALUES (?, ?)')
+            .bind(matched.id, mbid),
+        );
+      }
+
+      // Merge links & upgrade cover/source if needed; skip release UPDATE if nothing changed
       const prevLinksStr = matched.links_json || '{}';
       const prevLinks = JSON.parse(prevLinksStr);
       const mergedLinks = { ...prevLinks, ...r.links };
@@ -154,6 +168,10 @@ async function upsertReleases(db: D1Database, releases: NormalizedRelease[]): Pr
     }
 
     inserted++;
+    const linkMbids = [...new Set([r.watched_artist_id, ...r.artist_ids].filter((m): m is string => Boolean(m && m.trim())))];
+    for (const mbid of linkMbids) {
+      newArtistMbids.add(mbid);
+    }
     const newRow: ExistingRelease = {
       id: r.id,
       artist: r.artist,
@@ -203,12 +221,19 @@ async function upsertReleases(db: D1Database, releases: NormalizedRelease[]): Pr
           now,
         ),
     );
+    for (const mbid of linkMbids) {
+      statements.push(
+        db
+          .prepare('INSERT OR IGNORE INTO release_artists (release_id, artist_mbid) VALUES (?, ?)')
+          .bind(r.id, mbid),
+      );
+    }
   }
 
   for (let i = 0; i < statements.length; i += 40) {
     await db.batch(statements.slice(i, i + 40));
   }
-  return inserted;
+  return { inserted, newArtistMbids: [...newArtistMbids] };
 }
 
 /**
@@ -219,31 +244,26 @@ export async function runMusicBrainzBatch(
   env: Env,
   limitArtists = 60,
   opts?: { includeRemaining?: boolean; staleHours?: number },
-): Promise<{ processed: number; found: number; remaining: number }> {
-  const settings = await getSettings(env.DB, env);
+): Promise<{ processed: number; found: number; remaining: number; newArtistMbids?: string[] }> {
+  const syncSettings = await getGlobalSyncSettings(env.DB, env);
   const contact = env.MUSICBRAINZ_CONTACT || 'https://github.com/JamieAfterlife/new-music-releases';
-  const today = localDateIso(new Date(), settings.timezone);
-  const start = addDaysIso(today, -settings.lookback_days);
-  const end = addDaysIso(today, settings.future_days);
+  const today = localDateIso(new Date(), syncSettings.timezone);
+  const start = addDaysIso(today, -syncSettings.lookbackDays);
+  const end = addDaysIso(today, syncSettings.futureDays);
 
   const staleFilter = opts?.staleHours ? 'AND (mb_checked_at IS NULL OR mb_checked_at < ?)' : '';
   const stmt = env.DB.prepare(
     `SELECT * FROM artists
      WHERE active = 1
-       AND (manual_tracking = 1 OR spotify_id IS NOT NULL OR lastfm_scrobbles IS NULL OR lastfm_scrobbles >= ?)
        ${staleFilter}
      ORDER BY mb_checked_at ASC
      LIMIT ?`,
   );
   const { results: artists } = opts?.staleHours
     ? await stmt
-        .bind(
-          settings.min_lastfm_scrobbles,
-          new Date(Date.now() - opts.staleHours * 3600_000).toISOString(),
-          limitArtists,
-        )
+        .bind(new Date(Date.now() - opts.staleHours * 3600_000).toISOString(), limitArtists)
         .all<ArtistRow>()
-    : await stmt.bind(settings.min_lastfm_scrobbles, limitArtists).all<ArtistRow>();
+    : await stmt.bind(limitArtists).all<ArtistRow>();
 
   if (artists.length === 0) return { processed: 0, found: 0, remaining: 0 };
 
@@ -260,7 +280,7 @@ export async function runMusicBrainzBatch(
         start,
         end,
         contact,
-        settings.exclude_various_artists,
+        syncSettings.excludeVariousArtists,
       );
       for (const r of primary) discovered.set(r.id, r);
       primaryOk = true;
@@ -268,14 +288,14 @@ export async function runMusicBrainzBatch(
       console.error('MB primary batch error:', err);
     }
 
-    if (settings.include_appearances) {
+    if (syncSettings.includeAppearances) {
       try {
         const apps = await fetchBatchedAppearances(
           chunk,
           start,
           end,
           contact,
-          settings.exclude_various_artists,
+          syncSettings.excludeVariousArtists,
         );
         for (const r of apps) {
           const prev = discovered.get(r.id);
@@ -314,7 +334,7 @@ export async function runMusicBrainzBatch(
     }
   }
 
-  const found = await upsertReleases(env.DB, list);
+  const { inserted: found, newArtistMbids } = await upsertReleases(env.DB, list);
   const now = new Date().toISOString();
 
   // Backfill MusicBrainz artist genres in 1-2 batched requests for any artists missing a genre
@@ -352,15 +372,14 @@ export async function runMusicBrainzBatch(
     const rem = await env.DB.prepare(
       `SELECT COUNT(*) AS c FROM artists
        WHERE active = 1
-         AND (manual_tracking = 1 OR spotify_id IS NOT NULL OR lastfm_scrobbles IS NULL OR lastfm_scrobbles >= ?)
          AND (mb_checked_at IS NULL OR mb_checked_at < ?)`,
     )
-      .bind(settings.min_lastfm_scrobbles, staleCutoff)
+      .bind(staleCutoff)
       .first<{ c: number }>();
     remaining = rem?.c ?? 0;
   }
 
-  return { processed: succeededArtists.length, found, remaining };
+  return { processed: succeededArtists.length, found, remaining, newArtistMbids };
 }
 
 /**
@@ -370,30 +389,25 @@ export async function runDeezerBatch(
   env: Env,
   limitArtists = 18,
   opts?: { staleHours?: number },
-): Promise<{ processed: number; found: number }> {
-  const settings = await getSettings(env.DB, env);
-  const today = localDateIso(new Date(), settings.timezone);
-  const start = addDaysIso(today, -settings.lookback_days);
-  const end = addDaysIso(today, settings.future_days);
+): Promise<{ processed: number; found: number; newArtistMbids?: string[] }> {
+  const syncSettings = await getGlobalSyncSettings(env.DB, env);
+  const today = localDateIso(new Date(), syncSettings.timezone);
+  const start = addDaysIso(today, -syncSettings.lookbackDays);
+  const end = addDaysIso(today, syncSettings.futureDays);
 
   const staleFilter = opts?.staleHours ? 'AND (deezer_checked_at IS NULL OR deezer_checked_at < ?)' : '';
   const stmt = env.DB.prepare(
     `SELECT * FROM artists
      WHERE active = 1
-       AND (manual_tracking = 1 OR spotify_id IS NOT NULL OR lastfm_scrobbles IS NULL OR lastfm_scrobbles >= ?)
        ${staleFilter}
      ORDER BY deezer_checked_at ASC
      LIMIT ?`,
   );
   const { results: artists } = opts?.staleHours
     ? await stmt
-        .bind(
-          settings.min_lastfm_scrobbles,
-          new Date(Date.now() - opts.staleHours * 3600_000).toISOString(),
-          limitArtists,
-        )
+        .bind(new Date(Date.now() - opts.staleHours * 3600_000).toISOString(), limitArtists)
         .all<ArtistRow>()
-    : await stmt.bind(settings.min_lastfm_scrobbles, limitArtists).all<ArtistRow>();
+    : await stmt.bind(limitArtists).all<ArtistRow>();
 
   if (artists.length === 0) return { processed: 0, found: 0 };
 
@@ -438,7 +452,7 @@ export async function runDeezerBatch(
     }),
   );
 
-  const found = await upsertReleases(env.DB, allReleases);
+  const { inserted: found, newArtistMbids } = await upsertReleases(env.DB, allReleases);
 
   // Prune unrated Deezer-only releases that were removed from Deezer (e.g. spam uploads returning code 800)
   if (succeeded.size > 0) {
@@ -475,7 +489,10 @@ export async function runDeezerBatch(
       }
     }
     if (toDelete.length > 0) {
-      const delStmts = toDelete.map((id) => env.DB.prepare('DELETE FROM releases WHERE id = ?').bind(id));
+      const delStmts = toDelete.flatMap((id) => [
+        env.DB.prepare('DELETE FROM releases WHERE id = ?').bind(id),
+        env.DB.prepare('DELETE FROM release_artists WHERE release_id = ?').bind(id),
+      ]);
       for (let i = 0; i < delStmts.length; i += 40) {
         await env.DB.batch(delStmts.slice(i, i + 40));
       }
@@ -485,7 +502,7 @@ export async function runDeezerBatch(
   for (let i = 0; i < updates.length; i += 40) {
     await env.DB.batch(updates.slice(i, i + 40));
   }
-  return { processed: artists.length, found };
+  return { processed: artists.length, found, newArtistMbids };
 }
 
 /**
@@ -495,7 +512,7 @@ export async function runYoutubeBatch(
   env: Env,
   limitChannels = 36,
   opts?: { includeRemaining?: boolean; staleHours?: number },
-): Promise<{ processed: number; found: number; remaining: number }> {
+): Promise<{ processed: number; found: number; remaining: number; matchedArtistNames?: string[] }> {
   const youtubeApiKey = env.YOUTUBE_API_KEY || (await getSettingValue(env.DB, 'youtube_api_key')) || undefined;
 
   // Auto-resolve up to 3 enabled @handle video_sources rows into real UC... IDs
@@ -568,7 +585,7 @@ export async function runYoutubeBatch(
       resolveVideoState: async (candidateIds) => {
         const [existingIds, bl] = await Promise.all([
           fetchExistingIds(env.DB, 'videos', candidateIds),
-          fetchVideoBlacklistForIds(env.DB, candidateIds),
+          fetchVideoBlacklistForIds(env.DB, candidateIds, '__global__'),
         ]);
         return { existingIds, approvedIds: bl.approved, rejectedIds: bl.rejected };
       },
@@ -577,8 +594,12 @@ export async function runYoutubeBatch(
 
   const statements: D1PreparedStatement[] = [];
   let newlyFound = 0;
+  const matchedArtistNames = new Set<string>();
   for (const v of videos) {
-    if (!existingSet.has(v.id)) newlyFound++;
+    if (!existingSet.has(v.id)) {
+      newlyFound++;
+      for (const n of v.matched_artists) matchedArtistNames.add(n);
+    }
     statements.push(
       env.DB.prepare(
         `INSERT INTO videos (
@@ -624,6 +645,7 @@ export async function runYoutubeBatch(
     processed: checkedChannelIds.length,
     found: newlyFound,
     remaining: opts?.includeRemaining ? await countStaleChannels(env.DB) : 0,
+    matchedArtistNames: [...matchedArtistNames],
   };
 }
 
@@ -642,15 +664,15 @@ async function countStaleChannels(db: D1Database): Promise<number> {
  * Instant single-artist scan (runs in <2s when you add an artist from your phone!).
  */
 export async function syncSingleArtist(env: Env, artist: ArtistRow): Promise<{ found: number }> {
-  const settings = await getSettings(env.DB, env);
+  const syncSettings = await getGlobalSyncSettings(env.DB, env);
   const contact = env.MUSICBRAINZ_CONTACT || 'https://github.com/JamieAfterlife/new-music-releases';
-  const today = localDateIso(new Date(), settings.timezone);
-  const start = addDaysIso(today, -settings.lookback_days);
-  const end = addDaysIso(today, settings.future_days);
+  const today = localDateIso(new Date(), syncSettings.timezone);
+  const start = addDaysIso(today, -syncSettings.lookbackDays);
+  const end = addDaysIso(today, syncSettings.futureDays);
 
   const releases: NormalizedRelease[] = [];
   const [mbRes, dzId] = await Promise.all([
-    fetchBatchedReleaseGroups([artist], start, end, contact, settings.exclude_various_artists).catch(() => []),
+    fetchBatchedReleaseGroups([artist], start, end, contact, syncSettings.excludeVariousArtists).catch(() => []),
     artist.deezer_id ? Promise.resolve(artist.deezer_id) : resolveDeezerArtistId(artist.name).catch(() => null),
   ]);
   releases.push(...mbRes);
@@ -660,7 +682,7 @@ export async function syncSingleArtist(env: Env, artist: ArtistRow): Promise<{ f
     releases.push(...dzRes);
   }
 
-  const found = await upsertReleases(env.DB, releases);
+  const { inserted: found } = await upsertReleases(env.DB, releases);
   const now = new Date().toISOString();
   await env.DB.prepare(
     'UPDATE artists SET mb_checked_at = ?, deezer_checked_at = ?, deezer_id = COALESCE(?, deezer_id) WHERE mbid = ?',
@@ -671,8 +693,54 @@ export async function syncSingleArtist(env: Env, artist: ArtistRow): Promise<{ f
   return { found };
 }
 
+async function findUsersForReleaseMbids(db: D1Database, mbids: string[]): Promise<string[]> {
+  const unique = [...new Set(mbids.filter(Boolean))];
+  if (unique.length === 0) return [];
+  const userIds = new Set<string>();
+  for (let i = 0; i < unique.length; i += 80) {
+    const chunk = unique.slice(i, i + 80);
+    const placeholders = chunk.map(() => '?').join(', ');
+    const { results } = await db
+      .prepare(`SELECT DISTINCT user_id FROM user_artists WHERE active = 1 AND artist_mbid IN (${placeholders})`)
+      .bind(...chunk)
+      .all<{ user_id: string }>();
+    for (const r of results) userIds.add(r.user_id);
+  }
+  return [...userIds];
+}
+
+async function findUsersForArtistNames(db: D1Database, names: string[]): Promise<string[]> {
+  const lowered = [...new Set(names.map((n) => n.trim().toLowerCase()).filter(Boolean))];
+  if (lowered.length === 0) return [];
+  const userIds = new Set<string>();
+  for (let i = 0; i < lowered.length; i += 80) {
+    const chunk = lowered.slice(i, i + 80);
+    const placeholders = chunk.map(() => '?').join(', ');
+    const { results } = await db
+      .prepare(
+        `SELECT DISTINCT ua.user_id
+         FROM user_artists ua
+         INNER JOIN artists a ON a.mbid = ua.artist_mbid
+         WHERE ua.active = 1 AND LOWER(a.name) IN (${placeholders})`,
+      )
+      .bind(...chunk)
+      .all<{ user_id: string }>();
+    for (const r of results) userIds.add(r.user_id);
+  }
+  return [...userIds];
+}
+
+async function findUsersForConcertCountry(db: D1Database, country: 'NZ' | 'AU'): Promise<string[]> {
+  const { results } = await db
+    .prepare("SELECT user_id FROM user_settings WHERE key = 'concert_country' AND UPPER(value) = ?")
+    .bind(country)
+    .all<{ user_id: string }>();
+  if (results.length > 0) return results.map((r) => r.user_id);
+  return country === 'NZ' ? ['admin'] : [];
+}
+
 /**
- * Cron dispatcher: rotates cleanly between MusicBrainz, Deezer, and YouTube every 10 minutes,
+ * Cron dispatcher: rotates cleanly between MusicBrainz, Deezer, and YouTube every 30 minutes,
  * staying well under Cloudflare Workers Free's 50 subrequest limit per tick.
  */
 export async function runScheduledSync(
@@ -688,6 +756,7 @@ export async function runScheduledSync(
     | 'dj_sets'
     | 'dj_sets_search'
     | 'band_sets',
+  targetUserId?: string,
 ): Promise<{
   job: string;
   processed: number;
@@ -700,8 +769,12 @@ export async function runScheduledSync(
   const isConcertBatch = (j: string | undefined): j is ConcertBatchJob =>
     Boolean(j && (CONCERT_BATCH_JOBS as readonly string[]).includes(j));
 
-  async function pickStalestConcertBatch(country: string): Promise<{ batch: ConcertBatchJob; ageHrs: number; otherStaleCount: number }> {
-    const countryBatches = country.toUpperCase() === 'AU' ? AU_CONCERT_BATCH_JOBS : NZ_CONCERT_BATCH_JOBS;
+  async function pickStalestConcertBatch(countries: Array<'NZ' | 'AU'>): Promise<{ batch: ConcertBatchJob; ageHrs: number; otherStaleCount: number }> {
+    const batchSet: ConcertBatchJob[] = [];
+    for (const c of countries) {
+      batchSet.push(...(c === 'AU' ? AU_CONCERT_BATCH_JOBS : NZ_CONCERT_BATCH_JOBS));
+    }
+    const countryBatches: ConcertBatchJob[] = batchSet.length > 0 ? [...new Set(batchSet)] : [...NZ_CONCERT_BATCH_JOBS];
     const placeholders = countryBatches.map(() => '?').join(',');
     const rows = await env.DB.prepare(
       `SELECT job, MAX(finished_at) AS finished_at FROM sync_runs WHERE job IN (${placeholders}) AND status = 'ok' GROUP BY job`,
@@ -721,12 +794,15 @@ export async function runScheduledSync(
 
   if (!job) {
     // Check if weekly ListenBrainz or daily staggered Concerts batch is due
-    const settings = await getSettings(env.DB, env);
-    const [stalestConcert, lastLb, djSourcesCount, bandChannelsCount] = await Promise.all([
-      pickStalestConcertBatch(settings.concert_country),
+    const syncSettings = await getGlobalSyncSettings(env.DB, env);
+    const [stalestConcert, lastLb, lbUsersCount, djSourcesCount, bandChannelsCount] = await Promise.all([
+      pickStalestConcertBatch(syncSettings.concertCountries),
       env.DB.prepare("SELECT finished_at FROM sync_runs WHERE job = 'listenbrainz' ORDER BY started_at DESC LIMIT 1").first<{
         finished_at: string | null;
       }>(),
+      env.DB.prepare("SELECT COUNT(*) AS c FROM user_settings WHERE key = 'listenbrainz_username' AND TRIM(value) != ''")
+        .first<{ c: number }>()
+        .catch(() => ({ c: 0 })),
       env.DB.prepare(
         "SELECT ((SELECT COUNT(*) FROM dj_artists WHERE active = 1) + (SELECT COUNT(*) FROM dj_channels WHERE enabled = 1)) AS c",
       )
@@ -742,7 +818,7 @@ export async function runScheduledSync(
     if (stalestConcert.ageHrs >= 24) {
       job = stalestConcert.batch;
       remainingConcerts = stalestConcert.otherStaleCount;
-    } else if (lbAgeDays >= 7 && Boolean(settings.listenbrainz_username.trim())) {
+    } else if (lbAgeDays >= 7 && (lbUsersCount?.c ?? 0) > 0) {
       job = 'listenbrainz';
     } else {
       const rotation: Array<'musicbrainz' | 'deezer' | 'youtube' | 'dj_sets' | 'band_sets'> = [
@@ -756,21 +832,44 @@ export async function runScheduledSync(
       job = rotation[bucket];
     }
   } else if (job === 'concerts') {
-    const settings = await getSettings(env.DB, env);
-    const stalest = await pickStalestConcertBatch(settings.concert_country);
+    const syncSettings = await getGlobalSyncSettings(env.DB, env);
+    const stalest = await pickStalestConcertBatch(syncSettings.concertCountries);
     job = stalest.batch;
     remainingConcerts = stalest.otherStaleCount;
   }
   const startedAt = new Date().toISOString();
 
+  const runListenBrainzMultiUser = async (): Promise<{ processed: number; found: number }> => {
+    if (targetUserId) {
+      return runListenBrainzSync(env, targetUserId);
+    }
+    const { results: usersWithLb } = await env.DB.prepare(
+      "SELECT user_id FROM user_settings WHERE key = 'listenbrainz_username' AND TRIM(value) != '' LIMIT 3",
+    ).all<{ user_id: string }>();
+    let processed = 0;
+    let found = 0;
+    for (const u of usersWithLb) {
+      const r = await runListenBrainzSync(env, u.user_id).catch(() => ({ processed: 0, found: 0 }));
+      processed += r.processed;
+      found += r.found;
+    }
+    return { processed, found };
+  };
+
   try {
-    const res =
+    const res: {
+      processed: number;
+      found: number;
+      remaining?: number;
+      newArtistMbids?: string[];
+      matchedArtistNames?: string[];
+    } =
       job === 'musicbrainz'
         ? await runMusicBrainzBatch(env, 60, { includeRemaining: !isScheduled, staleHours: isScheduled ? 6 : undefined })
         : job === 'deezer'
           ? await runDeezerBatch(env, 18, { staleHours: isScheduled ? 6 : undefined })
           : job === 'listenbrainz'
-            ? await runListenBrainzSync(env)
+            ? await runListenBrainzMultiUser()
             : isConcertBatch(job)
               ? await runConcertsSync(env, job).then((r) => ({ ...r, remaining: remainingConcerts }))
               : job === 'dj_sets'
@@ -791,7 +890,7 @@ export async function runScheduledSync(
       res.processed === 0 &&
       (job === 'musicbrainz' || job === 'deezer' || job === 'youtube' || job === 'dj_sets' || job === 'band_sets')
     ) {
-      return { job, ...res };
+      return { job, processed: res.processed, found: res.found, remaining: res.remaining };
     }
 
     await env.DB.batch([
@@ -803,7 +902,7 @@ export async function runScheduledSync(
       ),
     ]);
 
-    // Send Android / browser Web Push on scheduled new drops
+    // Send targeted Web Push ONLY to users whose tracked artists / region match the new drops
     if (
       !jobOverride &&
       res.found > 0 &&
@@ -814,20 +913,42 @@ export async function runScheduledSync(
         job === 'dj_sets' ||
         job === 'band_sets')
     ) {
-      const label =
-        isConcertBatch(job)
-          ? `${res.found} new ${job.startsWith('concerts_au_') ? 'AU' : 'NZ'} concert${res.found === 1 ? '' : 's'} matched your artists`
-          : job === 'dj_sets'
-            ? `${res.found} new DJ full set${res.found === 1 ? '' : 's'} dropped`
-            : job === 'band_sets'
-              ? `${res.found} new pro-shot live set${res.found === 1 ? '' : 's'} dropped`
-              : job === 'youtube'
-              ? `${res.found} new official music video${res.found === 1 ? '' : 's'} dropped`
-              : `${res.found} new music release${res.found === 1 ? '' : 's'} dropped`;
-      await sendDropPushNotifications(env, label).catch(() => {});
+      let targetUsers: string[] = [];
+      if (job === 'musicbrainz' || job === 'deezer') {
+        targetUsers = await findUsersForReleaseMbids(env.DB, res.newArtistMbids || []);
+      } else if (job === 'youtube') {
+        targetUsers = await findUsersForArtistNames(env.DB, res.matchedArtistNames || []);
+      } else if (isConcertBatch(job)) {
+        const country: 'NZ' | 'AU' = job.startsWith('concerts_au_') ? 'AU' : 'NZ';
+        targetUsers = await findUsersForConcertCountry(env.DB, country);
+      } else if (job === 'dj_sets') {
+        const { results } = await env.DB.prepare('SELECT DISTINCT user_id FROM user_dj_artists WHERE active = 1').all<{
+          user_id: string;
+        }>();
+        targetUsers = results.map((r) => r.user_id);
+      } else if (job === 'band_sets') {
+        const { results } = await env.DB.prepare('SELECT DISTINCT user_id FROM push_subscriptions').all<{
+          user_id: string;
+        }>();
+        targetUsers = results.map((r) => r.user_id);
+      }
+
+      if (targetUsers.length > 0) {
+        const label =
+          isConcertBatch(job)
+            ? `${res.found} new ${job.startsWith('concerts_au_') ? 'AU' : 'NZ'} concert${res.found === 1 ? '' : 's'} matched your artists`
+            : job === 'dj_sets'
+              ? `${res.found} new DJ full set${res.found === 1 ? '' : 's'} dropped`
+              : job === 'band_sets'
+                ? `${res.found} new pro-shot live set${res.found === 1 ? '' : 's'} dropped`
+                : job === 'youtube'
+                  ? `${res.found} new official music video${res.found === 1 ? '' : 's'} dropped`
+                  : `${res.found} new music release${res.found === 1 ? '' : 's'} dropped`;
+        await sendDropPushNotificationsToUsers(env, targetUsers, label).catch(() => {});
+      }
     }
 
-    return { job, ...res };
+    return { job, processed: res.processed, found: res.found, remaining: res.remaining };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     await env.DB.batch([

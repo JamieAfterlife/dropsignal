@@ -1,4 +1,4 @@
-import { getRawSettingsMap, invalidateSettingsCache } from './db';
+import { getRawSettingsMap, invalidateSettingsCache, invalidateUserSettingsCache } from './db';
 import type { Env } from './types';
 
 function bytesToBase64Url(bytes: Uint8Array): string {
@@ -20,7 +20,7 @@ function strToBase64Url(str: string): string {
 }
 
 /**
- * Ensure VAPID keys exist in D1 settings (auto-generated on first use — zero CLI setup!).
+ * Ensure VAPID keys exist in D1 global settings (auto-generated on first use — zero CLI setup!).
  */
 export async function ensureVapidKeys(
   db: D1Database,
@@ -84,23 +84,49 @@ async function createVapidAuthHeader(
 }
 
 /**
- * Send a Web Push tickle notification to all registered Android / desktop browsers.
- * The service worker wakes up, fetches /api/push/latest, and shows the rich notification.
+ * Send a Web Push tickle notification ONLY to the specified target users.
+ * Each matched user gets their own summary stored in user_settings(user_id, 'latest_push_summary').
  */
-export async function sendDropPushNotifications(
+export async function sendDropPushNotificationsToUsers(
   env: Env,
+  userIds: string[],
   summaryText: string,
 ): Promise<{ sent: number; removed: number }> {
-  const { results: subs } = await env.DB.prepare('SELECT endpoint FROM push_subscriptions').all<{
-    endpoint: string;
-  }>();
-  if (subs.length === 0) return { sent: 0, removed: 0 };
+  const uniqueUsers = [...new Set(userIds.filter(Boolean))];
+  if (uniqueUsers.length === 0) return { sent: 0, removed: 0 };
 
-  // Store latest notification summary so sw.js can display it cleanly
-  await env.DB.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('latest_push_summary', ?)")
-    .bind(JSON.stringify({ title: 'DropSignal', body: summaryText, at: new Date().toISOString() }))
-    .run();
-  invalidateSettingsCache(env.DB);
+  const summaryJson = JSON.stringify({
+    title: 'DropSignal',
+    body: summaryText,
+    at: new Date().toISOString(),
+  });
+
+  // Store latest notification summary per matched user
+  const summaryStmts = uniqueUsers.map((uid) =>
+    env.DB.prepare(
+      "INSERT OR REPLACE INTO user_settings (user_id, key, value) VALUES (?, 'latest_push_summary', ?)",
+    ).bind(uid, summaryJson),
+  );
+  for (let i = 0; i < summaryStmts.length; i += 40) {
+    await env.DB.batch(summaryStmts.slice(i, i + 40));
+  }
+  for (const uid of uniqueUsers) {
+    invalidateUserSettingsCache(env.DB, uid);
+  }
+
+  // Fetch subscriptions for matched users (chunked for D1 param limits)
+  const subs: Array<{ endpoint: string }> = [];
+  for (let i = 0; i < uniqueUsers.length; i += 80) {
+    const chunk = uniqueUsers.slice(i, i + 80);
+    const placeholders = chunk.map(() => '?').join(', ');
+    const { results } = await env.DB.prepare(
+      `SELECT endpoint FROM push_subscriptions WHERE user_id IN (${placeholders})`,
+    )
+      .bind(...chunk)
+      .all<{ endpoint: string }>();
+    subs.push(...results);
+  }
+  if (subs.length === 0) return { sent: 0, removed: 0 };
 
   const { publicKey, privateKeyJwk } = await ensureVapidKeys(env.DB);
   const subject = env.VAPID_SUBJECT || 'mailto:dropsignal@localhost.invalid';
@@ -108,8 +134,9 @@ export async function sendDropPushNotifications(
   let sent = 0;
   let removed = 0;
 
+  // Cap concurrent push sends to stay comfortably under Workers Free subrequest limit
   await Promise.allSettled(
-    subs.map(async (sub) => {
+    subs.slice(0, 35).map(async (sub) => {
       try {
         const auth = await createVapidAuthHeader(sub.endpoint, subject, publicKey, privateKeyJwk);
         const res = await fetch(sub.endpoint, {
@@ -125,7 +152,9 @@ export async function sendDropPushNotifications(
           sent++;
         } else if (res.status === 404 || res.status === 410) {
           removed++;
-          await env.DB.prepare('DELETE FROM push_subscriptions WHERE endpoint = ?').bind(sub.endpoint).run();
+          await env.DB.prepare('DELETE FROM push_subscriptions WHERE endpoint = ?')
+            .bind(sub.endpoint)
+            .run();
         }
       } catch {
         // Ignore transient push gateway failures
@@ -134,6 +163,31 @@ export async function sendDropPushNotifications(
   );
 
   return { sent, removed };
+}
+
+export async function sendDropPushNotificationsToUser(
+  env: Env,
+  userId: string,
+  summaryText: string,
+): Promise<{ sent: number; removed: number }> {
+  return sendDropPushNotificationsToUsers(env, [userId], summaryText);
+}
+
+/**
+ * Legacy helper: send notification to all subscribed users.
+ */
+export async function sendDropPushNotifications(
+  env: Env,
+  summaryText: string,
+): Promise<{ sent: number; removed: number }> {
+  const { results } = await env.DB.prepare(
+    'SELECT DISTINCT user_id FROM push_subscriptions',
+  ).all<{ user_id: string }>();
+  return sendDropPushNotificationsToUsers(
+    env,
+    results.map((r) => r.user_id),
+    summaryText,
+  );
 }
 
 export { base64UrlToBytes };

@@ -13,6 +13,7 @@ interface ConcertsViewProps {
   concertRegion?: string;
   concertCountry?: string;
   preferArtMode?: boolean;
+  isAdmin?: boolean;
   onNotify: (msg: string, undo?: () => void) => void;
   onDataChanged: () => void;
 }
@@ -102,6 +103,7 @@ export function ConcertsView({
   concertRegion = 'North Island',
   concertCountry = 'NZ',
   preferArtMode = false,
+  isAdmin = true,
   onNotify,
   onDataChanged,
 }: ConcertsViewProps) {
@@ -427,23 +429,27 @@ export function ConcertsView({
               </button>
             ))}
           </div>
-          <button
-            type="button"
-            onClick={() => setEditingConcert(null)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] text-xs font-semibold hover:border-[var(--border-strong)] transition cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Add gig
-          </button>
-          <button
-            type="button"
-            onClick={handleScanConcerts}
-            disabled={syncing}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--brand)] text-[var(--brand-ink)] text-xs font-bold hover:opacity-90 active:scale-[0.99] transition cursor-pointer disabled:opacity-60"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
-            {syncing ? syncProgress || `Scanning ${viewCountry} gigs…` : `Scan ${viewCountry} gigs`}
-          </button>
+          {isAdmin && (
+            <>
+              <button
+                type="button"
+                onClick={() => setEditingConcert(null)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] text-xs font-semibold hover:border-[var(--border-strong)] transition cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Add gig
+              </button>
+              <button
+                type="button"
+                onClick={handleScanConcerts}
+                disabled={syncing}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--brand)] text-[var(--brand-ink)] text-xs font-bold hover:opacity-90 active:scale-[0.99] transition cursor-pointer disabled:opacity-60"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
+                {syncing ? syncProgress || `Scanning ${viewCountry} gigs…` : `Scan ${viewCountry} gigs`}
+              </button>
+            </>
+          )}
         </div>
       </header>
 
@@ -823,15 +829,17 @@ export function ConcertsView({
                     >
                       <Bookmark className={`w-3.5 h-3.5 ${c.watchlisted ? 'fill-current' : ''}`} />
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setEditingConcert(c)}
-                      title="Edit gig & poster"
-                      aria-label={`Edit ${c.title}`}
-                      className="opacity-60 group-hover:opacity-100 hover:opacity-100 focus:opacity-100 text-[var(--text-muted)] hover:text-[var(--text)] p-1 rounded-md hover:bg-white/5 transition cursor-pointer shrink-0"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                    </button>
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => setEditingConcert(c)}
+                        title="Edit gig & poster"
+                        aria-label={`Edit ${c.title}`}
+                        className="opacity-60 group-hover:opacity-100 hover:opacity-100 focus:opacity-100 text-[var(--text-muted)] hover:text-[var(--text)] p-1 rounded-md hover:bg-white/5 transition cursor-pointer shrink-0"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => handleHide(c)}
@@ -946,22 +954,27 @@ export function ConcertsView({
         <ConcertPosterModal
           concert={posterConcert}
           sourceLabel={SOURCE_LABELS[posterConcert.source] || posterConcert.source}
+          isAdmin={isAdmin}
           onClose={() => setPosterConcert(null)}
           onPosterUpgraded={(id, imageUrl) => {
             setConcerts((prev) =>
-              prev.map((item) => (item.id === id ? { ...item, imageUrl } : item)),
+              prev.map((item) =>
+                item.id === id ? { ...item, imageUrl, hasCustomPoster: !isAdmin } : item,
+              ),
             );
-            setPosterConcert((prev) => (prev && prev.id === id ? { ...prev, imageUrl } : prev));
+            setPosterConcert((prev) =>
+              prev && prev.id === id ? { ...prev, imageUrl, hasCustomPoster: !isAdmin } : prev,
+            );
           }}
           onConcertUpdated={(updated) => {
             setConcerts((prev) =>
               prev.map((item) => (item.id === updated.id ? updated : item)),
             );
             setPosterConcert(updated);
-            onNotify('Poster updated and locked');
+            onNotify(isAdmin ? 'Poster updated and locked' : 'Personal poster saved');
           }}
           onToggleWatchlist={handleToggleWatchlist}
-          onEdit={(concert) => setEditingConcert(concert)}
+          onEdit={isAdmin ? (concert) => setEditingConcert(concert) : undefined}
           onHide={handleHide}
         />
       )}

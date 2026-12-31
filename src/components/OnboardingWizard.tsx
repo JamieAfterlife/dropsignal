@@ -30,6 +30,8 @@ interface OnboardingWizardProps {
   initialDateFormat?: DateFormat;
   initialTimezone?: string;
   initialListenBrainz?: string;
+  userId?: string;
+  isAdmin?: boolean;
   onSyncAll: () => Promise<void>;
   onDataChanged: () => Promise<void>;
   onComplete: () => void;
@@ -44,6 +46,8 @@ export function OnboardingWizard({
   initialDateFormat = 'DD/MM/YYYY',
   initialTimezone,
   initialListenBrainz = '',
+  userId,
+  isAdmin = true,
   onSyncAll,
   onDataChanged,
   onComplete,
@@ -157,14 +161,16 @@ export function OnboardingWizard({
         });
       }
 
-      if (enableDjPack) {
-        await api.loadStarterDjChannels(STARTER_DJ_KEYS).catch(() => null);
-      }
-      if (enableBandPack) {
-        await api.loadStarterBandChannels().catch(() => null);
+      if (isAdmin) {
+        if (enableDjPack) {
+          await api.loadStarterDjChannels(STARTER_DJ_KEYS).catch(() => null);
+        }
+        if (enableBandPack) {
+          await api.loadStarterBandChannels().catch(() => null);
+        }
       }
 
-      setChannelsApplied(true);
+      setChannelsApplied(isAdmin);
       await onDataChanged();
       setStep(4);
     } catch (err) {
@@ -179,20 +185,25 @@ export function OnboardingWizard({
     setScanning(true);
     setScanDone(false);
     try {
-      setScanStatus('Scanning MusicBrainz, YouTube & Deezer batches…');
-      await onSyncAll();
+      if (isAdmin) {
+        setScanStatus('Scanning MusicBrainz, YouTube & Deezer batches…');
+        await onSyncAll();
 
-      if (enableDjPack && channelsApplied) {
-        setScanStatus('Checking starter DJ festival channels…');
-        await api.triggerSync('dj_sets').catch(() => null);
-      }
-      if (enableBandPack && channelsApplied) {
-        setScanStatus('Checking pro-shot band set channels…');
-        await api.triggerSync('band_sets').catch(() => null);
-      }
+        if (enableDjPack && channelsApplied) {
+          setScanStatus('Checking starter DJ festival channels…');
+          await api.triggerSync('dj_sets').catch(() => null);
+        }
+        if (enableBandPack && channelsApplied) {
+          setScanStatus('Checking pro-shot band set channels…');
+          await api.triggerSync('band_sets').catch(() => null);
+        }
 
-      await onDataChanged();
-      setScanStatus('First scan complete — auto-sync will quietly keep checking every 30 minutes.');
+        await onDataChanged();
+        setScanStatus('First scan complete — auto-sync will quietly keep checking every 30 minutes.');
+      } else {
+        await onDataChanged();
+        setScanStatus('Your account is ready — auto-sync checks new drops automatically every 30 minutes.');
+      }
       setScanDone(true);
     } catch (err) {
       setScanStatus(err instanceof Error ? err.message : 'Scan interrupted — you can continue and sync anytime.');
@@ -202,7 +213,7 @@ export function OnboardingWizard({
   }
 
   function finish() {
-    localStorage.setItem('ds:onboarding_done', '1');
+    localStorage.setItem(userId ? `ds:onboarding_done:${userId}` : 'ds:onboarding_done', '1');
     onComplete();
   }
 

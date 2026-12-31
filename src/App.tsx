@@ -12,11 +12,13 @@ import { ConcertsView } from './views/ConcertsView';
 import { HistoryView } from './views/HistoryView';
 import { ManageView } from './views/ManageView';
 import type {
+  AuthUser,
   FeedPayload,
   FeedRelease,
   FeedVideo,
   ManageChannelsSubTab,
   ManageSectionId,
+  RegistrationMode,
   StreamingService,
   TabId,
   ThemeName,
@@ -39,6 +41,8 @@ export default function App() {
   const initialRoute = readInitialRoute();
   const [authState, setAuthState] = useState<'loading' | 'unauthenticated' | 'authenticated'>('loading');
   const [needsSetup, setNeedsSetup] = useState(false);
+  const [registrationMode, setRegistrationMode] = useState<RegistrationMode>('invite');
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
   const [feed, setFeed] = useState<FeedPayload | null>(null);
   const [activeTab, setActiveTab] = useState<TabId>(initialRoute.tab);
   const [watchSubTab, setWatchSubTab] = useState<WatchSubTab>(initialRoute.watchSub);
@@ -80,27 +84,32 @@ export default function App() {
     }, 5000);
   }, []);
 
-  const loadFeed = useCallback(async () => {
+  const loadFeed = useCallback(async (userIdOverride?: string) => {
     const payload = await api.getFeed();
     setFeed(payload);
     document.title = payload.settings.feed_title || payload.settings.app_name || 'DropSignal';
+    const uid = userIdOverride || currentUser?.id;
+    const onboardingKey = uid ? `ds:onboarding_done:${uid}` : 'ds:onboarding_done';
     if (
       payload.stats.active_artists === 0 &&
-      localStorage.getItem('ds:onboarding_done') !== '1'
+      localStorage.getItem(onboardingKey) !== '1'
     ) {
       setOnboardingOpen(true);
     }
-  }, []);
+  }, [currentUser?.id]);
 
   useEffect(() => {
     api
       .authMe()
       .then((res) => {
         setNeedsSetup(res.needsSetup);
-        if (res.authenticated) {
+        setRegistrationMode(res.registrationMode || 'invite');
+        if (res.authenticated && res.user) {
+          setCurrentUser(res.user);
           setAuthState('authenticated');
-          loadFeed();
+          loadFeed(res.user.id);
         } else {
+          setCurrentUser(null);
           setAuthState('unauthenticated');
         }
       })
@@ -220,6 +229,7 @@ export default function App() {
   async function handleLogout() {
     await api.logout();
     setFeed(null);
+    setCurrentUser(null);
     setOnboardingOpen(false);
     setAuthState('unauthenticated');
   }
@@ -236,19 +246,22 @@ export default function App() {
     return (
       <LoginScreen
         needsSetup={needsSetup}
-        onSuccess={(wasSetup) => {
+        registrationMode={registrationMode}
+        onSuccess={(user, wasSetup) => {
           setNeedsSetup(false);
+          setCurrentUser(user);
           setAuthState('authenticated');
           if (wasSetup) {
-            localStorage.removeItem('ds:onboarding_done');
+            localStorage.removeItem(`ds:onboarding_done:${user.id}`);
             setOnboardingOpen(true);
           }
-          loadFeed();
+          loadFeed(user.id);
         }}
       />
     );
   }
 
+  const isAdmin = currentUser?.role === 'admin';
   const lastSync = feed?.recentSyncs?.[0]?.finished_at || null;
 
   return (
@@ -258,6 +271,8 @@ export default function App() {
         activeTab={activeTab}
         onTabChange={handleTabChange}
         appName={feed?.settings.app_name || 'DropSignal'}
+        user={currentUser}
+        isAdmin={isAdmin}
         pendingVideos={feed?.stats.pending_videos || 0}
         upcomingConcerts={feed?.stats.upcoming_concerts || 0}
         theme={theme}
@@ -284,6 +299,7 @@ export default function App() {
             lastSyncTime={lastSync}
             syncing={syncing}
             syncLabel={syncLabel}
+            isAdmin={isAdmin}
             onSyncAll={handleSyncAll}
             onMarkSeen={handleMarkSeen}
             onRate={handleRate}
@@ -331,6 +347,7 @@ export default function App() {
             concertRegion={feed.settings.concert_region}
             concertCountry={feed.settings.concert_country}
             preferArtMode={Boolean(feed.settings.prefer_art_mode)}
+            isAdmin={isAdmin}
             onNotify={showToast}
             onDataChanged={loadFeed}
           />
@@ -338,6 +355,9 @@ export default function App() {
           <HistoryView onRateGlobal={handleRate} />
         ) : (
           <ManageView
+            currentUser={currentUser}
+            isAdmin={isAdmin}
+            onUserUpdated={(u) => setCurrentUser(u)}
             theme={theme}
             onThemeChange={setTheme}
             onLogout={handleLogout}
@@ -359,9 +379,14 @@ export default function App() {
           initialDateFormat={feed?.settings.date_format}
           initialTimezone={feed?.settings.timezone}
           initialListenBrainz={feed?.settings.listenbrainz_username || ''}
+          userId={currentUser?.id}
+          isAdmin={isAdmin}
           onSyncAll={handleSyncAll}
           onDataChanged={loadFeed}
           onComplete={() => {
+            if (currentUser?.id) {
+              localStorage.setItem(`ds:onboarding_done:${currentUser.id}`, '1');
+            }
             setOnboardingOpen(false);
             setActiveTab('releases');
           }}

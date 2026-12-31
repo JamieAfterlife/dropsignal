@@ -1,10 +1,12 @@
 import { Disc3, Compass, PlaySquare, Ticket, History, SlidersHorizontal, RefreshCw, LogOut } from 'lucide-react';
-import type { TabId, ThemeName } from '../types';
+import type { AuthUser, TabId, ThemeName } from '../types';
 
 interface NavigationProps {
   activeTab: TabId;
   onTabChange: (tab: TabId) => void;
   appName: string;
+  user?: AuthUser | null;
+  isAdmin?: boolean;
   pendingVideos: number;
   upcomingConcerts: number;
   theme: ThemeName;
@@ -34,6 +36,8 @@ export function Navigation({
   activeTab,
   onTabChange,
   appName,
+  user,
+  isAdmin = true,
   pendingVideos,
   upcomingConcerts,
   theme,
@@ -107,17 +111,19 @@ export function Navigation({
           </div>
 
           <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={onSyncAll}
-              disabled={syncing}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--brand)]/60 hover:bg-[var(--surface-hover)] text-xs font-semibold text-[var(--text)] transition-all cursor-pointer disabled:opacity-70"
-            >
-              <RefreshCw
-                className={`w-3.5 h-3.5 ${syncing ? 'animate-spin text-[var(--brand)]' : 'text-[var(--brand)]'}`}
-              />
-              <span>{syncing ? syncLabel : 'Sync all'}</span>
-            </button>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={onSyncAll}
+                disabled={syncing}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--brand)]/60 hover:bg-[var(--surface-hover)] text-xs font-semibold text-[var(--text)] transition-all cursor-pointer disabled:opacity-70"
+              >
+                <RefreshCw
+                  className={`w-3.5 h-3.5 ${syncing ? 'animate-spin text-[var(--brand)]' : 'text-[var(--brand)]'}`}
+                />
+                <span>{syncing ? syncLabel : 'Sync all'}</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -153,6 +159,20 @@ export function Navigation({
               ))}
             </div>
 
+            {user && (
+              <span
+                title={user.role === 'admin' ? `${user.username} (Admin)` : user.username}
+                className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--surface)] text-[11px] font-semibold text-[var(--text-muted)]"
+              >
+                <span className="max-w-[96px] truncate text-[var(--text)]">{user.displayName || user.username}</span>
+                {user.role === 'admin' && (
+                  <span className="text-[9px] uppercase tracking-wider px-1.5 py-0.2 rounded-full bg-[var(--brand-soft)] text-[var(--brand)] font-bold">
+                    Admin
+                  </span>
+                )}
+              </span>
+            )}
+
             <button
               type="button"
               onClick={onLogout}
@@ -181,17 +201,19 @@ export function Navigation({
           </button>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={onSyncAll}
-              disabled={syncing}
-              title={syncing ? syncLabel : 'Sync all'}
-              aria-label={syncing ? syncLabel : 'Sync all'}
-              className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-full border border-[var(--border)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] cursor-pointer disabled:opacity-70"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 text-[var(--brand)] ${syncing ? 'animate-spin' : ''}`} />
-              {syncing && <span className="text-[11px] max-w-[78px] truncate">{syncLabel}</span>}
-            </button>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={onSyncAll}
+                disabled={syncing}
+                title={syncing ? syncLabel : 'Sync all'}
+                aria-label={syncing ? syncLabel : 'Sync all'}
+                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-full border border-[var(--border)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] cursor-pointer disabled:opacity-70"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 text-[var(--brand)] ${syncing ? 'animate-spin' : ''}`} />
+                {syncing && <span className="text-[11px] max-w-[78px] truncate">{syncLabel}</span>}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => onTabChange('history')}

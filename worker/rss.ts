@@ -4,7 +4,7 @@ import {
   comparableDate,
   displayReleaseType,
   getBlacklistSets,
-  getSettings,
+  getUserSettings,
   isCompilationDemoAppearance,
   isReleaseBlacklisted,
   isYearOnlyDate,
@@ -152,22 +152,25 @@ export async function generateReleaseRss(
   env: Env,
   origin: string,
   now = new Date(),
+  userId = 'admin',
 ): Promise<string> {
-  const settings = await getSettings(db, env);
-  const bl = await getBlacklistSets(db);
+  const settings = await getUserSettings(db, userId, env);
+  const bl = await getBlacklistSets(db, userId);
   const today = localDateIso(now, settings.timezone);
   const start = addDaysIso(today, -settings.lookback_days);
 
   const { results: releaseRows } = await db
     .prepare(
-      `SELECT r.*, COALESCE(NULLIF(NULLIF(r.genre, ''), 'Other'), NULLIF(a.genre, ''), 'Other') AS resolved_genre
+      `SELECT DISTINCT r.*, COALESCE(NULLIF(NULLIF(r.genre, ''), 'Other'), NULLIF(a.genre, ''), 'Other') AS resolved_genre
        FROM releases r
+       INNER JOIN release_artists ra ON ra.release_id = r.id
+       INNER JOIN user_artists ua ON ua.artist_mbid = ra.artist_mbid AND ua.user_id = ? AND ua.active = 1
        LEFT JOIN artists a ON a.mbid = r.watched_artist_id
        WHERE r.release_date >= ? AND r.release_date <= ?
        ORDER BY r.release_date DESC
        LIMIT 250`,
     )
-    .bind(start, today)
+    .bind(userId, start, today)
     .all<ReleaseWithGenreRow>();
 
   const items: Array<{ sortDate: string; xml: string }> = [];
@@ -247,9 +250,10 @@ export async function generateDailyDigestRss(
   env: Env,
   origin: string,
   now = new Date(),
+  userId = 'admin',
 ): Promise<string> {
-  const settings = await getSettings(db, env);
-  const bl = await getBlacklistSets(db);
+  const settings = await getUserSettings(db, userId, env);
+  const bl = await getBlacklistSets(db, userId);
   const today = localDateIso(now, settings.timezone);
   const windowDays = Math.min(Math.max(settings.lookback_days, 14), 30);
   const start = addDaysIso(today, -windowDays);
@@ -257,14 +261,16 @@ export async function generateDailyDigestRss(
 
   const { results: releaseRows } = await db
     .prepare(
-      `SELECT r.*, COALESCE(NULLIF(NULLIF(r.genre, ''), 'Other'), NULLIF(a.genre, ''), 'Other') AS resolved_genre
+      `SELECT DISTINCT r.*, COALESCE(NULLIF(NULLIF(r.genre, ''), 'Other'), NULLIF(a.genre, ''), 'Other') AS resolved_genre
        FROM releases r
+       INNER JOIN release_artists ra ON ra.release_id = r.id
+       INNER JOIN user_artists ua ON ua.artist_mbid = ra.artist_mbid AND ua.user_id = ? AND ua.active = 1
        LEFT JOIN artists a ON a.mbid = r.watched_artist_id
        WHERE r.release_date >= ? AND r.release_date <= ?
        ORDER BY r.release_date DESC, r.artist ASC
        LIMIT 500`,
     )
-    .bind(start, today)
+    .bind(userId, start, today)
     .all<ReleaseWithGenreRow>();
 
   const dedupedReleaseRows = dedupeRssReleases(
@@ -362,10 +368,11 @@ export async function generateFullSetsRss(
   env: Env,
   origin: string,
   now = new Date(),
+  userId = 'admin',
 ): Promise<string> {
-  const settings = await getSettings(db, env);
-
-  const [djRes, bandRes] = await Promise.all([
+  const [settings, bl, djRes, bandRes, userDjsRes, userArtistsRes, djChannelsRes] = await Promise.all([
+    getUserSettings(db, userId, env),
+    getBlacklistSets(db, userId),
     db
       .prepare('SELECT * FROM dj_sets WHERE hidden = 0 ORDER BY published_at DESC LIMIT 150')
       .all<DjSetRow>()
@@ -374,12 +381,52 @@ export async function generateFullSetsRss(
       .prepare('SELECT * FROM band_sets WHERE hidden = 0 ORDER BY published_at DESC LIMIT 150')
       .all<BandSetRow>()
       .catch(() => ({ results: [] as BandSetRow[] })),
+    db
+      .prepare(
+        `SELECT d.name, d.aliases_json
+         FROM user_dj_artists ud
+         INNER JOIN dj_artists d ON d.id = ud.dj_id
+         WHERE ud.user_id = ? AND ud.active = 1`,
+      )
+      .bind(userId)
+      .all<{ name: string; aliases_json: string | null }>()
+      .catch(() => ({ results: [] as Array<{ name: string; aliases_json: string | null }> })),
+    db
+      .prepare(
+        `SELECT a.name, a.aliases_json
+         FROM user_artists ua
+         INNER JOIN artists a ON a.mbid = ua.artist_mbid
+         WHERE ua.user_id = ? AND ua.active = 1`,
+      )
+      .bind(userId)
+      .all<{ name: string; aliases_json: string | null }>()
+      .catch(() => ({ results: [] as Array<{ name: string; aliases_json: string | null }> })),
+    db
+      .prepare("SELECT channel_id FROM dj_channels WHERE enabled = 1 AND filter_mode IN ('all', 'tracked_or_genres')")
+      .all<{ channel_id: string }>()
+      .catch(() => ({ results: [] as Array<{ channel_id: string }> })),
   ]);
+
+  const trackedDjNames = new Set<string>();
+  for (const d of userDjsRes.results) {
+    if (d.name?.trim()) trackedDjNames.add(d.name.trim().toLowerCase());
+    for (const al of safeJsonStringArray(d.aliases_json)) trackedDjNames.add(al.trim().toLowerCase());
+  }
+  const trackedArtistNames = new Set<string>();
+  for (const a of userArtistsRes.results) {
+    if (a.name?.trim()) trackedArtistNames.add(a.name.trim().toLowerCase());
+    for (const al of safeJsonStringArray(a.aliases_json)) trackedArtistNames.add(al.trim().toLowerCase());
+  }
+  const openDjChannels = new Set(djChannelsRes.results.map((c) => c.channel_id));
 
   const items: Array<{ sortDate: string; xml: string }> = [];
 
   for (const s of djRes.results) {
+    if (bl.djSetHidden.has(s.id)) continue;
     const matched = safeJsonStringArray(s.matched_djs_json);
+    const hasDjMatch =
+      matched.length > 0 && matched.some((n) => trackedDjNames.has(n.trim().toLowerCase()));
+    if (!hasDjMatch && !openDjChannels.has(s.channel_id)) continue;
     const artists = matched.length > 0 ? matched : safeJsonStringArray(s.all_artists_json);
     const artistLabel = artists.join(s.is_b2b ? ' b2b ' : ', ') || s.channel_name;
     const rawGenres = safeJsonStringArray(s.genres_json);
@@ -431,7 +478,15 @@ export async function generateFullSetsRss(
   }
 
   for (const s of bandRes.results) {
+    if (bl.bandSetHidden.has(s.id)) continue;
     const artists = safeJsonStringArray(s.matched_artists_json);
+    if (
+      trackedArtistNames.size > 0 &&
+      artists.length > 0 &&
+      !artists.some((n) => trackedArtistNames.has(n.trim().toLowerCase()))
+    ) {
+      continue;
+    }
     const artistLabel = artists.join(', ') || s.channel_name;
     const genre = (s.genre || '').trim() || 'Other';
     const duration = formatDurationSeconds(s.duration_seconds);

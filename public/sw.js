@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dropsignal-v3-shell';
+const CACHE_NAME = 'dropsignal-v4-shell';
 const SHELL_ASSETS = [
   '/',
   '/manifest.webmanifest',
@@ -57,7 +57,16 @@ self.addEventListener('push', (event) => {
         if (event.data) {
           data = { ...data, ...event.data.json() };
         } else {
-          const res = await fetch('/api/push/latest');
+          let latestUrl = '/api/push/latest';
+          try {
+            const sub = await self.registration.pushManager.getSubscription();
+            if (sub && sub.endpoint) {
+              latestUrl = `/api/push/latest?endpoint=${encodeURIComponent(sub.endpoint)}`;
+            }
+          } catch {
+            // ignore subscription lookup failures
+          }
+          const res = await fetch(latestUrl, { credentials: 'include' });
           if (res.ok) data = { ...data, ...(await res.json()) };
         }
       } catch {

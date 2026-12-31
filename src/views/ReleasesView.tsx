@@ -18,6 +18,7 @@ interface ReleasesViewProps {
   lastSyncTime: string | null;
   syncing: boolean;
   syncLabel: string;
+  isAdmin?: boolean;
   onSyncAll: () => void;
   onMarkSeen: () => void;
   onRate: (itemId: string, rating: number) => void;
@@ -81,6 +82,7 @@ export function ReleasesView({
   lastSyncTime,
   syncing,
   syncLabel,
+  isAdmin = true,
   onSyncAll,
   onMarkSeen,
   onRate,
@@ -327,15 +329,17 @@ export function ReleasesView({
                 Batches run safely inside free-tier limits and stream new drops live. Auto-sync finishes the rest every 30 minutes.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={onSyncAll}
-              disabled={syncing}
-              className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--brand)] text-[var(--brand-ink)] text-xs font-bold cursor-pointer disabled:opacity-70"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
-              {syncing ? syncLabel : 'Scan library now'}
-            </button>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={onSyncAll}
+                disabled={syncing}
+                className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--brand)] text-[var(--brand-ink)] text-xs font-bold cursor-pointer disabled:opacity-70"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
+                {syncing ? syncLabel : 'Scan library now'}
+              </button>
+            )}
           </div>
           {activeArtists > 0 && (
             <div className="h-1.5 rounded-full bg-black/30 overflow-hidden">

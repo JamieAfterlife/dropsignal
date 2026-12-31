@@ -1,4 +1,4 @@
-import { buildFallbackLinks, getBlacklistSets, getSettings } from '../db';
+import { buildFallbackLinks, getBlacklistSets, getUserSettings } from '../db';
 import type { ArtistRow, Env, ReleaseRow } from '../types';
 import { resolveDeezerArtistId } from './deezer';
 import { searchMusicBrainzArtists } from './musicbrainz';
@@ -79,23 +79,43 @@ async function fetchAlbumPreview(
   }
 }
 
-export async function buildDiscoveryQueue(env: Env, limit = 14): Promise<DiscoverCard[]> {
-  const settings = await getSettings(env.DB, env);
-  const bl = await getBlacklistSets(env.DB);
+export async function buildDiscoveryQueue(
+  env: Env,
+  userId: string,
+  limit = 14,
+): Promise<DiscoverCard[]> {
+  const settings = await getUserSettings(env.DB, userId, env);
+  const bl = await getBlacklistSets(env.DB, userId);
 
   const [artistsRes, ratingsRes, skippedRes, savedRes, recentReleasesRes] = await Promise.all([
-    env.DB.prepare('SELECT * FROM artists WHERE active = 1').all<ArtistRow & { genre?: string | null }>(),
-    env.DB.prepare('SELECT item_id, rating FROM ratings').all<{ item_id: string; rating: number }>(),
-    env.DB.prepare("SELECT value FROM blacklist WHERE kind = 'discover_skipped'").all<{ value: string }>(),
-    env.DB.prepare('SELECT id FROM discover_saved').all<{ id: string }>(),
     env.DB.prepare(
-      `SELECT r.*, COALESCE(NULLIF(r.genre, 'Other'), a.genre, 'Other') AS resolved_genre
+      `SELECT a.* FROM user_artists ua
+       INNER JOIN artists a ON a.mbid = ua.artist_mbid
+       WHERE ua.user_id = ? AND ua.active = 1`,
+    )
+      .bind(userId)
+      .all<ArtistRow & { genre?: string | null }>(),
+    env.DB.prepare('SELECT item_id, rating FROM ratings WHERE user_id = ?')
+      .bind(userId)
+      .all<{ item_id: string; rating: number }>(),
+    env.DB.prepare("SELECT value FROM blacklist WHERE user_id = ? AND kind = 'discover_skipped'")
+      .bind(userId)
+      .all<{ value: string }>(),
+    env.DB.prepare('SELECT id FROM discover_saved WHERE user_id = ?')
+      .bind(userId)
+      .all<{ id: string }>(),
+    env.DB.prepare(
+      `SELECT DISTINCT r.*, COALESCE(NULLIF(r.genre, 'Other'), a.genre, 'Other') AS resolved_genre
        FROM releases r
+       INNER JOIN release_artists ra ON ra.release_id = r.id
+       INNER JOIN user_artists ua ON ua.artist_mbid = ra.artist_mbid AND ua.user_id = ? AND ua.active = 1
        LEFT JOIN artists a ON a.mbid = r.watched_artist_id
        WHERE r.type IN ('Album', 'EP') AND r.is_appearance = 0
        ORDER BY r.release_date DESC
        LIMIT 120`,
-    ).all<ReleaseRow & { resolved_genre?: string | null }>(),
+    )
+      .bind(userId)
+      .all<ReleaseRow & { resolved_genre?: string | null }>(),
   ]);
 
   const ratedIds = new Set(ratingsRes.results.map((r) => r.item_id));
@@ -260,6 +280,7 @@ export async function buildDiscoveryQueue(env: Env, limit = 14): Promise<Discove
 
 export async function trackDiscoveredArtist(
   env: Env,
+  userId: string,
   artistName: string,
 ): Promise<{ ok: boolean; mbid?: string; name?: string }> {
   const contact = env.MUSICBRAINZ_CONTACT || 'https://github.com/JamieAfterlife/new-music-releases';
@@ -267,13 +288,18 @@ export async function trackDiscoveredArtist(
   const best = results[0];
   if (!best?.id) return { ok: false };
 
-  await env.DB.prepare(
-    `INSERT INTO artists (mbid, name, manual_tracking, active)
-     VALUES (?, ?, 1, 1)
-     ON CONFLICT(mbid) DO UPDATE SET active = 1, manual_tracking = 1`,
-  )
-    .bind(best.id, best.name)
-    .run();
+  await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO artists (mbid, name, manual_tracking, active)
+       VALUES (?, ?, 1, 1)
+       ON CONFLICT(mbid) DO UPDATE SET active = 1`,
+    ).bind(best.id, best.name),
+    env.DB.prepare(
+      `INSERT INTO user_artists (user_id, artist_mbid, manual_tracking, active)
+       VALUES (?, ?, 1, 1)
+       ON CONFLICT(user_id, artist_mbid) DO UPDATE SET active = 1, manual_tracking = 1`,
+    ).bind(userId, best.id),
+  ]);
 
   return { ok: true, mbid: best.id, name: best.name };
 }

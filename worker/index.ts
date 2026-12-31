@@ -2,11 +2,11 @@ import { Hono } from 'hono';
 import {
   clearSessionCookie,
   createSessionCookie,
-  getStoredPasswordHash,
+  getSessionUser,
+  hasAnyUsers,
   hashPassword,
-  isAuthenticated,
-  timingSafeEqualString,
-  verifyPassword,
+  validateUsername,
+  verifyUserPassword,
 } from './auth';
 import {
   addDaysIso,
@@ -16,18 +16,26 @@ import {
   displayReleaseType,
   fetchRowsByIds,
   fetchVideoBlacklistForIds,
+  findUserIdByRssToken,
+  generateRssToken,
   getBlacklistSets,
-  getSettings,
+  getRegistrationMode,
   getSettingValue,
+  getUserSettings,
+  getUserSettingValue,
   invalidateSettingsCache,
+  invalidateUserSettingsCache,
   isCompilationDemoAppearance,
   isMonthOnlyDate,
   isReleaseBlacklisted,
   isYearOnlyDate,
   localDateIso,
+  recomputeAllCatalogActiveFlags,
+  syncArtistActiveFlag,
+  syncDjArtistActiveFlag,
 } from './db';
 import { generateDailyDigestRss, generateFullSetsRss, generateReleaseRss } from './rss';
-import { ensureVapidKeys, sendDropPushNotifications } from './push';
+import { ensureVapidKeys, sendDropPushNotificationsToUser } from './push';
 import { fetchMusicBrainzArtistAliases, searchMusicBrainzArtists } from './sync/musicbrainz';
 import {
   isCoverArtArchiveUrl,
@@ -77,6 +85,7 @@ import { backfillVideosForArtist, fetchChannelRssUploadsWithStatus } from './syn
 import { resolveYoutubeChannelHandle } from './sync/youtube-discovery';
 import type {
   ArtistRow,
+  AuthUser,
   BandChannelRow,
   BandSetRow,
   DjArtistRow,
@@ -84,37 +93,76 @@ import type {
   DjChannelRow,
   DjSetRow,
   Env,
+  InviteCodeRow,
   RatingRow,
+  RegistrationMode,
   ReleaseLinks,
   ReleaseRow,
+  UserRole,
+  UserRow,
   VideoRow,
   VideoSourceRow,
 } from './types';
 
-const app = new Hono<{ Bindings: Env }>();
+const app = new Hono<{ Bindings: Env; Variables: { user: AuthUser } }>();
+
+function generateInviteCode(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  let out = '';
+  for (let i = 0; i < bytes.length; i++) {
+    out += chars[bytes[i] % chars.length];
+  }
+  return out;
+}
+
+function isAdminUser(user: AuthUser): boolean {
+  return user.role === 'admin';
+}
 
 // --- Public Auth & First-Run Setup Endpoints ---
 app.get('/api/auth/me', async (c) => {
-  const [authenticated, storedHash] = await Promise.all([
-    isAuthenticated(c.req.raw, c.env),
-    getStoredPasswordHash(c.env),
+  const [user, anyUsers, registrationMode] = await Promise.all([
+    getSessionUser(c.req.raw, c.env),
+    hasAnyUsers(c.env.DB),
+    getRegistrationMode(c.env.DB),
   ]);
-  return c.json({ authenticated, needsSetup: !storedHash });
+  return c.json({
+    authenticated: Boolean(user),
+    needsSetup: !anyUsers,
+    registrationMode,
+    user: user || null,
+  });
 });
 
 app.post('/api/auth/setup', async (c) => {
-  const existing = await getStoredPasswordHash(c.env);
-  if (existing) return c.json({ error: 'Setup already completed' }, 400);
+  const existingUsers = await hasAnyUsers(c.env.DB);
+  if (existingUsers) return c.json({ error: 'Setup already completed' }, 400);
   const body = await c.req
-    .json<{ password?: string; youtubeApiKey?: string; listenbrainzUsername?: string }>()
-    .catch(() => ({ password: '', youtubeApiKey: '', listenbrainzUsername: '' }));
+    .json<{ username?: string; password?: string; youtubeApiKey?: string; listenbrainzUsername?: string }>()
+    .catch(() => ({ username: '', password: '', youtubeApiKey: '', listenbrainzUsername: '' }));
+
+  const usernameRes = validateUsername(body.username || 'Afterlife');
+  if (!usernameRes.ok) return c.json({ error: usernameRes.error }, 400);
+
   const password = body.password || '';
-  if (password.length < 4) {
-    return c.json({ error: 'Choose a password of at least 4 characters' }, 400);
+  if (password.length < 6) {
+    return c.json({ error: 'Choose a password of at least 6 characters' }, 400);
   }
+
   const hashed = await hashPassword(password);
+  const rssToken = generateRssToken();
   const stmts: D1PreparedStatement[] = [
-    c.env.DB.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('app_password_hash', ?)").bind(hashed),
+    c.env.DB.prepare(
+      "INSERT INTO users (id, username, display_name, password_hash, role) VALUES ('admin', ?, ?, ?, 'admin')",
+    ).bind(usernameRes.username, usernameRes.username, hashed),
+    c.env.DB.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('registration_mode', 'invite')"),
+    c.env.DB.prepare(
+      "INSERT OR REPLACE INTO user_settings (user_id, key, value) VALUES ('admin', 'feed_title', ?)",
+    ).bind(`${usernameRes.username}'s new music`),
+    c.env.DB.prepare(
+      "INSERT OR REPLACE INTO user_settings (user_id, key, value) VALUES ('admin', 'rss_token', ?)",
+    ).bind(rssToken),
   ];
   if (body.youtubeApiKey?.trim()) {
     stmts.push(
@@ -125,32 +173,135 @@ app.post('/api/auth/setup', async (c) => {
   }
   if (body.listenbrainzUsername?.trim()) {
     stmts.push(
-      c.env.DB.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('listenbrainz_username', ?)").bind(
-        body.listenbrainzUsername.trim(),
-      ),
+      c.env.DB.prepare(
+        "INSERT OR REPLACE INTO user_settings (user_id, key, value) VALUES ('admin', 'listenbrainz_username', ?)",
+      ).bind(body.listenbrainzUsername.trim()),
     );
   }
   await c.env.DB.batch(stmts);
   invalidateSettingsCache(c.env.DB);
+  invalidateUserSettingsCache(c.env.DB, 'admin');
+
+  const user: AuthUser = {
+    id: 'admin',
+    username: usernameRes.username,
+    displayName: usernameRes.username,
+    role: 'admin',
+  };
   const isSecure = new URL(c.req.url).protocol === 'https:';
-  c.header('Set-Cookie', await createSessionCookie(c.env, isSecure));
-  return c.json({ authenticated: true });
+  c.header('Set-Cookie', await createSessionCookie(c.env, user, isSecure));
+  return c.json({ authenticated: true, user });
 });
 
 app.post('/api/auth/login', async (c) => {
-  const body = await c.req.json<{ password?: string }>().catch(() => ({ password: '' }));
-  const storedHash = await getStoredPasswordHash(c.env);
-  if (!storedHash) {
-    return c.json({ error: 'Setup required — please refresh the page to create your password' }, 401);
+  const body = await c.req
+    .json<{ username?: string; password?: string }>()
+    .catch(() => ({ username: '', password: '' }));
+  const anyUsers = await hasAnyUsers(c.env.DB);
+  if (!anyUsers) {
+    return c.json({ error: 'Setup required — please refresh the page to create your admin account' }, 401);
   }
-  const ok = await verifyPassword(body.password || '', storedHash);
-  if (!ok) {
-    return c.json({ error: 'Invalid password' }, 401);
+  const username = (body.username || '').trim();
+  const password = body.password || '';
+  if (!username || !password) {
+    return c.json({ error: 'Username and password are required' }, 400);
   }
+  const row = await c.env.DB.prepare(
+    'SELECT id, username, display_name, password_hash, role FROM users WHERE LOWER(username) = LOWER(?) LIMIT 1',
+  )
+    .bind(username)
+    .first<Pick<UserRow, 'id' | 'username' | 'display_name' | 'password_hash' | 'role'>>();
+  if (!row) {
+    return c.json({ error: 'Invalid username or password' }, 401);
+  }
+  const verified = await verifyUserPassword(password, row, c.env);
+  if (!verified.ok) {
+    return c.json({ error: 'Invalid username or password' }, 401);
+  }
+  // Persist env.APP_PASSWORD_HASH into DB on first login after single-user migration
+  if (verified.usedEnvFallback && !row.password_hash && c.env.APP_PASSWORD_HASH?.trim()) {
+    await c.env.DB.prepare('UPDATE users SET password_hash = ? WHERE id = ?')
+      .bind(c.env.APP_PASSWORD_HASH.trim(), row.id)
+      .run();
+  }
+  const user: AuthUser = {
+    id: row.id,
+    username: row.username,
+    displayName: row.display_name,
+    role: row.role,
+  };
   const isSecure = new URL(c.req.url).protocol === 'https:';
-  const cookie = await createSessionCookie(c.env, isSecure);
-  c.header('Set-Cookie', cookie);
-  return c.json({ authenticated: true });
+  c.header('Set-Cookie', await createSessionCookie(c.env, user, isSecure));
+  return c.json({ authenticated: true, user });
+});
+
+app.post('/api/auth/register', async (c) => {
+  const mode = await getRegistrationMode(c.env.DB);
+  if (mode === 'closed') {
+    return c.json({ error: 'Registration is currently closed' }, 403);
+  }
+  const body = await c.req
+    .json<{ username?: string; displayName?: string; password?: string; inviteCode?: string }>()
+    .catch(() => ({ username: '', displayName: '', password: '', inviteCode: '' }));
+
+  const usernameRes = validateUsername(body.username || '');
+  if (!usernameRes.ok) return c.json({ error: usernameRes.error }, 400);
+
+  const password = body.password || '';
+  if (password.length < 6) {
+    return c.json({ error: 'Password must be at least 6 characters' }, 400);
+  }
+
+  const existing = await c.env.DB.prepare('SELECT id FROM users WHERE LOWER(username) = LOWER(?) LIMIT 1')
+    .bind(usernameRes.username)
+    .first<{ id: string }>();
+  if (existing) {
+    return c.json({ error: 'That username is already taken' }, 409);
+  }
+
+  if (mode === 'invite') {
+    const code = (body.inviteCode || '').trim().toUpperCase();
+    if (!code) {
+      return c.json({ error: 'An invite code is required to register' }, 400);
+    }
+    const nowIso = new Date().toISOString();
+    const updateRes = await c.env.DB.prepare(
+      `UPDATE invite_codes
+       SET uses = uses + 1
+       WHERE code = ?
+         AND revoked = 0
+         AND uses < max_uses
+         AND (expires_at IS NULL OR expires_at > ?)`,
+    )
+      .bind(code, nowIso)
+      .run();
+    if ((updateRes.meta?.changes ?? 0) !== 1) {
+      return c.json({ error: 'Invite code is invalid, expired, or already used' }, 400);
+    }
+  }
+
+  const userId = crypto.randomUUID();
+  const displayName = (body.displayName || '').trim() || usernameRes.username;
+  const hashed = await hashPassword(password);
+  const rssToken = generateRssToken();
+
+  await c.env.DB.batch([
+    c.env.DB.prepare(
+      "INSERT INTO users (id, username, display_name, password_hash, role) VALUES (?, ?, ?, ?, 'user')",
+    ).bind(userId, usernameRes.username, displayName, hashed),
+    c.env.DB.prepare(
+      "INSERT INTO user_settings (user_id, key, value) VALUES (?, 'feed_title', ?)",
+    ).bind(userId, `${displayName}'s new music`),
+    c.env.DB.prepare(
+      "INSERT INTO user_settings (user_id, key, value) VALUES (?, 'rss_token', ?)",
+    ).bind(userId, rssToken),
+  ]);
+  invalidateUserSettingsCache(c.env.DB, userId);
+
+  const user: AuthUser = { id: userId, username: usernameRes.username, displayName, role: 'user' };
+  const isSecure = new URL(c.req.url).protocol === 'https:';
+  c.header('Set-Cookie', await createSessionCookie(c.env, user, isSecure));
+  return c.json({ authenticated: true, user });
 });
 
 app.post('/api/auth/logout', (c) => {
@@ -159,50 +310,63 @@ app.post('/api/auth/logout', (c) => {
   return c.json({ authenticated: false });
 });
 
-// --- Token-Protected Dynamic RSS Feeds ---
-app.get('/feed.xml', async (c) => {
-  const settings = await getSettings(c.env.DB, c.env);
-  const token = c.req.query('token') || '';
-  const authed = await isAuthenticated(c.req.raw, c.env);
-  if (!authed && (!token || !timingSafeEqualString(token, settings.rss_token))) {
-    return c.text('Unauthorized — append ?token=<your-rss-token> from Manage -> Settings', 401);
+// --- Token-Protected Per-User Dynamic RSS Feeds ---
+async function resolveRssUserId(req: Request, env: Env, tokenParam: string): Promise<string | null> {
+  if (tokenParam.trim()) {
+    return findUserIdByRssToken(env.DB, tokenParam.trim());
   }
-  const xml = await generateReleaseRss(c.env.DB, c.env, new URL(c.req.url).origin);
+  const sessionUser = await getSessionUser(req, env);
+  return sessionUser?.id || null;
+}
+
+app.get('/feed.xml', async (c) => {
+  const userId = await resolveRssUserId(c.req.raw, c.env, c.req.query('token') || '');
+  if (!userId) {
+    return c.text('Unauthorized — append ?token=<your-rss-token> from Manage -> Account', 401);
+  }
+  const xml = await generateReleaseRss(c.env.DB, c.env, new URL(c.req.url).origin, new Date(), userId);
   return c.body(xml, 200, { 'Content-Type': 'application/rss+xml; charset=utf-8' });
 });
 
 app.get('/digest.xml', async (c) => {
-  const settings = await getSettings(c.env.DB, c.env);
-  const token = c.req.query('token') || '';
-  const authed = await isAuthenticated(c.req.raw, c.env);
-  if (!authed && (!token || !timingSafeEqualString(token, settings.rss_token))) {
-    return c.text('Unauthorized — append ?token=<your-rss-token> from Manage -> Settings', 401);
+  const userId = await resolveRssUserId(c.req.raw, c.env, c.req.query('token') || '');
+  if (!userId) {
+    return c.text('Unauthorized — append ?token=<your-rss-token> from Manage -> Account', 401);
   }
-  const xml = await generateDailyDigestRss(c.env.DB, c.env, new URL(c.req.url).origin);
+  const xml = await generateDailyDigestRss(c.env.DB, c.env, new URL(c.req.url).origin, new Date(), userId);
   return c.body(xml, 200, { 'Content-Type': 'application/rss+xml; charset=utf-8' });
 });
 
 app.get('/sets.xml', async (c) => {
-  const settings = await getSettings(c.env.DB, c.env);
-  const token = c.req.query('token') || '';
-  const authed = await isAuthenticated(c.req.raw, c.env);
-  if (!authed && (!token || !timingSafeEqualString(token, settings.rss_token))) {
-    return c.text('Unauthorized — append ?token=<your-rss-token> from Manage -> Settings', 401);
+  const userId = await resolveRssUserId(c.req.raw, c.env, c.req.query('token') || '');
+  if (!userId) {
+    return c.text('Unauthorized — append ?token=<your-rss-token> from Manage -> Account', 401);
   }
-  const xml = await generateFullSetsRss(c.env.DB, c.env, new URL(c.req.url).origin);
+  const xml = await generateFullSetsRss(c.env.DB, c.env, new URL(c.req.url).origin, new Date(), userId);
   return c.body(xml, 200, { 'Content-Type': 'application/rss+xml; charset=utf-8' });
 });
 
-// --- Public Service Worker Push Summary ---
+// --- Public Service Worker Push Summary (scoped by session cookie or push endpoint) ---
 app.get('/api/push/latest', async (c) => {
-  const row = await c.env.DB.prepare("SELECT value FROM settings WHERE key = 'latest_push_summary'").first<{
-    value: string;
-  }>();
-  if (!row?.value) {
+  let userId = (await getSessionUser(c.req.raw, c.env))?.id || null;
+  if (!userId) {
+    const endpoint = (c.req.query('endpoint') || '').trim();
+    if (endpoint) {
+      const sub = await c.env.DB.prepare('SELECT user_id FROM push_subscriptions WHERE endpoint = ? LIMIT 1')
+        .bind(endpoint)
+        .first<{ user_id: string }>();
+      userId = sub?.user_id || null;
+    }
+  }
+  if (!userId) {
+    return c.json({ title: 'DropSignal', body: 'New music dropped on DropSignal!', url: '/' });
+  }
+  const val = await getUserSettingValue(c.env.DB, userId, 'latest_push_summary');
+  if (!val) {
     return c.json({ title: 'DropSignal', body: 'New music dropped on DropSignal!', url: '/' });
   }
   try {
-    const parsed = JSON.parse(row.value) as { title?: string; body?: string };
+    const parsed = JSON.parse(val) as { title?: string; body?: string };
     return c.json({ title: parsed.title || 'DropSignal', body: parsed.body || 'New drops available', url: '/' });
   } catch {
     return c.json({ title: 'DropSignal', body: 'New music dropped on DropSignal!', url: '/' });
@@ -212,47 +376,321 @@ app.get('/api/push/latest', async (c) => {
 // --- Auth Middleware for all other /api/* routes ---
 app.use('/api/*', async (c, next) => {
   if (c.req.path.startsWith('/api/auth/') || c.req.path === '/api/push/latest') return next();
-  const authed = await isAuthenticated(c.req.raw, c.env);
-  if (!authed) return c.json({ error: 'Authentication required' }, 401);
+  const user = await getSessionUser(c.req.raw, c.env);
+  if (!user) return c.json({ error: 'Authentication required' }, 401);
+  c.set('user', user);
   return next();
+});
+
+// --- Account Self-Service Routes ---
+app.patch('/api/account', async (c) => {
+  const user = c.get('user');
+  const body = await c.req
+    .json<{ username?: string; displayName?: string; currentPassword?: string; newPassword?: string }>()
+    .catch(() => ({} as { username?: string; displayName?: string; currentPassword?: string; newPassword?: string }));
+
+  let nextUsername = user.username;
+  if (body.username !== undefined && body.username.trim() !== user.username) {
+    const v = validateUsername(body.username);
+    if (!v.ok) return c.json({ error: v.error }, 400);
+    const conflict = await c.env.DB.prepare(
+      'SELECT id FROM users WHERE LOWER(username) = LOWER(?) AND id != ? LIMIT 1',
+    )
+      .bind(v.username, user.id)
+      .first<{ id: string }>();
+    if (conflict) return c.json({ error: 'That username is already taken' }, 409);
+    nextUsername = v.username;
+  }
+
+  const nextDisplayName =
+    body.displayName !== undefined ? body.displayName.trim() || nextUsername : user.displayName;
+
+  let nextPasswordHash: string | null = null;
+  if (body.newPassword) {
+    if (body.newPassword.length < 6) {
+      return c.json({ error: 'New password must be at least 6 characters' }, 400);
+    }
+    const row = await c.env.DB.prepare('SELECT id, password_hash FROM users WHERE id = ?')
+      .bind(user.id)
+      .first<Pick<UserRow, 'id' | 'password_hash'>>();
+    if (!row) return c.json({ error: 'User not found' }, 404);
+    const check = await verifyUserPassword(body.currentPassword || '', row, c.env);
+    if (!check.ok) {
+      return c.json({ error: 'Current password is incorrect' }, 400);
+    }
+    nextPasswordHash = await hashPassword(body.newPassword);
+  }
+
+  if (nextPasswordHash) {
+    await c.env.DB.prepare('UPDATE users SET username = ?, display_name = ?, password_hash = ? WHERE id = ?')
+      .bind(nextUsername, nextDisplayName, nextPasswordHash, user.id)
+      .run();
+  } else {
+    await c.env.DB.prepare('UPDATE users SET username = ?, display_name = ? WHERE id = ?')
+      .bind(nextUsername, nextDisplayName, user.id)
+      .run();
+  }
+
+  const updated: AuthUser = {
+    id: user.id,
+    username: nextUsername,
+    displayName: nextDisplayName,
+    role: user.role,
+  };
+  return c.json({ ok: true, user: updated });
+});
+
+app.post('/api/account/rss-token', async (c) => {
+  const user = c.get('user');
+  const nextToken = generateRssToken();
+  await c.env.DB.prepare(
+    "INSERT OR REPLACE INTO user_settings (user_id, key, value) VALUES (?, 'rss_token', ?)",
+  )
+    .bind(user.id, nextToken)
+    .run();
+  invalidateUserSettingsCache(c.env.DB, user.id);
+  return c.json({ ok: true, rssToken: nextToken });
+});
+
+// --- Admin User, Invite & Global Settings Routes ---
+app.get('/api/admin/users', async (c) => {
+  if (!isAdminUser(c.get('user'))) return c.json({ error: 'Admin access required' }, 403);
+  const { results } = await c.env.DB.prepare(
+    `SELECT u.id, u.username, u.display_name, u.role, u.created_at,
+            (SELECT COUNT(*) FROM user_artists ua WHERE ua.user_id = u.id AND ua.active = 1) AS artist_count
+     FROM users u
+     ORDER BY u.created_at ASC`,
+  ).all<{
+    id: string;
+    username: string;
+    display_name: string | null;
+    role: UserRole;
+    created_at: string;
+    artist_count: number;
+  }>();
+  return c.json({
+    users: results.map((u) => ({
+      id: u.id,
+      username: u.username,
+      displayName: u.display_name,
+      role: u.role,
+      createdAt: u.created_at,
+      artistCount: Number(u.artist_count || 0),
+    })),
+  });
+});
+
+app.patch('/api/admin/users/:id', async (c) => {
+  const actor = c.get('user');
+  if (!isAdminUser(actor)) return c.json({ error: 'Admin access required' }, 403);
+  const targetId = c.req.param('id');
+  const body = await c.req
+    .json<{ role?: UserRole; newPassword?: string }>()
+    .catch(() => ({} as { role?: UserRole; newPassword?: string }));
+
+  const target = await c.env.DB.prepare('SELECT id, role FROM users WHERE id = ?')
+    .bind(targetId)
+    .first<{ id: string; role: UserRole }>();
+  if (!target) return c.json({ error: 'User not found' }, 404);
+
+  if (body.role && body.role !== target.role) {
+    if (body.role !== 'admin' && body.role !== 'user') {
+      return c.json({ error: 'Invalid role' }, 400);
+    }
+    if (targetId === actor.id && body.role !== 'admin') {
+      return c.json({ error: 'You cannot demote yourself' }, 400);
+    }
+    if (target.role === 'admin' && body.role === 'user') {
+      const adminCount = await c.env.DB.prepare("SELECT COUNT(*) AS c FROM users WHERE role = 'admin'").first<{
+        c: number;
+      }>();
+      if ((adminCount?.c ?? 0) <= 1) {
+        return c.json({ error: 'Cannot demote the last admin user' }, 400);
+      }
+    }
+    await c.env.DB.prepare('UPDATE users SET role = ? WHERE id = ?').bind(body.role, targetId).run();
+  }
+
+  if (body.newPassword) {
+    if (body.newPassword.length < 6) {
+      return c.json({ error: 'New password must be at least 6 characters' }, 400);
+    }
+    const hashed = await hashPassword(body.newPassword);
+    await c.env.DB.prepare('UPDATE users SET password_hash = ? WHERE id = ?').bind(hashed, targetId).run();
+  }
+
+  return c.json({ ok: true });
+});
+
+app.delete('/api/admin/users/:id', async (c) => {
+  const actor = c.get('user');
+  if (!isAdminUser(actor)) return c.json({ error: 'Admin access required' }, 403);
+  const targetId = c.req.param('id');
+  if (targetId === actor.id) {
+    return c.json({ error: 'You cannot delete your own account' }, 400);
+  }
+  const target = await c.env.DB.prepare('SELECT id FROM users WHERE id = ?')
+    .bind(targetId)
+    .first<{ id: string }>();
+  if (!target) return c.json({ error: 'User not found' }, 404);
+
+  await c.env.DB.batch([
+    c.env.DB.prepare('DELETE FROM users WHERE id = ?').bind(targetId),
+    c.env.DB.prepare('DELETE FROM user_settings WHERE user_id = ?').bind(targetId),
+    c.env.DB.prepare('DELETE FROM user_artists WHERE user_id = ?').bind(targetId),
+    c.env.DB.prepare('DELETE FROM user_dj_artists WHERE user_id = ?').bind(targetId),
+    c.env.DB.prepare('DELETE FROM ratings WHERE user_id = ?').bind(targetId),
+    c.env.DB.prepare('DELETE FROM blacklist WHERE user_id = ?').bind(targetId),
+    c.env.DB.prepare('DELETE FROM discover_saved WHERE user_id = ?').bind(targetId),
+    c.env.DB.prepare('DELETE FROM push_subscriptions WHERE user_id = ?').bind(targetId),
+    c.env.DB.prepare('DELETE FROM user_concert_overrides WHERE user_id = ?').bind(targetId),
+  ]);
+  await recomputeAllCatalogActiveFlags(c.env.DB);
+  invalidateUserSettingsCache(c.env.DB, targetId);
+  return c.json({ ok: true });
+});
+
+app.get('/api/admin/invites', async (c) => {
+  if (!isAdminUser(c.get('user'))) return c.json({ error: 'Admin access required' }, 403);
+  const { results } = await c.env.DB.prepare('SELECT * FROM invite_codes ORDER BY created_at DESC LIMIT 100').all<InviteCodeRow>();
+  return c.json({
+    invites: results.map((i) => ({
+      code: i.code,
+      createdBy: i.created_by,
+      note: i.note,
+      maxUses: i.max_uses,
+      uses: i.uses,
+      expiresAt: i.expires_at,
+      revoked: Boolean(i.revoked),
+      createdAt: i.created_at,
+    })),
+  });
+});
+
+app.post('/api/admin/invites', async (c) => {
+  const actor = c.get('user');
+  if (!isAdminUser(actor)) return c.json({ error: 'Admin access required' }, 403);
+  const body = await c.req
+    .json<{ note?: string; maxUses?: number; expiresInDays?: number | null }>()
+    .catch(() => ({} as { note?: string; maxUses?: number; expiresInDays?: number | null }));
+
+  const code = generateInviteCode();
+  const maxUses = Math.max(1, Math.min(100, Math.floor(Number(body.maxUses) || 1)));
+  const expiresAt =
+    body.expiresInDays && Number(body.expiresInDays) > 0
+      ? new Date(Date.now() + Number(body.expiresInDays) * 86400_000).toISOString()
+      : null;
+  const note = (body.note || '').trim().slice(0, 120) || null;
+
+  await c.env.DB.prepare(
+    'INSERT INTO invite_codes (code, created_by, note, max_uses, uses, expires_at, revoked) VALUES (?, ?, ?, ?, 0, ?, 0)',
+  )
+    .bind(code, actor.id, note, maxUses, expiresAt)
+    .run();
+
+  return c.json({
+    ok: true,
+    invite: {
+      code,
+      createdBy: actor.id,
+      note,
+      maxUses,
+      uses: 0,
+      expiresAt,
+      revoked: false,
+      createdAt: new Date().toISOString(),
+    },
+  });
+});
+
+app.delete('/api/admin/invites/:code', async (c) => {
+  if (!isAdminUser(c.get('user'))) return c.json({ error: 'Admin access required' }, 403);
+  const code = decodeURIComponent(c.req.param('code')).toUpperCase();
+  await c.env.DB.prepare('UPDATE invite_codes SET revoked = 1 WHERE code = ?').bind(code).run();
+  return c.json({ ok: true });
+});
+
+app.patch('/api/admin/settings', async (c) => {
+  if (!isAdminUser(c.get('user'))) return c.json({ error: 'Admin access required' }, 403);
+  const body = await c.req.json<{
+    registration_mode?: RegistrationMode;
+    app_name?: string;
+    concerts_feed_url?: string;
+  }>();
+  const stmts: D1PreparedStatement[] = [];
+  if (body.registration_mode && ['invite', 'open', 'closed'].includes(body.registration_mode)) {
+    stmts.push(
+      c.env.DB.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('registration_mode', ?)").bind(
+        body.registration_mode,
+      ),
+    );
+  }
+  if (typeof body.app_name === 'string' && body.app_name.trim()) {
+    stmts.push(
+      c.env.DB.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('app_name', ?)").bind(
+        body.app_name.trim(),
+      ),
+    );
+  }
+  if (typeof body.concerts_feed_url === 'string') {
+    stmts.push(
+      c.env.DB.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('concerts_feed_url', ?)").bind(
+        body.concerts_feed_url.trim(),
+      ),
+    );
+  }
+  if (stmts.length > 0) {
+    await c.env.DB.batch(stmts);
+    invalidateSettingsCache(c.env.DB);
+  }
+  return c.json({ ok: true, registrationMode: await getRegistrationMode(c.env.DB) });
 });
 
 // --- Main Feed ---
 app.get('/api/feed', async (c) => {
-  const settings = await getSettings(c.env.DB, c.env);
-  const bl = await getBlacklistSets(c.env.DB);
+  const user = c.get('user');
+  const settings = await getUserSettings(c.env.DB, user.id, c.env);
+  const bl = await getBlacklistSets(c.env.DB, user.id);
   const today = localDateIso(new Date(), settings.timezone);
   const start = addDaysIso(today, -settings.lookback_days);
   const end = addDaysIso(today, settings.future_days);
 
-  const [releasesRes, videosRes, ratingsRes, syncRes, artistCounts, channelCounts, extraCounts, lastSeenAt, aliasRows] =
+  const [releasesRes, videosRes, ratingsRes, syncRes, artistCounts, channelCounts, extraCounts, lastSeenAt, aliasRows, djRows] =
     await Promise.all([
       c.env.DB.prepare(
-        `SELECT r.*, COALESCE(NULLIF(r.genre, 'Other'), a.genre, 'Other') AS resolved_genre
+        `SELECT DISTINCT r.*, COALESCE(NULLIF(r.genre, 'Other'), a.genre, 'Other') AS resolved_genre
          FROM releases r
+         INNER JOIN release_artists ra ON ra.release_id = r.id
+         INNER JOIN user_artists ua ON ua.artist_mbid = ra.artist_mbid AND ua.user_id = ? AND ua.active = 1
          LEFT JOIN artists a ON a.mbid = r.watched_artist_id
          WHERE r.release_date >= ? AND r.release_date <= ?
          ORDER BY r.release_date DESC
          LIMIT 500`,
       )
-        .bind(start, end)
+        .bind(user.id, start, end)
         .all<ReleaseRow & { resolved_genre?: string | null }>(),
       c.env.DB.prepare(
         `SELECT * FROM (
-           SELECT * FROM (SELECT * FROM videos WHERE status = 'auto' AND published_at >= ? ORDER BY published_at DESC LIMIT 200)
+           SELECT * FROM (SELECT * FROM videos WHERE status = 'auto' AND published_at >= ? ORDER BY published_at DESC LIMIT 400)
            UNION ALL
-           SELECT * FROM (SELECT * FROM videos WHERE status = 'approved' AND published_at >= ? ORDER BY published_at DESC LIMIT 200)
-         ) ORDER BY published_at DESC LIMIT 200`,
+           SELECT * FROM (SELECT * FROM videos WHERE status = 'approved' AND published_at >= ? ORDER BY published_at DESC LIMIT 400)
+         ) ORDER BY published_at DESC LIMIT 400`,
       )
         .bind(`${start}T00:00:00Z`, `${start}T00:00:00Z`)
         .all<VideoRow>(),
-      c.env.DB.prepare('SELECT item_id, rating, rated_at FROM ratings').all<RatingRow>(),
+      c.env.DB.prepare('SELECT item_id, rating, rated_at FROM ratings WHERE user_id = ?')
+        .bind(user.id)
+        .all<RatingRow>(),
       c.env.DB.prepare('SELECT job, finished_at, processed, found, status FROM sync_runs ORDER BY started_at DESC LIMIT 6').all(),
       c.env.DB.prepare(
         `SELECT COUNT(*) AS active_artists,
-                SUM(CASE WHEN mb_checked_at IS NOT NULL THEN 1 ELSE 0 END) AS synced_artists
-         FROM artists WHERE active = 1`,
-      ).first<{ active_artists: number; synced_artists: number | null }>(),
+                SUM(CASE WHEN a.mb_checked_at IS NOT NULL THEN 1 ELSE 0 END) AS synced_artists
+         FROM user_artists ua
+         INNER JOIN artists a ON a.mbid = ua.artist_mbid
+         WHERE ua.user_id = ? AND ua.active = 1`,
+      )
+        .bind(user.id)
+        .first<{ active_artists: number; synced_artists: number | null }>(),
       c.env.DB.prepare(
         `SELECT COUNT(*) AS active_channels,
                 SUM(CASE WHEN last_checked_at IS NOT NULL THEN 1 ELSE 0 END) AS synced_channels
@@ -260,16 +698,89 @@ app.get('/api/feed', async (c) => {
       ).first<{ active_channels: number; synced_channels: number | null }>(),
       c.env.DB.prepare(
         `SELECT
-          (SELECT COUNT(*) FROM videos WHERE status = 'review') AS pending_videos,
-          (SELECT COUNT(*) FROM concerts WHERE hidden = 0 AND COALESCE(end_date, event_date) >= ? AND matched_artists_json != '[]') AS upcoming_concerts`,
+          ${isAdminUser(user) ? "(SELECT COUNT(*) FROM videos WHERE status = 'review')" : '0'} AS pending_videos`,
+      ).first<{ pending_videos: number }>(),
+      getUserSettingValue(c.env.DB, user.id, 'last_seen_at'),
+      c.env.DB.prepare(
+        `SELECT a.name, a.aliases_json, a.genre
+         FROM user_artists ua
+         INNER JOIN artists a ON a.mbid = ua.artist_mbid
+         WHERE ua.user_id = ? AND ua.active = 1`,
       )
-        .bind(today)
-        .first<{ pending_videos: number; upcoming_concerts: number }>(),
-      getSettingValue(c.env.DB, 'last_seen_at'),
-      c.env.DB.prepare('SELECT name, aliases_json, genre FROM artists WHERE active = 1')
+        .bind(user.id)
         .all<{ name: string; aliases_json: string | null; genre: string | null }>()
         .catch(() => ({ results: [] })),
+      c.env.DB.prepare(
+        `SELECT d.name, d.aliases_json
+         FROM user_dj_artists ud
+         INNER JOIN dj_artists d ON d.id = ud.dj_id
+         WHERE ud.user_id = ? AND ud.active = 1`,
+      )
+        .bind(user.id)
+        .all<{ name: string; aliases_json: string | null }>()
+        .catch(() => ({ results: [] })),
     ]);
+
+  const userTrackedNames = new Set<string>();
+  const aliasByNameLower = new Map<string, string[]>();
+  const genreByNameLower = new Map<string, string>();
+  for (const ar of aliasRows.results) {
+    const key = ar.name.trim().toLowerCase();
+    userTrackedNames.add(key);
+    if (ar.genre && ar.genre !== 'Other') genreByNameLower.set(key, ar.genre);
+    if (ar.aliases_json && ar.aliases_json !== '[]') {
+      try {
+        const arr = JSON.parse(ar.aliases_json) as string[];
+        if (arr.length > 0) {
+          aliasByNameLower.set(key, arr);
+          for (const al of arr) userTrackedNames.add(al.trim().toLowerCase());
+        }
+      } catch {
+        // ignore
+      }
+    }
+  }
+  const userConcertNames = new Set(userTrackedNames);
+  for (const dj of djRows.results) {
+    if (dj.name?.trim()) userConcertNames.add(dj.name.trim().toLowerCase());
+    if (dj.aliases_json && dj.aliases_json !== '[]') {
+      try {
+        for (const al of JSON.parse(dj.aliases_json) as string[]) {
+          if (al?.trim()) userConcertNames.add(al.trim().toLowerCase());
+        }
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  // Count upcoming concerts matched to THIS user's tracked artists/DJs or watchlisted by this user
+  const { results: upcomingConcertsRows } = await c.env.DB.prepare(
+    `SELECT c.matched_artists_json, COALESCE(uco.watchlisted, 0) AS watchlisted
+     FROM concerts c
+     LEFT JOIN user_concert_overrides uco ON uco.concert_id = c.id AND uco.user_id = ?
+     WHERE c.hidden = 0 AND COALESCE(uco.hidden, 0) = 0 AND COALESCE(c.end_date, c.event_date) >= ?
+       AND (c.matched_artists_json != '[]' OR COALESCE(uco.watchlisted, 0) = 1)`,
+  )
+    .bind(user.id, today)
+    .all<{ matched_artists_json: string; watchlisted: number }>()
+    .catch(() => ({ results: [] as Array<{ matched_artists_json: string; watchlisted: number }> }));
+
+  let upcomingConcertsCount = 0;
+  for (const row of upcomingConcertsRows) {
+    if (row.watchlisted === 1) {
+      upcomingConcertsCount++;
+      continue;
+    }
+    try {
+      const matched = JSON.parse(row.matched_artists_json || '[]') as string[];
+      if (matched.some((n) => userConcertNames.has(n.trim().toLowerCase()))) {
+        upcomingConcertsCount++;
+      }
+    } catch {
+      // ignore
+    }
+  }
 
   const countsRes = {
     active_artists: artistCounts?.active_artists ?? 0,
@@ -277,7 +788,7 @@ app.get('/api/feed', async (c) => {
     active_channels: channelCounts?.active_channels ?? 0,
     synced_channels: channelCounts?.synced_channels ?? 0,
     pending_videos: extraCounts?.pending_videos ?? 0,
-    upcoming_concerts: extraCounts?.upcoming_concerts ?? 0,
+    upcoming_concerts: upcomingConcertsCount,
   };
 
   const ratingsMap: Record<string, { rating: number; rated_at: string }> = {};
@@ -356,25 +867,12 @@ app.get('/api/feed', async (c) => {
   }
   const releases = collapseSameDayAlbumSingles(dedupedReleases);
 
-  const aliasByNameLower = new Map<string, string[]>();
-  const genreByNameLower = new Map<string, string>();
-  for (const ar of aliasRows.results) {
-    const key = ar.name.trim().toLowerCase();
-    if (ar.genre && ar.genre !== 'Other') genreByNameLower.set(key, ar.genre);
-    if (ar.aliases_json && ar.aliases_json !== '[]') {
-      try {
-        const arr = JSON.parse(ar.aliases_json) as string[];
-        if (arr.length > 0) aliasByNameLower.set(key, arr);
-      } catch {
-        // ignore
-      }
-    }
-  }
-
   const videos = videosRes.results
     .filter((v) => !bl.videoRejected.has(v.id))
-    .map((v) => {
-      const matched: string[] = JSON.parse(v.matched_artists_json || '[]');
+    .map((v) => ({ row: v, matched: JSON.parse(v.matched_artists_json || '[]') as string[] }))
+    .filter(({ matched }) => matched.some((n) => userTrackedNames.has(n.trim().toLowerCase())))
+    .slice(0, 200)
+    .map(({ row: v, matched }) => {
       const artistAliases = [...new Set(matched.flatMap((n) => aliasByNameLower.get(n.trim().toLowerCase()) || []))];
       const genre =
         matched.map((n) => genreByNameLower.get(n.trim().toLowerCase())).find((g) => g && g !== 'Other') ||
@@ -419,6 +917,7 @@ app.get('/api/feed', async (c) => {
 
 // --- Full-History Music Videos & Per-Artist Backfill ---
 app.get('/api/videos', async (c) => {
+  const user = c.get('user');
   const [videosRes, ratingsRes, lastSeenAt, aliasRows] = await Promise.all([
     c.env.DB.prepare(
       `SELECT * FROM (
@@ -427,9 +926,17 @@ app.get('/api/videos', async (c) => {
          SELECT * FROM (SELECT * FROM videos WHERE status = 'approved' ORDER BY published_at DESC LIMIT 500)
        ) ORDER BY published_at DESC LIMIT 500`,
     ).all<VideoRow>(),
-    c.env.DB.prepare('SELECT item_id, rating, rated_at FROM ratings').all<RatingRow>(),
-    getSettingValue(c.env.DB, 'last_seen_at'),
-    c.env.DB.prepare('SELECT name, aliases_json, genre FROM artists WHERE active = 1')
+    c.env.DB.prepare('SELECT item_id, rating, rated_at FROM ratings WHERE user_id = ?')
+      .bind(user.id)
+      .all<RatingRow>(),
+    getUserSettingValue(c.env.DB, user.id, 'last_seen_at'),
+    c.env.DB.prepare(
+      `SELECT a.name, a.aliases_json, a.genre
+       FROM user_artists ua
+       INNER JOIN artists a ON a.mbid = ua.artist_mbid
+       WHERE ua.user_id = ? AND ua.active = 1`,
+    )
+      .bind(user.id)
       .all<{ name: string; aliases_json: string | null; genre: string | null }>()
       .catch(() => ({ results: [] })),
   ]);
@@ -437,17 +944,23 @@ app.get('/api/videos', async (c) => {
   const bl = await fetchVideoBlacklistForIds(
     c.env.DB,
     videosRes.results.map((v) => v.id),
+    user.id,
   );
 
+  const userTrackedNames = new Set<string>();
   const aliasByNameLower = new Map<string, string[]>();
   const genreByNameLower = new Map<string, string>();
   for (const ar of aliasRows.results) {
     const key = ar.name.trim().toLowerCase();
+    userTrackedNames.add(key);
     if (ar.genre && ar.genre !== 'Other') genreByNameLower.set(key, ar.genre);
     if (ar.aliases_json && ar.aliases_json !== '[]') {
       try {
         const arr = JSON.parse(ar.aliases_json) as string[];
-        if (arr.length > 0) aliasByNameLower.set(key, arr);
+        if (arr.length > 0) {
+          aliasByNameLower.set(key, arr);
+          for (const al of arr) userTrackedNames.add(al.trim().toLowerCase());
+        }
       } catch {
         // ignore
       }
@@ -459,8 +972,9 @@ app.get('/api/videos', async (c) => {
 
   const videos = videosRes.results
     .filter((v) => !bl.rejected.has(v.id))
-    .map((v) => {
-      const matched: string[] = JSON.parse(v.matched_artists_json || '[]');
+    .map((v) => ({ row: v, matched: JSON.parse(v.matched_artists_json || '[]') as string[] }))
+    .filter(({ matched }) => matched.some((n) => userTrackedNames.has(n.trim().toLowerCase())))
+    .map(({ row: v, matched }) => {
       const artistAliases = [...new Set(matched.flatMap((n) => aliasByNameLower.get(n.trim().toLowerCase()) || []))];
       const genre =
         matched.map((n) => genreByNameLower.get(n.trim().toLowerCase())).find((g) => g && g !== 'Other') ||
@@ -489,6 +1003,7 @@ app.get('/api/videos', async (c) => {
 });
 
 app.post('/api/videos/backfill', async (c) => {
+  if (!isAdminUser(c.get('user'))) return c.json({ error: 'Admin access required' }, 403);
   const body = await c.req.json<{ artistName?: string }>().catch(() => ({ artistName: '' }));
   const artistName = (body.artistName || '').trim();
   if (!artistName) return c.json({ error: 'artistName is required' }, 400);
@@ -498,11 +1013,14 @@ app.post('/api/videos/backfill', async (c) => {
 
 // --- Mark All Current Drops as Seen ---
 app.post('/api/visit', async (c) => {
+  const user = c.get('user');
   const now = new Date().toISOString();
-  await c.env.DB.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('last_seen_at', ?)")
-    .bind(now)
+  await c.env.DB.prepare(
+    "INSERT OR REPLACE INTO user_settings (user_id, key, value) VALUES (?, 'last_seen_at', ?)",
+  )
+    .bind(user.id, now)
     .run();
-  invalidateSettingsCache(c.env.DB);
+  invalidateUserSettingsCache(c.env.DB, user.id);
   return c.json({ ok: true, lastSeenAt: now });
 });
 
@@ -606,16 +1124,21 @@ app.get('/api/releases/:id/tracks', async (c) => {
 
 // --- Steam-Style Discovery Queue Endpoints ---
 app.get('/api/discover/queue', async (c) => {
-  const queue = await buildDiscoveryQueue(c.env, 14);
+  const user = c.get('user');
+  const queue = await buildDiscoveryQueue(c.env, user.id, 14);
   return c.json({ queue });
 });
 
 app.get('/api/discover/saved', async (c) => {
-  const { results } = await c.env.DB.prepare('SELECT * FROM discover_saved ORDER BY saved_at DESC').all();
+  const user = c.get('user');
+  const { results } = await c.env.DB.prepare('SELECT * FROM discover_saved WHERE user_id = ? ORDER BY saved_at DESC')
+    .bind(user.id)
+    .all();
   return c.json({ items: results });
 });
 
 app.post('/api/discover/save', async (c) => {
+  const user = c.get('user');
   const body = await c.req.json<{
     id: string;
     title: string;
@@ -634,11 +1157,12 @@ app.post('/api/discover/save', async (c) => {
   }
   await c.env.DB.prepare(
     `INSERT OR REPLACE INTO discover_saved (
-      id, title, artist, release_date, type, cover_url, deezer_url,
+      user_id, id, title, artist, release_date, type, cover_url, deezer_url,
       spotify_url, youtube_music_url, genre, reason, saved_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
   )
     .bind(
+      user.id,
       body.id,
       body.title,
       body.artist,
@@ -656,32 +1180,38 @@ app.post('/api/discover/save', async (c) => {
 });
 
 app.delete('/api/discover/saved/:id', async (c) => {
+  const user = c.get('user');
   const id = decodeURIComponent(c.req.param('id'));
-  await c.env.DB.prepare('DELETE FROM discover_saved WHERE id = ?').bind(id).run();
+  await c.env.DB.prepare('DELETE FROM discover_saved WHERE user_id = ? AND id = ?')
+    .bind(user.id, id)
+    .run();
   return c.json({ ok: true });
 });
 
 app.post('/api/discover/pass', async (c) => {
+  const user = c.get('user');
   const body = await c.req.json<{ id: string }>();
   if (!body.id) return c.json({ error: 'Missing id' }, 400);
-  // Only skips this album from future Discovery Queues; never blocks the artist or hides from New Releases!
-  await c.env.DB.prepare("INSERT OR IGNORE INTO blacklist (kind, value) VALUES ('discover_skipped', ?)")
-    .bind(body.id)
+  // Only skips this album from future Discovery Queues for THIS user
+  await c.env.DB.prepare("INSERT OR IGNORE INTO blacklist (user_id, kind, value) VALUES (?, 'discover_skipped', ?)")
+    .bind(user.id, body.id)
     .run();
   return c.json({ ok: true });
 });
 
 app.post('/api/discover/track-artist', async (c) => {
+  const user = c.get('user');
   const body = await c.req.json<{ name: string }>();
   if (!body.name) return c.json({ error: 'Missing artist name' }, 400);
-  const res = await trackDiscoveredArtist(c.env, body.name);
+  const res = await trackDiscoveredArtist(c.env, user.id, body.name);
   if (!res.ok) return c.json({ error: 'Could not find artist on MusicBrainz' }, 404);
   return c.json(res);
 });
 
 // --- NZ / AU Concerts Endpoints ---
 app.get('/api/concerts', async (c) => {
-  const settings = await getSettings(c.env.DB, c.env);
+  const user = c.get('user');
+  const settings = await getUserSettings(c.env.DB, user.id, c.env);
   const reqCountry = (c.req.query('country') || '').trim().toUpperCase();
   const activeCountry: 'NZ' | 'AU' =
     reqCountry === 'AU' || reqCountry === 'NZ'
@@ -708,9 +1238,15 @@ app.get('/api/concerts', async (c) => {
     locked_fields_json?: string | null;
     watchlisted?: number;
     country?: string;
+    custom_image_url?: string | null;
   };
-  const mapConcertRow = (r: ConcertRow, artistGenres: Map<string, string>) => {
-    const matchedArtists = JSON.parse(r.matched_artists_json || '[]') as string[];
+  const mapConcertRow = (
+    r: ConcertRow,
+    artistGenres: Map<string, string>,
+    userTrackedNames: Set<string>,
+  ) => {
+    const rawMatched = JSON.parse(r.matched_artists_json || '[]') as string[];
+    const matchedArtists = rawMatched.filter((a) => userTrackedNames.has(a.trim().toLowerCase()));
     const inherited = matchedArtists
       .map((a) => artistGenres.get(a.trim().toLowerCase()))
       .filter((g): g is string => Boolean(g && g !== 'Other'));
@@ -732,6 +1268,7 @@ app.get('/api/concerts', async (c) => {
         region = inferNzRegion(city);
       }
     }
+    const effectiveImage = r.custom_image_url || r.image_url;
     return {
       id: r.id,
       title: r.title,
@@ -745,7 +1282,8 @@ app.get('/api/concerts', async (c) => {
       time: r.event_time,
       ticketUrl: r.ticket_url,
       source: r.source,
-      imageUrl: r.image_url && !r.image_url.endsWith('/') ? r.image_url : null,
+      imageUrl: effectiveImage && !effectiveImage.endsWith('/') ? effectiveImage : null,
+      hasCustomPoster: Boolean(r.custom_image_url),
       genre: genres[0] || r.genre || 'Other',
       genres,
       lockedFields: JSON.parse(r.locked_fields_json || '[]') as string[],
@@ -754,29 +1292,75 @@ app.get('/api/concerts', async (c) => {
   };
   const [trackedRes, discoveryRes, artistGenreRes, djRes] = await Promise.all([
     c.env.DB.prepare(
-      "SELECT * FROM concerts WHERE hidden = 0 AND country = ? AND COALESCE(end_date, event_date) >= ? AND (matched_artists_json != '[]' OR watchlisted = 1 OR id LIKE 'festival:%') ORDER BY event_date ASC LIMIT 1000",
+      `SELECT c.*, uco.custom_image_url, COALESCE(uco.watchlisted, 0) AS watchlisted
+       FROM concerts c
+       LEFT JOIN user_concert_overrides uco ON uco.concert_id = c.id AND uco.user_id = ?
+       WHERE c.hidden = 0 AND COALESCE(uco.hidden, 0) = 0
+         AND c.country = ? AND COALESCE(c.end_date, c.event_date) >= ?
+         AND (c.matched_artists_json != '[]' OR COALESCE(uco.watchlisted, 0) = 1 OR c.id LIKE 'festival:%')
+       ORDER BY c.event_date ASC LIMIT 1000`,
     )
-      .bind(activeCountry, today)
+      .bind(user.id, activeCountry, today)
       .all<ConcertRow>(),
     c.env.DB.prepare(
-      "SELECT * FROM concerts WHERE hidden = 0 AND country = ? AND COALESCE(end_date, event_date) >= ? AND matched_artists_json = '[]' AND watchlisted = 0 AND id NOT LIKE 'festival:%' ORDER BY event_date ASC LIMIT 2500",
+      `SELECT c.*, uco.custom_image_url, COALESCE(uco.watchlisted, 0) AS watchlisted
+       FROM concerts c
+       LEFT JOIN user_concert_overrides uco ON uco.concert_id = c.id AND uco.user_id = ?
+       WHERE c.hidden = 0 AND COALESCE(uco.hidden, 0) = 0
+         AND c.country = ? AND COALESCE(c.end_date, c.event_date) >= ?
+         AND c.matched_artists_json = '[]' AND COALESCE(uco.watchlisted, 0) = 0 AND c.id NOT LIKE 'festival:%'
+       ORDER BY c.event_date ASC LIMIT 2500`,
     )
-      .bind(activeCountry, today)
+      .bind(user.id, activeCountry, today)
       .all<ConcertRow>(),
-    c.env.DB.prepare('SELECT name, genre FROM artists WHERE active = 1')
-      .all<{ name: string; genre: string | null }>()
-      .catch(() => ({ results: [] as Array<{ name: string; genre: string | null }> })),
-    c.env.DB.prepare('SELECT name FROM dj_artists WHERE active = 1')
-      .all<{ name: string }>()
-      .catch(() => ({ results: [] as Array<{ name: string }> })),
+    c.env.DB.prepare(
+      `SELECT a.name, a.aliases_json, a.genre
+       FROM user_artists ua
+       INNER JOIN artists a ON a.mbid = ua.artist_mbid
+       WHERE ua.user_id = ? AND ua.active = 1`,
+    )
+      .bind(user.id)
+      .all<{ name: string; aliases_json: string | null; genre: string | null }>()
+      .catch(() => ({ results: [] as Array<{ name: string; aliases_json: string | null; genre: string | null }> })),
+    c.env.DB.prepare(
+      `SELECT d.name, d.aliases_json
+       FROM user_dj_artists ud
+       INNER JOIN dj_artists d ON d.id = ud.dj_id
+       WHERE ud.user_id = ? AND ud.active = 1`,
+    )
+      .bind(user.id)
+      .all<{ name: string; aliases_json: string | null }>()
+      .catch(() => ({ results: [] as Array<{ name: string; aliases_json: string | null }> })),
   ]);
   const artistGenres = new Map<string, string>();
+  const userTrackedNames = new Set<string>();
   for (const a of artistGenreRes.results) {
-    if (a.genre && a.genre !== 'Other') artistGenres.set(a.name.trim().toLowerCase(), a.genre);
+    const key = a.name.trim().toLowerCase();
+    userTrackedNames.add(key);
+    if (a.genre && a.genre !== 'Other') artistGenres.set(key, a.genre);
+    if (a.aliases_json && a.aliases_json !== '[]') {
+      try {
+        for (const al of JSON.parse(a.aliases_json) as string[]) {
+          if (al?.trim()) userTrackedNames.add(al.trim().toLowerCase());
+        }
+      } catch {
+        // ignore
+      }
+    }
   }
   for (const dj of djRes.results) {
     const key = dj.name.trim().toLowerCase();
+    userTrackedNames.add(key);
     if (!artistGenres.has(key)) artistGenres.set(key, 'Electronic / DnB');
+    if (dj.aliases_json && dj.aliases_json !== '[]') {
+      try {
+        for (const al of JSON.parse(dj.aliases_json) as string[]) {
+          if (al?.trim()) userTrackedNames.add(al.trim().toLowerCase());
+        }
+      } catch {
+        // ignore
+      }
+    }
   }
   const results = [...trackedRes.results, ...discoveryRes.results].sort((a, b) =>
     a.event_date.localeCompare(b.event_date),
@@ -784,7 +1368,7 @@ app.get('/api/concerts', async (c) => {
 
   // Read-time dedupe for any pre-existing same-date/same-city duplicates (e.g. Cancer Bats (Canada) vs (CAN),
   // CRUZE CONTROL Totara St vs Totara Street) without requiring manual DB cleanup.
-  const mapped = results.map((r) => mapConcertRow(r, artistGenres));
+  const mapped = results.map((r) => mapConcertRow(r, artistGenres, userTrackedNames));
   const seenByTitleCityDate = new Map<string, (typeof mapped)[number]>();
   const seenByFestivalId = new Map<string, (typeof mapped)[number]>();
   const dedupedConcerts: Array<(typeof mapped)[number]> = [];
@@ -1039,7 +1623,9 @@ async function rematchUpcomingConcertsForArtist(
 }
 
 app.post('/api/concerts', async (c) => {
-  const settings = await getSettings(c.env.DB, c.env);
+  const user = c.get('user');
+  if (!isAdminUser(user)) return c.json({ error: 'Admin access required to add global concerts' }, 403);
+  const settings = await getUserSettings(c.env.DB, user.id, c.env);
   const body = await c.req.json<{
     title?: string;
     venue?: string;
@@ -1142,15 +1728,25 @@ app.post('/api/concerts', async (c) => {
 });
 
 app.post('/api/concerts/:id/watchlist', async (c) => {
-  const id = c.req.param('id');
+  const user = c.get('user');
+  const id = decodeURIComponent(c.req.param('id'));
   const body = await c.req.json<{ watchlisted?: boolean }>().catch(() => ({} as { watchlisted?: boolean }));
   const nextVal = body.watchlisted ? 1 : 0;
-  await c.env.DB.prepare('UPDATE concerts SET watchlisted = ? WHERE id = ?').bind(nextVal, id).run();
+  await c.env.DB.prepare(
+    `INSERT INTO user_concert_overrides (user_id, concert_id, watchlisted, updated_at)
+     VALUES (?, ?, ?, datetime('now'))
+     ON CONFLICT(user_id, concert_id) DO UPDATE SET
+       watchlisted = excluded.watchlisted,
+       updated_at = datetime('now')`,
+  )
+    .bind(user.id, id, nextVal)
+    .run();
   return c.json({ ok: true, watchlisted: Boolean(nextVal) });
 });
 
 app.post('/api/concerts/:id/poster', async (c) => {
-  const id = c.req.param('id');
+  const user = c.get('user');
+  const id = decodeURIComponent(c.req.param('id'));
   const body = await c.req
     .json<{ preferPortrait?: boolean }>()
     .catch(() => ({} as { preferPortrait?: boolean }));
@@ -1166,14 +1762,16 @@ app.post('/api/concerts/:id/poster', async (c) => {
     }>();
   if (!existing) return c.json({ error: 'Concert not found' }, 404);
 
-  let locks: string[] = [];
-  try {
-    locks = JSON.parse(existing.locked_fields_json || '[]') as string[];
-  } catch {
-    locks = [];
-  }
-  if (locks.includes('image_url')) {
-    return c.json({ ok: true, imageUrl: existing.image_url, upgraded: false, isPortrait: false });
+  if (isAdminUser(user)) {
+    let locks: string[] = [];
+    try {
+      locks = JSON.parse(existing.locked_fields_json || '[]') as string[];
+    } catch {
+      locks = [];
+    }
+    if (locks.includes('image_url')) {
+      return c.json({ ok: true, imageUrl: existing.image_url, upgraded: false, isPortrait: false });
+    }
   }
 
   if (!isSafeExternalPosterUrl(existing.ticket_url)) {
@@ -1197,9 +1795,21 @@ app.post('/api/concerts/:id/poster', async (c) => {
       preferPortrait: Boolean(body.preferPortrait),
     });
     if (candidate && candidate.url !== existing.image_url) {
-      await c.env.DB.prepare('UPDATE concerts SET image_url = ? WHERE id = ?')
-        .bind(candidate.url, id)
-        .run();
+      if (isAdminUser(user)) {
+        await c.env.DB.prepare('UPDATE concerts SET image_url = ? WHERE id = ?')
+          .bind(candidate.url, id)
+          .run();
+      } else {
+        await c.env.DB.prepare(
+          `INSERT INTO user_concert_overrides (user_id, concert_id, custom_image_url, updated_at)
+           VALUES (?, ?, ?, datetime('now'))
+           ON CONFLICT(user_id, concert_id) DO UPDATE SET
+             custom_image_url = excluded.custom_image_url,
+             updated_at = datetime('now')`,
+        )
+          .bind(user.id, id, candidate.url)
+          .run();
+      }
       return c.json({
         ok: true,
         imageUrl: candidate.url,
@@ -1214,7 +1824,8 @@ app.post('/api/concerts/:id/poster', async (c) => {
 });
 
 app.patch('/api/concerts/:id', async (c) => {
-  const id = c.req.param('id');
+  const user = c.get('user');
+  const id = decodeURIComponent(c.req.param('id'));
   const existing = await c.env.DB.prepare('SELECT * FROM concerts WHERE id = ?')
     .bind(id)
     .first<{
@@ -1254,8 +1865,75 @@ app.patch('/api/concerts/:id', async (c) => {
     unlockAll?: boolean;
   }>();
 
+  // Locked-in design: non-admin users can only override custom_image_url in user_concert_overrides
+  if (!isAdminUser(user)) {
+    const hasGlobalField =
+      body.title !== undefined ||
+      body.venue !== undefined ||
+      body.city !== undefined ||
+      body.region !== undefined ||
+      body.date !== undefined ||
+      body.endDate !== undefined ||
+      body.time !== undefined ||
+      body.lineup !== undefined ||
+      body.ticketUrl !== undefined ||
+      body.genre !== undefined ||
+      body.matchedArtists !== undefined ||
+      body.unlockAll !== undefined;
+    if (hasGlobalField) {
+      return c.json({ error: 'Admin access required to edit global concert details' }, 403);
+    }
+    const customImageUrl =
+      body.imageUrl !== undefined
+        ? body.imageUrl && body.imageUrl.trim()
+          ? body.imageUrl.trim()
+          : null
+        : null;
+    await c.env.DB.prepare(
+      `INSERT INTO user_concert_overrides (user_id, concert_id, custom_image_url, updated_at)
+       VALUES (?, ?, ?, datetime('now'))
+       ON CONFLICT(user_id, concert_id) DO UPDATE SET
+         custom_image_url = excluded.custom_image_url,
+         updated_at = datetime('now')`,
+    )
+      .bind(user.id, id, customImageUrl)
+      .run();
+    const override = await c.env.DB.prepare(
+      'SELECT custom_image_url, watchlisted FROM user_concert_overrides WHERE user_id = ? AND concert_id = ?',
+    )
+      .bind(user.id, id)
+      .first<{ custom_image_url: string | null; watchlisted: number }>();
+    return c.json({
+      ok: true,
+      concert: {
+        id: existing.id,
+        title: existing.title,
+        matchedArtists: JSON.parse(existing.matched_artists_json || '[]') as string[],
+        lineup: existing.lineup_text || '',
+        venue: existing.venue,
+        city: existing.city,
+        region: existing.region,
+        date: existing.event_date,
+        endDate: existing.end_date || null,
+        time: existing.event_time,
+        ticketUrl: existing.ticket_url,
+        source: existing.source,
+        imageUrl: override?.custom_image_url || existing.image_url,
+        hasCustomPoster: Boolean(override?.custom_image_url),
+        genre: existing.genre || 'Other',
+        lockedFields: JSON.parse(existing.locked_fields_json || '[]') as string[],
+        watchlisted: Boolean(override?.watchlisted),
+      },
+    });
+  }
+
   if (body.unlockAll) {
     await c.env.DB.prepare("UPDATE concerts SET locked_fields_json = '[]' WHERE id = ?").bind(id).run();
+    const adminOverride = await c.env.DB.prepare(
+      'SELECT watchlisted FROM user_concert_overrides WHERE user_id = ? AND concert_id = ?',
+    )
+      .bind(user.id, id)
+      .first<{ watchlisted: number }>();
     return c.json({
       ok: true,
       concert: {
@@ -1274,7 +1952,7 @@ app.patch('/api/concerts/:id', async (c) => {
         imageUrl: existing.image_url,
         genre: existing.genre || 'Other',
         lockedFields: [],
-        watchlisted: Boolean(existing.watchlisted),
+        watchlisted: Boolean(adminOverride?.watchlisted),
       },
     });
   }
@@ -1392,6 +2070,12 @@ app.patch('/api/concerts/:id', async (c) => {
     )
     .run();
 
+  const adminOverride = await c.env.DB.prepare(
+    'SELECT watchlisted FROM user_concert_overrides WHERE user_id = ? AND concert_id = ?',
+  )
+    .bind(user.id, id)
+    .first<{ watchlisted: number }>();
+
   return c.json({
     ok: true,
     concert: {
@@ -1411,26 +2095,55 @@ app.patch('/api/concerts/:id', async (c) => {
       genre: effectiveGenre,
       genres,
       lockedFields,
-      watchlisted: Boolean(existing.watchlisted),
+      watchlisted: Boolean(adminOverride?.watchlisted),
     },
   });
 });
 
 app.post('/api/concerts/:id/hide', async (c) => {
+  const user = c.get('user');
   const id = decodeURIComponent(c.req.param('id'));
-  await c.env.DB.prepare('UPDATE concerts SET hidden = 1 WHERE id = ?').bind(id).run();
+  if (isAdminUser(user)) {
+    await c.env.DB.prepare('UPDATE concerts SET hidden = 1 WHERE id = ?').bind(id).run();
+  } else {
+    await c.env.DB.prepare(
+      `INSERT INTO user_concert_overrides (user_id, concert_id, hidden, updated_at)
+       VALUES (?, ?, 1, datetime('now'))
+       ON CONFLICT(user_id, concert_id) DO UPDATE SET
+         hidden = 1,
+         updated_at = datetime('now')`,
+    )
+      .bind(user.id, id)
+      .run();
+  }
   return c.json({ ok: true });
 });
 
 app.post('/api/concerts/:id/unhide', async (c) => {
+  const user = c.get('user');
   const id = decodeURIComponent(c.req.param('id'));
-  await c.env.DB.prepare('UPDATE concerts SET hidden = 0 WHERE id = ?').bind(id).run();
+  if (isAdminUser(user)) {
+    await c.env.DB.prepare('UPDATE concerts SET hidden = 0 WHERE id = ?').bind(id).run();
+  } else {
+    await c.env.DB.prepare(
+      `INSERT INTO user_concert_overrides (user_id, concert_id, hidden, updated_at)
+       VALUES (?, ?, 0, datetime('now'))
+       ON CONFLICT(user_id, concert_id) DO UPDATE SET
+         hidden = 0,
+         updated_at = datetime('now')`,
+    )
+      .bind(user.id, id)
+      .run();
+  }
   return c.json({ ok: true });
 });
 
 // --- Listening History ---
 app.get('/api/history', async (c) => {
-  const ratingsRes = await c.env.DB.prepare('SELECT * FROM ratings ORDER BY rated_at DESC').all<RatingRow>();
+  const user = c.get('user');
+  const ratingsRes = await c.env.DB.prepare('SELECT * FROM ratings WHERE user_id = ? ORDER BY rated_at DESC')
+    .bind(user.id)
+    .all<RatingRow>();
   const releaseIds: string[] = [];
   const videoIds: string[] = [];
   const djSetIds: string[] = [];
@@ -1559,6 +2272,7 @@ app.get('/api/history', async (c) => {
 
 // --- Instant Ratings ---
 app.put('/api/ratings/:itemId', async (c) => {
+  const user = c.get('user');
   const itemId = decodeURIComponent(c.req.param('itemId'));
   const body = await c.req.json<{ rating: number; snapshot?: Record<string, unknown> }>();
   const rating = Number(body.rating);
@@ -1567,51 +2281,82 @@ app.put('/api/ratings/:itemId', async (c) => {
   }
   const now = new Date().toISOString();
   await c.env.DB.prepare(
-    `INSERT INTO ratings (item_id, rating, rated_at, snapshot_json)
-     VALUES (?, ?, ?, ?)
-     ON CONFLICT(item_id) DO UPDATE SET
+    `INSERT INTO ratings (user_id, item_id, rating, rated_at, snapshot_json)
+     VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT(user_id, item_id) DO UPDATE SET
        rating = excluded.rating,
        rated_at = excluded.rated_at,
        snapshot_json = COALESCE(excluded.snapshot_json, ratings.snapshot_json)`,
   )
-    .bind(itemId, rating, now, body.snapshot ? JSON.stringify(body.snapshot) : null)
+    .bind(user.id, itemId, rating, now, body.snapshot ? JSON.stringify(body.snapshot) : null)
     .run();
   return c.json({ ok: true, itemId, rating, ratedAt: now });
 });
 
 app.delete('/api/ratings/:itemId', async (c) => {
+  const user = c.get('user');
   const itemId = decodeURIComponent(c.req.param('itemId'));
-  await c.env.DB.prepare('DELETE FROM ratings WHERE item_id = ?').bind(itemId).run();
+  await c.env.DB.prepare('DELETE FROM ratings WHERE user_id = ? AND item_id = ?')
+    .bind(user.id, itemId)
+    .run();
   return c.json({ ok: true });
 });
 
 // --- Instant Hide / Unhide ---
 app.post('/api/hide', async (c) => {
+  const user = c.get('user');
   const body = await c.req.json<{ kind: 'release_id' | 'video_rejected'; value: string }>();
   if (!body.kind || !body.value) return c.json({ error: 'Missing kind or value' }, 400);
-  await c.env.DB.prepare('INSERT OR IGNORE INTO blacklist (kind, value) VALUES (?, ?)')
-    .bind(body.kind, body.value)
+  await c.env.DB.prepare('INSERT OR IGNORE INTO blacklist (user_id, kind, value) VALUES (?, ?, ?)')
+    .bind(user.id, body.kind, body.value)
     .run();
   return c.json({ ok: true });
 });
 
 app.post('/api/unhide', async (c) => {
+  const user = c.get('user');
   const body = await c.req.json<{ kind: 'release_id' | 'video_rejected'; value: string }>();
   if (!body.kind || !body.value) return c.json({ error: 'Missing kind or value' }, 400);
-  await c.env.DB.prepare('DELETE FROM blacklist WHERE kind = ? AND value = ?')
-    .bind(body.kind, body.value)
+  await c.env.DB.prepare('DELETE FROM blacklist WHERE user_id = ? AND kind = ? AND value = ?')
+    .bind(user.id, body.kind, body.value)
     .run();
   return c.json({ ok: true });
 });
 
 // --- Manage Data ---
 app.get('/api/manage', async (c) => {
-  const settings = await getSettings(c.env.DB, c.env);
-  const [artistsRes, reviewVideosRes, sourcesRes, hiddenCountRow, syncRunsRes] =
-    await Promise.all([
-      c.env.DB.prepare(
-        'SELECT mbid, name, aliases_json, lastfm_scrobbles, manual_tracking, active, mb_checked_at, deezer_checked_at, COALESCE(no_youtube_channel, 0) AS no_youtube_channel FROM artists ORDER BY name COLLATE NOCASE ASC',
-      ).all<ArtistRow>(),
+  const user = c.get('user');
+  const isAdmin = isAdminUser(user);
+  const [settings, registrationMode, artistsRes, hiddenCountRow, vapidKeys] = await Promise.all([
+    getUserSettings(c.env.DB, user.id, c.env),
+    getRegistrationMode(c.env.DB),
+    c.env.DB.prepare(
+      `SELECT a.mbid, a.name, a.aliases_json, COALESCE(ua.lastfm_scrobbles, a.lastfm_scrobbles) AS lastfm_scrobbles,
+              ua.manual_tracking, ua.active, a.mb_checked_at, a.deezer_checked_at,
+              COALESCE(a.no_youtube_channel, 0) AS no_youtube_channel
+       FROM user_artists ua
+       INNER JOIN artists a ON a.mbid = ua.artist_mbid
+       WHERE ua.user_id = ?
+       ORDER BY a.name COLLATE NOCASE ASC`,
+    )
+      .bind(user.id)
+      .all<ArtistRow>(),
+    c.env.DB.prepare(
+      "SELECT COUNT(*) AS c FROM blacklist WHERE user_id = ? AND kind IN ('release_id', 'video_rejected')",
+    )
+      .bind(user.id)
+      .first<{ c: number }>(),
+    ensureVapidKeys(c.env.DB),
+  ]);
+
+  let reviewVideosRes: { results: VideoRow[] } = { results: [] };
+  let sourcesRes: { results: VideoSourceRow[] } = { results: [] };
+  let syncRunsRes: { results: unknown[] } = { results: [] };
+  let ytKeyVal: string | null = null;
+  let tmKeyVal: string | null = null;
+
+  if (isAdmin) {
+    [reviewVideosRes, sourcesRes, syncRunsRes, ytKeyVal, tmKeyVal] = await Promise.all([
       c.env.DB.prepare("SELECT * FROM videos WHERE status = 'review' ORDER BY published_at DESC LIMIT 80").all<VideoRow>(),
       c.env.DB.prepare(
         `SELECT channel_id, handle, kind, artist_names_json, enabled, discovered, status, channel_name,
@@ -1621,23 +2366,19 @@ app.get('/api/manage', async (c) => {
          ORDER BY CASE COALESCE(status, 'approved') WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END,
                   COALESCE(last_checked_at, '') DESC`,
       ).all<VideoSourceRow>(),
-      c.env.DB.prepare("SELECT COUNT(*) AS c FROM blacklist WHERE kind IN ('release_id', 'video_rejected')").first<{
-        c: number;
-      }>(),
       c.env.DB.prepare('SELECT * FROM sync_runs ORDER BY started_at DESC LIMIT 6').all(),
+      getSettingValue(c.env.DB, 'youtube_api_key'),
+      getSettingValue(c.env.DB, 'ticketmaster_api_key'),
     ]);
-
-  const [ytKeyVal, tmKeyVal, vapidKeys] = await Promise.all([
-    getSettingValue(c.env.DB, 'youtube_api_key'),
-    getSettingValue(c.env.DB, 'ticketmaster_api_key'),
-    ensureVapidKeys(c.env.DB),
-  ]);
+  }
 
   return c.json({
+    user,
+    registrationMode: isAdmin ? registrationMode : undefined,
     settings,
     vapidPublicKey: c.env.VAPID_PUBLIC_KEY || vapidKeys.publicKey,
-    hasYoutubeKey: Boolean(c.env.YOUTUBE_API_KEY || ytKeyVal),
-    hasTicketmasterKey: Boolean(tmKeyVal),
+    hasYoutubeKey: isAdmin ? Boolean(c.env.YOUTUBE_API_KEY || ytKeyVal) : false,
+    hasTicketmasterKey: isAdmin ? Boolean(tmKeyVal) : false,
     artists: artistsRes.results.map((a) => {
       let aliases: string[] = [];
       try {
@@ -1721,22 +2462,27 @@ app.get('/api/manage', async (c) => {
 });
 
 app.get('/api/manage/hidden', async (c) => {
+  const user = c.get('user');
   const [hiddenReleasesRes, hiddenVideosRes] = await Promise.all([
     c.env.DB.prepare(
       `SELECT b.value AS id, r.title, r.artist, r.release_date
        FROM blacklist b
        LEFT JOIN releases r ON r.id = b.value
-       WHERE b.kind = 'release_id'
+       WHERE b.user_id = ? AND b.kind = 'release_id'
        ORDER BY b.created_at DESC`,
-    ).all(),
+    )
+      .bind(user.id)
+      .all(),
     c.env.DB.prepare(
       `SELECT b.value AS id, v.title, v.channel_name, v.published_at
        FROM blacklist b
        LEFT JOIN videos v ON v.id = b.value
-       WHERE b.kind = 'video_rejected'
+       WHERE b.user_id = ? AND b.kind = 'video_rejected'
        ORDER BY b.created_at DESC
        LIMIT 100`,
-    ).all(),
+    )
+      .bind(user.id)
+      .all(),
   ]);
   return c.json({
     hiddenReleases: hiddenReleasesRes.results,
@@ -1744,8 +2490,9 @@ app.get('/api/manage/hidden', async (c) => {
   });
 });
 
-// --- Artist YouTube Channel Review & Manual Mapping ---
+// --- Artist YouTube Channel Review & Manual Mapping (Admin Only) ---
 app.post('/api/manage/video-sources/:channelId/review', async (c) => {
+  if (!isAdminUser(c.get('user'))) return c.json({ error: 'Admin access required' }, 403);
   const channelId = decodeURIComponent(c.req.param('channelId'));
   const body = await c.req.json<{ action: 'approve' | 'reject' }>();
   if (body.action === 'approve') {
@@ -1784,6 +2531,7 @@ app.post('/api/manage/video-sources/:channelId/review', async (c) => {
 });
 
 app.post('/api/manage/video-sources/set-artist', async (c) => {
+  if (!isAdminUser(c.get('user'))) return c.json({ error: 'Admin access required' }, 403);
   const body = await c.req.json<{
     kind?: 'artist' | 'label';
     artistName?: string;
@@ -1879,6 +2627,8 @@ app.get('/api/search/artists', async (c) => {
 });
 
 app.patch('/api/artists/:mbid/aliases', async (c) => {
+  const user = c.get('user');
+  if (!isAdminUser(user)) return c.json({ error: 'Admin access required' }, 403);
   const mbid = c.req.param('mbid');
   const body = await c.req.json<{ aliases?: string[] }>().catch(() => ({ aliases: [] }));
   const cleaned = [...new Set((body.aliases || []).map((a) => a.trim()).filter(Boolean))];
@@ -1889,13 +2639,14 @@ app.patch('/api/artists/:mbid/aliases', async (c) => {
     .bind(mbid)
     .first<{ name: string }>();
   if (row?.name) {
-    const settings = await getSettings(c.env.DB, c.env);
+    const settings = await getUserSettings(c.env.DB, user.id, c.env);
     await rematchUpcomingConcertsForArtist(c.env.DB, row.name, cleaned, settings.timezone).catch(() => 0);
   }
   return c.json({ ok: true, aliases: cleaned });
 });
 
 app.patch('/api/artists/:mbid/no-youtube', async (c) => {
+  if (!isAdminUser(c.get('user'))) return c.json({ error: 'Admin access required' }, 403);
   const mbid = c.req.param('mbid');
   const body = await c.req.json<{ noYoutube?: boolean }>().catch(() => ({ noYoutube: true }));
   const val = body.noYoutube ? 1 : 0;
@@ -1906,6 +2657,7 @@ app.patch('/api/artists/:mbid/no-youtube', async (c) => {
 });
 
 app.post('/api/artists', async (c) => {
+  const user = c.get('user');
   const body = await c.req.json<{ mbid: string; name: string; aliases?: string[] }>();
   if (!body.mbid || !body.name) return c.json({ error: 'mbid and name required' }, 400);
 
@@ -1939,17 +2691,21 @@ app.post('/api/artists', async (c) => {
     mergedAliases.push(cleaned);
   }
 
-  await c.env.DB.prepare(
-    `INSERT INTO artists (mbid, name, aliases_json, manual_tracking, active)
-     VALUES (?, ?, ?, 1, 1)
-     ON CONFLICT(mbid) DO UPDATE SET active = 1, manual_tracking = 1, name = excluded.name, aliases_json = excluded.aliases_json`,
-  )
-    .bind(body.mbid, body.name, JSON.stringify(mergedAliases))
-    .run();
-
-  await c.env.DB.prepare("DELETE FROM blacklist WHERE kind IN ('artist_mbid', 'artist_name') AND (value = ? OR LOWER(value) = LOWER(?))")
-    .bind(body.mbid, body.name)
-    .run();
+  await c.env.DB.batch([
+    c.env.DB.prepare(
+      `INSERT INTO artists (mbid, name, aliases_json, manual_tracking, active)
+       VALUES (?, ?, ?, 1, 1)
+       ON CONFLICT(mbid) DO UPDATE SET active = 1, name = excluded.name, aliases_json = excluded.aliases_json`,
+    ).bind(body.mbid, body.name, JSON.stringify(mergedAliases)),
+    c.env.DB.prepare(
+      `INSERT INTO user_artists (user_id, artist_mbid, manual_tracking, active)
+       VALUES (?, ?, 1, 1)
+       ON CONFLICT(user_id, artist_mbid) DO UPDATE SET active = 1, manual_tracking = 1`,
+    ).bind(user.id, body.mbid),
+    c.env.DB.prepare(
+      "DELETE FROM blacklist WHERE user_id = ? AND kind IN ('artist_mbid', 'artist_name') AND (value = ? OR LOWER(value) = LOWER(?))",
+    ).bind(user.id, body.mbid, body.name),
+  ]);
 
   const artist = await c.env.DB.prepare('SELECT * FROM artists WHERE mbid = ?')
     .bind(body.mbid)
@@ -1960,12 +2716,13 @@ app.post('/api/artists', async (c) => {
     const res = await syncSingleArtist(c.env, artist);
     found = res.found;
   }
-  const settings = await getSettings(c.env.DB, c.env);
+  const settings = await getUserSettings(c.env.DB, user.id, c.env);
   await rematchUpcomingConcertsForArtist(c.env.DB, body.name, mergedAliases, settings.timezone).catch(() => 0);
   return c.json({ ok: true, found, aliases: mergedAliases });
 });
 
 app.post('/api/artists/dedupe', async (c) => {
+  if (!isAdminUser(c.get('user'))) return c.json({ error: 'Admin access required' }, 403);
   const { results } = await c.env.DB.prepare(
     'SELECT mbid, name, active, manual_tracking, lastfm_scrobbles FROM artists ORDER BY active DESC, COALESCE(lastfm_scrobbles, 0) DESC, manual_tracking DESC',
   ).all<Pick<ArtistRow, 'mbid' | 'name' | 'active' | 'manual_tracking' | 'lastfm_scrobbles'>>();
@@ -1989,6 +2746,7 @@ app.post('/api/artists/dedupe', async (c) => {
 });
 
 app.patch('/api/artists/:mbid', async (c) => {
+  const user = c.get('user');
   const mbid = c.req.param('mbid');
   const body = await c.req.json<{ active: boolean }>();
   const artist = await c.env.DB.prepare('SELECT name FROM artists WHERE mbid = ?')
@@ -1996,49 +2754,64 @@ app.patch('/api/artists/:mbid', async (c) => {
     .first<{ name: string }>();
   if (!artist) return c.json({ error: 'Artist not found' }, 404);
 
-  await c.env.DB.prepare('UPDATE artists SET active = ?, manual_tracking = ? WHERE mbid = ?')
-    .bind(body.active ? 1 : 0, body.active ? 1 : 0, mbid)
+  await c.env.DB.prepare(
+    `INSERT INTO user_artists (user_id, artist_mbid, manual_tracking, active)
+     VALUES (?, ?, ?, ?)
+     ON CONFLICT(user_id, artist_mbid) DO UPDATE SET active = excluded.active, manual_tracking = excluded.manual_tracking`,
+  )
+    .bind(user.id, mbid, body.active ? 1 : 0, body.active ? 1 : 0)
     .run();
 
   if (body.active) {
-    await c.env.DB.prepare("DELETE FROM blacklist WHERE (kind = 'artist_mbid' AND value = ?) OR (kind = 'artist_name' AND LOWER(value) = LOWER(?))")
-      .bind(mbid, artist.name)
+    await c.env.DB.prepare(
+      "DELETE FROM blacklist WHERE user_id = ? AND ((kind = 'artist_mbid' AND value = ?) OR (kind = 'artist_name' AND LOWER(value) = LOWER(?)))",
+    )
+      .bind(user.id, mbid, artist.name)
       .run();
   } else {
     await c.env.DB.batch([
-      c.env.DB.prepare("INSERT OR IGNORE INTO blacklist (kind, value) VALUES ('artist_mbid', ?)").bind(mbid),
-      c.env.DB.prepare("INSERT OR IGNORE INTO blacklist (kind, value) VALUES ('artist_name', ?)").bind(artist.name),
+      c.env.DB.prepare("INSERT OR IGNORE INTO blacklist (user_id, kind, value) VALUES (?, 'artist_mbid', ?)").bind(
+        user.id,
+        mbid,
+      ),
+      c.env.DB.prepare("INSERT OR IGNORE INTO blacklist (user_id, kind, value) VALUES (?, 'artist_name', ?)").bind(
+        user.id,
+        artist.name,
+      ),
     ]);
   }
+  await syncArtistActiveFlag(c.env.DB, mbid);
   return c.json({ ok: true });
 });
 
-// --- Video Review Queue ---
+// --- Video Review Queue (Admin Only) ---
 app.post('/api/videos/:id/decision', async (c) => {
+  if (!isAdminUser(c.get('user'))) return c.json({ error: 'Admin access required' }, 403);
   const id = c.req.param('id');
   const body = await c.req.json<{ decision: 'approve' | 'reject' }>();
   if (body.decision === 'approve') {
     await c.env.DB.batch([
       c.env.DB.prepare("UPDATE videos SET status = 'approved', reason = 'Approved in review queue' WHERE id = ?").bind(id),
-      c.env.DB.prepare("INSERT OR IGNORE INTO blacklist (kind, value) VALUES ('video_approved', ?)").bind(id),
-      c.env.DB.prepare("DELETE FROM blacklist WHERE kind = 'video_rejected' AND value = ?").bind(id),
+      c.env.DB.prepare("INSERT OR IGNORE INTO blacklist (user_id, kind, value) VALUES ('__global__', 'video_approved', ?)").bind(id),
+      c.env.DB.prepare("DELETE FROM blacklist WHERE user_id = '__global__' AND kind = 'video_rejected' AND value = ?").bind(id),
     ]);
   } else {
     await c.env.DB.batch([
       c.env.DB.prepare("UPDATE videos SET status = 'rejected' WHERE id = ?").bind(id),
-      c.env.DB.prepare("INSERT OR IGNORE INTO blacklist (kind, value) VALUES ('video_rejected', ?)").bind(id),
+      c.env.DB.prepare("INSERT OR IGNORE INTO blacklist (user_id, kind, value) VALUES ('__global__', 'video_rejected', ?)").bind(id),
     ]);
   }
   return c.json({ ok: true });
 });
 
 app.post('/api/videos/bulk-reject', async (c) => {
+  if (!isAdminUser(c.get('user'))) return c.json({ error: 'Admin access required' }, 403);
   const body = await c.req.json<{ ids: string[] }>();
   const ids = (body.ids || []).slice(0, 100);
   if (ids.length === 0) return c.json({ ok: true });
   const stmts = ids.flatMap((id) => [
     c.env.DB.prepare("UPDATE videos SET status = 'rejected' WHERE id = ?").bind(id),
-    c.env.DB.prepare("INSERT OR IGNORE INTO blacklist (kind, value) VALUES ('video_rejected', ?)").bind(id),
+    c.env.DB.prepare("INSERT OR IGNORE INTO blacklist (user_id, kind, value) VALUES ('__global__', 'video_rejected', ?)").bind(id),
   ]);
   for (let i = 0; i < stmts.length; i += 40) {
     await c.env.DB.batch(stmts.slice(i, i + 40));
@@ -2046,11 +2819,11 @@ app.post('/api/videos/bulk-reject', async (c) => {
   return c.json({ ok: true, rejected: ids.length });
 });
 
-// --- Settings ---
+// --- Per-User Settings ---
 app.patch('/api/settings', async (c) => {
+  const user = c.get('user');
   const body = await c.req.json<Record<string, string | number | boolean>>();
   const allowed = new Set([
-    'app_name',
     'feed_title',
     'timezone',
     'date_format',
@@ -2069,29 +2842,32 @@ app.patch('/api/settings', async (c) => {
     'concert_city',
     'concert_region',
     'concert_country',
-    'concerts_feed_url',
   ]);
   const stmts: D1PreparedStatement[] = [];
   for (const [key, value] of Object.entries(body)) {
     if (!allowed.has(key)) continue;
     stmts.push(
-      c.env.DB.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)').bind(key, String(value)),
+      c.env.DB.prepare('INSERT OR REPLACE INTO user_settings (user_id, key, value) VALUES (?, ?, ?)').bind(
+        user.id,
+        key,
+        String(value),
+      ),
     );
   }
   if (stmts.length > 0) {
     await c.env.DB.batch(stmts);
-    invalidateSettingsCache(c.env.DB);
+    invalidateUserSettingsCache(c.env.DB, user.id);
   }
-  const settings = await getSettings(c.env.DB, c.env);
+  const settings = await getUserSettings(c.env.DB, user.id, c.env);
   return c.json({ ok: true, settings });
 });
 
-// --- Update API Keys & Password from the UI ---
+// --- Update System API Keys (Admin Only) ---
 app.patch('/api/secrets', async (c) => {
+  if (!isAdminUser(c.get('user'))) return c.json({ error: 'Admin access required' }, 403);
   const body = await c.req.json<{
     youtubeApiKey?: string;
     ticketmasterApiKey?: string;
-    newPassword?: string;
   }>();
   const stmts: D1PreparedStatement[] = [];
   if (typeof body.youtubeApiKey === 'string') {
@@ -2116,12 +2892,6 @@ app.patch('/api/secrets', async (c) => {
       stmts.push(c.env.DB.prepare("DELETE FROM settings WHERE key = 'ticketmaster_api_key'"));
     }
   }
-  if (body.newPassword && body.newPassword.length >= 4) {
-    const hashed = await hashPassword(body.newPassword);
-    stmts.push(
-      c.env.DB.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('app_password_hash', ?)").bind(hashed),
-    );
-  }
   if (stmts.length > 0) {
     await c.env.DB.batch(stmts);
     invalidateSettingsCache(c.env.DB);
@@ -2131,22 +2901,59 @@ app.patch('/api/secrets', async (c) => {
 
 // --- DJ Full Sets Tracker ---
 app.get('/api/dj-sets', async (c) => {
-  const [settings, hasYtKey, setsRes, djsRes, channelsRes, ratingsRes] = await Promise.all([
-    getSettings(c.env.DB, c.env),
+  const user = c.get('user');
+  const [settings, bl, hasYtKey, setsRes, djsRes, channelsRes, ratingsRes] = await Promise.all([
+    getUserSettings(c.env.DB, user.id, c.env),
+    getBlacklistSets(c.env.DB, user.id),
     getYoutubeApiKey(c.env).then((k) => Boolean(k)),
     c.env.DB.prepare('SELECT * FROM dj_sets WHERE hidden = 0 ORDER BY published_at DESC LIMIT 300').all<DjSetRow>(),
-    c.env.DB.prepare('SELECT * FROM dj_artists ORDER BY LOWER(name) ASC').all<DjArtistRow>(),
+    c.env.DB.prepare(
+      `SELECT d.*, ud.active AS user_active
+       FROM user_dj_artists ud
+       INNER JOIN dj_artists d ON d.id = ud.dj_id
+       WHERE ud.user_id = ?
+       ORDER BY LOWER(d.name) ASC`,
+    )
+      .bind(user.id)
+      .all<DjArtistRow & { user_active: number }>(),
     c.env.DB.prepare('SELECT * FROM dj_channels ORDER BY LOWER(name) ASC').all<DjChannelRow>(),
-    c.env.DB.prepare("SELECT item_id, rating FROM ratings WHERE item_id LIKE 'djset:%'").all<{
-      item_id: string;
-      rating: number;
-    }>(),
+    c.env.DB.prepare("SELECT item_id, rating FROM ratings WHERE user_id = ? AND item_id LIKE 'djset:%'")
+      .bind(user.id)
+      .all<{ item_id: string; rating: number }>(),
   ]);
 
   const ratingMap = new Map(ratingsRes.results.map((r) => [r.item_id, r.rating]));
+  const userDjNames = new Set<string>();
+  for (const d of djsRes.results) {
+    if (!d.user_active) continue;
+    if (d.name?.trim()) userDjNames.add(d.name.trim().toLowerCase());
+    try {
+      for (const al of JSON.parse(d.aliases_json || '[]') as string[]) {
+        if (al?.trim()) userDjNames.add(al.trim().toLowerCase());
+      }
+    } catch {
+      // ignore
+    }
+  }
+  const openChannels = new Set(
+    channelsRes.results
+      .filter((ch) => ch.enabled && (ch.filter_mode === 'all' || ch.filter_mode === 'tracked_or_genres'))
+      .map((ch) => ch.channel_id),
+  );
 
   return c.json({
-    sets: setsRes.results.map((s) => formatDjSetRow(s, ratingMap.get(`djset:${s.id}`) || 0)),
+    sets: setsRes.results
+      .filter((s) => !bl.djSetHidden.has(s.id))
+      .filter((s) => {
+        if (openChannels.has(s.channel_id)) return true;
+        try {
+          const matched = JSON.parse(s.matched_djs_json || '[]') as string[];
+          return matched.some((n) => userDjNames.has(n.trim().toLowerCase()));
+        } catch {
+          return false;
+        }
+      })
+      .map((s) => formatDjSetRow(s, ratingMap.get(`djset:${s.id}`) || 0)),
     djs: djsRes.results.map((d) => ({
       id: d.id,
       name: d.name,
@@ -2155,7 +2962,7 @@ app.get('/api/dj-sets', async (c) => {
       youtubeChannelId: d.youtube_channel_id,
       youtubeChannelName: d.youtube_channel_name,
       defaultGenres: JSON.parse(d.default_genres_json || '[]') as string[],
-      active: Boolean(d.active),
+      active: Boolean(d.user_active),
       lastCheckedAt: d.last_checked_at,
     })),
     channels: channelsRes.results.map((ch) => ({
@@ -2200,6 +3007,7 @@ app.post('/api/dj-sets/inspect', async (c) => {
 });
 
 app.post('/api/dj-sets/smart-add', async (c) => {
+  const user = c.get('user');
   const body = await c.req.json<{
     djs?: Array<{
       id?: string;
@@ -2272,11 +3080,16 @@ app.post('/api/dj-sets/smart-add', async (c) => {
         dj.youtubeChannelName || null,
         JSON.stringify(dj.defaultGenres || []),
       ),
+      c.env.DB.prepare(
+        `INSERT INTO user_dj_artists (user_id, dj_id, active)
+         VALUES (?, ?, 1)
+         ON CONFLICT(user_id, dj_id) DO UPDATE SET active = 1`,
+      ).bind(user.id, id),
     );
     if (dj.youtubeChannelId?.startsWith('UC')) channelsToScan.push(dj.youtubeChannelId);
   }
 
-  if (body.channel?.channelId?.startsWith('UC')) {
+  if (body.channel?.channelId?.startsWith('UC') && isAdminUser(user)) {
     const ch = body.channel;
     stmts.push(
       c.env.DB.prepare(
@@ -2357,6 +3170,7 @@ app.post('/api/dj-sets/smart-add', async (c) => {
 });
 
 app.post('/api/dj-sets/djs', async (c) => {
+  const user = c.get('user');
   const body = await c.req.json<{
     name: string;
     aliases?: string[];
@@ -2369,26 +3183,31 @@ app.post('/api/dj-sets/djs', async (c) => {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '') || `dj-${Date.now()}`;
-  await c.env.DB.prepare(
-    `INSERT INTO dj_artists (id, name, aliases_json, youtube_channel_id, default_genres_json, active)
-     VALUES (?, ?, ?, ?, ?, 1)
-     ON CONFLICT(id) DO UPDATE SET
-       active = 1,
-       name = excluded.name,
-       aliases_json = excluded.aliases_json,
-       youtube_channel_id = COALESCE(excluded.youtube_channel_id, dj_artists.youtube_channel_id),
-       default_genres_json = excluded.default_genres_json`,
-  )
-    .bind(
+  await c.env.DB.batch([
+    c.env.DB.prepare(
+      `INSERT INTO dj_artists (id, name, aliases_json, youtube_channel_id, default_genres_json, active)
+       VALUES (?, ?, ?, ?, ?, 1)
+       ON CONFLICT(id) DO UPDATE SET
+         active = 1,
+         name = excluded.name,
+         aliases_json = CASE WHEN excluded.aliases_json != '[]' THEN excluded.aliases_json ELSE dj_artists.aliases_json END,
+         youtube_channel_id = COALESCE(excluded.youtube_channel_id, dj_artists.youtube_channel_id),
+         default_genres_json = CASE WHEN excluded.default_genres_json != '[]' THEN excluded.default_genres_json ELSE dj_artists.default_genres_json END`,
+    ).bind(
       id,
       body.name.trim(),
       JSON.stringify(body.aliases || []),
       body.youtubeChannelId || null,
       JSON.stringify(body.defaultGenres || []),
-    )
-    .run();
+    ),
+    c.env.DB.prepare(
+      `INSERT INTO user_dj_artists (user_id, dj_id, active)
+       VALUES (?, ?, 1)
+       ON CONFLICT(user_id, dj_id) DO UPDATE SET active = 1`,
+    ).bind(user.id, id),
+  ]);
   await reclassifyAllDjSets(c.env.DB).catch(() => 0);
-  const settings = await getSettings(c.env.DB, c.env);
+  const settings = await getUserSettings(c.env.DB, user.id, c.env);
   await rematchUpcomingConcertsForArtist(c.env.DB, body.name.trim(), body.aliases || [], settings.timezone).catch(
     () => 0,
   );
@@ -2396,6 +3215,7 @@ app.post('/api/dj-sets/djs', async (c) => {
 });
 
 app.patch('/api/dj-sets/djs/:id', async (c) => {
+  const user = c.get('user');
   const id = c.req.param('id');
   const body = await c.req.json<{
     active?: boolean;
@@ -2406,22 +3226,38 @@ app.patch('/api/dj-sets/djs/:id', async (c) => {
   const existing = await c.env.DB.prepare('SELECT * FROM dj_artists WHERE id = ?').bind(id).first<DjArtistRow>();
   if (!existing) return c.json({ error: 'DJ not found' }, 404);
 
-  await c.env.DB.prepare(
-    `UPDATE dj_artists SET
-      active = ?,
-      aliases_json = ?,
-      default_genres_json = ?,
-      youtube_channel_id = ?
-     WHERE id = ?`,
-  )
-    .bind(
-      body.active !== undefined ? (body.active ? 1 : 0) : existing.active,
-      body.aliases !== undefined ? JSON.stringify(body.aliases) : existing.aliases_json,
-      body.defaultGenres !== undefined ? JSON.stringify(body.defaultGenres) : existing.default_genres_json,
-      body.youtubeChannelId !== undefined ? body.youtubeChannelId : existing.youtube_channel_id,
-      id,
+  if (body.active !== undefined) {
+    await c.env.DB.prepare(
+      `INSERT INTO user_dj_artists (user_id, dj_id, active)
+       VALUES (?, ?, ?)
+       ON CONFLICT(user_id, dj_id) DO UPDATE SET active = excluded.active`,
     )
-    .run();
+      .bind(user.id, id, body.active ? 1 : 0)
+      .run();
+    await syncDjArtistActiveFlag(c.env.DB, id);
+  }
+
+  const hasSharedEdit =
+    body.aliases !== undefined || body.defaultGenres !== undefined || body.youtubeChannelId !== undefined;
+  if (hasSharedEdit) {
+    if (!isAdminUser(user)) {
+      return c.json({ error: 'Admin access required to edit shared DJ metadata' }, 403);
+    }
+    await c.env.DB.prepare(
+      `UPDATE dj_artists SET
+        aliases_json = ?,
+        default_genres_json = ?,
+        youtube_channel_id = ?
+       WHERE id = ?`,
+    )
+      .bind(
+        body.aliases !== undefined ? JSON.stringify(body.aliases) : existing.aliases_json,
+        body.defaultGenres !== undefined ? JSON.stringify(body.defaultGenres) : existing.default_genres_json,
+        body.youtubeChannelId !== undefined ? body.youtubeChannelId : existing.youtube_channel_id,
+        id,
+      )
+      .run();
+  }
 
   if (body.defaultGenres !== undefined || body.aliases !== undefined || body.active !== undefined) {
     await reclassifyAllDjSets(c.env.DB).catch(() => 0);
@@ -2438,20 +3274,33 @@ app.patch('/api/dj-sets/djs/:id', async (c) => {
         nextAliases = [];
       }
     }
-    const settings = await getSettings(c.env.DB, c.env);
+    const settings = await getUserSettings(c.env.DB, user.id, c.env);
     await rematchUpcomingConcertsForArtist(c.env.DB, existing.name, nextAliases, settings.timezone).catch(() => 0);
   }
   return c.json({ ok: true });
 });
 
 app.delete('/api/dj-sets/djs/:id', async (c) => {
+  const user = c.get('user');
   const id = c.req.param('id');
-  await c.env.DB.prepare('DELETE FROM dj_artists WHERE id = ?').bind(id).run();
+  await c.env.DB.prepare('DELETE FROM user_dj_artists WHERE user_id = ? AND dj_id = ?')
+    .bind(user.id, id)
+    .run();
+  await syncDjArtistActiveFlag(c.env.DB, id);
+  if (isAdminUser(user)) {
+    const remaining = await c.env.DB.prepare('SELECT 1 AS ok FROM user_dj_artists WHERE dj_id = ? LIMIT 1')
+      .bind(id)
+      .first<{ ok: number }>();
+    if (!remaining) {
+      await c.env.DB.prepare('DELETE FROM dj_artists WHERE id = ?').bind(id).run();
+    }
+  }
   await reclassifyAllDjSets(c.env.DB).catch(() => 0);
   return c.json({ ok: true });
 });
 
 app.post('/api/dj-sets/djs/:id/backfill', async (c) => {
+  if (!isAdminUser(c.get('user'))) return c.json({ error: 'Admin access required' }, 403);
   const id = c.req.param('id');
   try {
     const res = await backfillDjSetsForArtist(c.env, id);
@@ -2462,6 +3311,7 @@ app.post('/api/dj-sets/djs/:id/backfill', async (c) => {
 });
 
 app.post('/api/dj-sets/channels/starter', async (c) => {
+  if (!isAdminUser(c.get('user'))) return c.json({ error: 'Admin access required' }, 403);
   const body = await c.req.json<{ keys?: string[] }>().catch(() => ({} as { keys?: string[] }));
   const apiKey = await getYoutubeApiKey(c.env);
   const res = await seedStarterDjChannels(c.env.DB, body.keys, apiKey);
@@ -2469,6 +3319,7 @@ app.post('/api/dj-sets/channels/starter', async (c) => {
 });
 
 app.patch('/api/dj-sets/channels/:channelId', async (c) => {
+  if (!isAdminUser(c.get('user'))) return c.json({ error: 'Admin access required' }, 403);
   const channelId = c.req.param('channelId');
   const body = await c.req.json<{
     enabled?: boolean;
@@ -2501,12 +3352,14 @@ app.patch('/api/dj-sets/channels/:channelId', async (c) => {
 });
 
 app.delete('/api/dj-sets/channels/:channelId', async (c) => {
+  if (!isAdminUser(c.get('user'))) return c.json({ error: 'Admin access required' }, 403);
   const channelId = c.req.param('channelId');
   await c.env.DB.prepare('DELETE FROM dj_channels WHERE channel_id = ?').bind(channelId).run();
   return c.json({ ok: true });
 });
 
 app.post('/api/dj-sets/channels/:channelId/backfill', async (c) => {
+  if (!isAdminUser(c.get('user'))) return c.json({ error: 'Admin access required' }, 403);
   const channelId = c.req.param('channelId');
   try {
     const res = await backfillDjSetsForChannel(c.env, channelId, 150);
@@ -2517,35 +3370,66 @@ app.post('/api/dj-sets/channels/:channelId/backfill', async (c) => {
 });
 
 app.post('/api/dj-sets/:id/hide', async (c) => {
+  const user = c.get('user');
   const id = c.req.param('id');
-  await c.env.DB.prepare('UPDATE dj_sets SET hidden = 1 WHERE id = ?').bind(id).run();
+  if (isAdminUser(user)) {
+    await c.env.DB.prepare('UPDATE dj_sets SET hidden = 1 WHERE id = ?').bind(id).run();
+  } else {
+    await c.env.DB.prepare("INSERT OR IGNORE INTO blacklist (user_id, kind, value) VALUES (?, 'dj_set_hidden', ?)")
+      .bind(user.id, id)
+      .run();
+  }
   return c.json({ ok: true });
 });
 
 app.post('/api/dj-sets/:id/unhide', async (c) => {
+  const user = c.get('user');
   const id = c.req.param('id');
-  await c.env.DB.prepare('UPDATE dj_sets SET hidden = 0 WHERE id = ?').bind(id).run();
+  if (isAdminUser(user)) {
+    await c.env.DB.prepare('UPDATE dj_sets SET hidden = 0 WHERE id = ?').bind(id).run();
+  } else {
+    await c.env.DB.prepare("DELETE FROM blacklist WHERE user_id = ? AND kind = 'dj_set_hidden' AND value = ?")
+      .bind(user.id, id)
+      .run();
+  }
   return c.json({ ok: true });
 });
 
 app.post('/api/dj-sets/reclassify', async (c) => {
+  if (!isAdminUser(c.get('user'))) return c.json({ error: 'Admin access required' }, 403);
   const updated = await reclassifyAllDjSets(c.env.DB);
   return c.json({ ok: true, updated });
 });
 
 // --- Band Full Sets Tracker (Pro-Shot Live Concerts for tracked artists) ---
 app.get('/api/band-sets', async (c) => {
-  const [hasYtKey, setsRes, channelsRes, djsRes, ratingsRes] = await Promise.all([
+  const user = c.get('user');
+  const [bl, hasYtKey, setsRes, channelsRes, djsRes, artistsRes, ratingsRes] = await Promise.all([
+    getBlacklistSets(c.env.DB, user.id),
     getYoutubeApiKey(c.env).then((k) => Boolean(k)),
     c.env.DB.prepare('SELECT * FROM band_sets WHERE hidden = 0 ORDER BY published_at DESC LIMIT 300').all<BandSetRow>(),
     c.env.DB.prepare('SELECT * FROM band_channels ORDER BY LOWER(name) ASC').all<BandChannelRow>(),
-    c.env.DB.prepare('SELECT name, aliases_json FROM dj_artists WHERE active = 1')
+    c.env.DB.prepare(
+      `SELECT d.name, d.aliases_json
+       FROM user_dj_artists ud
+       INNER JOIN dj_artists d ON d.id = ud.dj_id
+       WHERE ud.user_id = ? AND ud.active = 1`,
+    )
+      .bind(user.id)
       .all<{ name: string; aliases_json: string }>()
       .catch(() => ({ results: [] })),
-    c.env.DB.prepare("SELECT item_id, rating FROM ratings WHERE item_id LIKE 'bandset:%'").all<{
-      item_id: string;
-      rating: number;
-    }>(),
+    c.env.DB.prepare(
+      `SELECT a.name, a.aliases_json
+       FROM user_artists ua
+       INNER JOIN artists a ON a.mbid = ua.artist_mbid
+       WHERE ua.user_id = ? AND ua.active = 1`,
+    )
+      .bind(user.id)
+      .all<{ name: string; aliases_json: string | null }>()
+      .catch(() => ({ results: [] })),
+    c.env.DB.prepare("SELECT item_id, rating FROM ratings WHERE user_id = ? AND item_id LIKE 'bandset:%'")
+      .bind(user.id)
+      .all<{ item_id: string; rating: number }>(),
   ]);
   const djNamesLower = new Set<string>();
   for (const d of djsRes.results) {
@@ -2558,13 +3442,27 @@ app.get('/api/band-sets', async (c) => {
       // ignore
     }
   }
+  const userArtistNames = new Set<string>();
+  for (const a of artistsRes.results) {
+    if (a.name?.trim()) userArtistNames.add(a.name.trim().toLowerCase());
+    try {
+      for (const al of JSON.parse(a.aliases_json || '[]') as string[]) {
+        if (al?.trim()) userArtistNames.add(al.trim().toLowerCase());
+      }
+    } catch {
+      // ignore
+    }
+  }
   const ratingMap = new Map(ratingsRes.results.map((r) => [r.item_id, r.rating]));
 
   const sets = setsRes.results
+    .filter((s) => !bl.bandSetHidden.has(s.id))
     .map((s) => formatBandSetRow(s, ratingMap.get(`bandset:${s.id}`) || 0))
     .filter((s) => {
       if (s.matchedArtists.length === 0) return true;
-      return s.matchedArtists.some((a) => !djNamesLower.has(a.trim().toLowerCase()));
+      const nonDj = s.matchedArtists.filter((a) => !djNamesLower.has(a.trim().toLowerCase()));
+      if (nonDj.length === 0) return false;
+      return nonDj.some((a) => userArtistNames.has(a.trim().toLowerCase()));
     });
 
   return c.json({
@@ -2591,6 +3489,7 @@ app.get('/api/band-sets', async (c) => {
 });
 
 app.post('/api/band-sets/channels/starter', async (c) => {
+  if (!isAdminUser(c.get('user'))) return c.json({ error: 'Admin access required' }, 403);
   const body = await c.req.json<{ keys?: string[] }>().catch(() => ({} as { keys?: string[] }));
   const apiKey = await getYoutubeApiKey(c.env);
   const res = await seedStarterBandChannels(c.env.DB, body.keys, apiKey);
@@ -2598,6 +3497,7 @@ app.post('/api/band-sets/channels/starter', async (c) => {
 });
 
 app.post('/api/band-sets/channels/add', async (c) => {
+  if (!isAdminUser(c.get('user'))) return c.json({ error: 'Admin access required' }, 403);
   const body = await c.req.json<{ input: string; kind?: 'festival' | 'proshot' | 'session' }>();
   if (!body.input?.trim()) return c.json({ error: 'Channel URL or @handle required' }, 400);
   try {
@@ -2620,6 +3520,7 @@ app.post('/api/band-sets/inspect', async (c) => {
 });
 
 app.post('/api/band-sets/commit', async (c) => {
+  if (!isAdminUser(c.get('user'))) return c.json({ error: 'Admin access required' }, 403);
   const body = await c.req.json<Parameters<typeof commitBandSmartAdd>[1]>().catch(() => ({}));
   try {
     const res = await commitBandSmartAdd(c.env, body);
@@ -2630,6 +3531,7 @@ app.post('/api/band-sets/commit', async (c) => {
 });
 
 app.patch('/api/band-sets/channels/:channelId', async (c) => {
+  if (!isAdminUser(c.get('user'))) return c.json({ error: 'Admin access required' }, 403);
   const channelId = c.req.param('channelId');
   const body = await c.req.json<{ enabled?: boolean; festivalBrand?: string | null }>();
   const existing = await c.env.DB.prepare('SELECT * FROM band_channels WHERE channel_id = ?')
@@ -2647,12 +3549,14 @@ app.patch('/api/band-sets/channels/:channelId', async (c) => {
 });
 
 app.delete('/api/band-sets/channels/:channelId', async (c) => {
+  if (!isAdminUser(c.get('user'))) return c.json({ error: 'Admin access required' }, 403);
   const channelId = c.req.param('channelId');
   await c.env.DB.prepare('DELETE FROM band_channels WHERE channel_id = ?').bind(channelId).run();
   return c.json({ ok: true });
 });
 
 app.post('/api/band-sets/channels/:channelId/backfill', async (c) => {
+  if (!isAdminUser(c.get('user'))) return c.json({ error: 'Admin access required' }, 403);
   const channelId = c.req.param('channelId');
   try {
     const res = await backfillBandSetsForChannel(c.env, channelId, 150);
@@ -2663,16 +3567,33 @@ app.post('/api/band-sets/channels/:channelId/backfill', async (c) => {
 });
 
 app.post('/api/band-sets/:id/hide', async (c) => {
-  await c.env.DB.prepare('UPDATE band_sets SET hidden = 1 WHERE id = ?').bind(c.req.param('id')).run();
+  const user = c.get('user');
+  const id = c.req.param('id');
+  if (isAdminUser(user)) {
+    await c.env.DB.prepare('UPDATE band_sets SET hidden = 1 WHERE id = ?').bind(id).run();
+  } else {
+    await c.env.DB.prepare("INSERT OR IGNORE INTO blacklist (user_id, kind, value) VALUES (?, 'band_set_hidden', ?)")
+      .bind(user.id, id)
+      .run();
+  }
   return c.json({ ok: true });
 });
 
 app.post('/api/band-sets/:id/unhide', async (c) => {
-  await c.env.DB.prepare('UPDATE band_sets SET hidden = 0 WHERE id = ?').bind(c.req.param('id')).run();
+  const user = c.get('user');
+  const id = c.req.param('id');
+  if (isAdminUser(user)) {
+    await c.env.DB.prepare('UPDATE band_sets SET hidden = 0 WHERE id = ?').bind(id).run();
+  } else {
+    await c.env.DB.prepare("DELETE FROM blacklist WHERE user_id = ? AND kind = 'band_set_hidden' AND value = ?")
+      .bind(user.id, id)
+      .run();
+  }
   return c.json({ ok: true });
 });
 
 app.post('/api/band-sets/backfill', async (c) => {
+  if (!isAdminUser(c.get('user'))) return c.json({ error: 'Admin access required' }, 403);
   const body = await c.req.json<{ artistName: string }>();
   if (!body.artistName?.trim()) return c.json({ error: 'Artist name required' }, 400);
   try {
@@ -2683,8 +3604,9 @@ app.post('/api/band-sets/backfill', async (c) => {
   }
 });
 
-// --- On-Demand Sync Trigger ---
+// --- On-Demand Sync Trigger (Option A: ListenBrainz for all users, global sweeps admin-only) ---
 app.post('/api/sync', async (c) => {
+  const user = c.get('user');
   type SyncJob =
     | 'musicbrainz'
     | 'deezer'
@@ -2708,33 +3630,45 @@ app.post('/api/sync', async (c) => {
     | 'dj_sets_search'
     | 'band_sets';
   const body: { job?: SyncJob } = await c.req.json<{ job?: SyncJob }>().catch(() => ({}));
-  const result = await runScheduledSync(c.env, body.job);
+  if (body.job !== 'listenbrainz' && !isAdminUser(user)) {
+    return c.json({ error: 'Admin access required for global sync jobs' }, 403);
+  }
+  const result = await runScheduledSync(c.env, body.job, body.job === 'listenbrainz' ? user.id : undefined);
   return c.json({ ok: true, ...result });
 });
 
 app.post('/api/push/test', async (c) => {
-  const res = await sendDropPushNotifications(c.env, 'Test alert from DropSignal — push notifications are working!');
+  const user = c.get('user');
+  const res = await sendDropPushNotificationsToUser(
+    c.env,
+    user.id,
+    'Test alert from DropSignal — push notifications are working!',
+  );
   return c.json({ ok: true, ...res });
 });
 
-// --- Push Subscriptions ---
+// --- Push Subscriptions (scoped by user_id) ---
 app.post('/api/push/subscribe', async (c) => {
+  const user = c.get('user');
   const body = await c.req.json<{ endpoint: string; keys: { p256dh: string; auth: string } }>();
   if (!body.endpoint || !body.keys?.p256dh || !body.keys?.auth) {
     return c.json({ error: 'Invalid subscription payload' }, 400);
   }
   await c.env.DB.prepare(
-    'INSERT OR REPLACE INTO push_subscriptions (endpoint, p256dh, auth) VALUES (?, ?, ?)',
+    'INSERT OR REPLACE INTO push_subscriptions (endpoint, user_id, p256dh, auth) VALUES (?, ?, ?, ?)',
   )
-    .bind(body.endpoint, body.keys.p256dh, body.keys.auth)
+    .bind(body.endpoint, user.id, body.keys.p256dh, body.keys.auth)
     .run();
   return c.json({ ok: true });
 });
 
 app.delete('/api/push/subscribe', async (c) => {
+  const user = c.get('user');
   const body = await c.req.json<{ endpoint: string }>();
   if (body.endpoint) {
-    await c.env.DB.prepare('DELETE FROM push_subscriptions WHERE endpoint = ?').bind(body.endpoint).run();
+    await c.env.DB.prepare('DELETE FROM push_subscriptions WHERE endpoint = ? AND user_id = ?')
+      .bind(body.endpoint, user.id)
+      .run();
   }
   return c.json({ ok: true });
 });

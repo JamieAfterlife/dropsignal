@@ -22,6 +22,7 @@ import { buildPosterSearchUrl, getHighResPosterCandidates } from '../utils/poste
 interface ConcertPosterModalProps {
   concert: ConcertItem;
   sourceLabel?: string;
+  isAdmin?: boolean;
   onClose: () => void;
   onPosterUpgraded?: (concertId: string, imageUrl: string) => void;
   onConcertUpdated?: (concert: ConcertItem) => void;
@@ -48,6 +49,7 @@ function parseLineupChips(lineup: string, title: string): string[] {
 export function ConcertPosterModal({
   concert,
   sourceLabel,
+  isAdmin = true,
   onClose,
   onPosterUpgraded,
   onConcertUpdated,
@@ -201,6 +203,25 @@ export function ConcertPosterModal({
     }
   }
 
+  async function handleResetCustomPoster() {
+    setSavingPoster(true);
+    setSaveError(null);
+    try {
+      const res = await api.updateConcert(concert.id, { imageUrl: null });
+      if (!mountedRef.current) return;
+      setBaseUrl(res.concert.imageUrl);
+      setCandidateIdx(0);
+      setDimensions(null);
+      setEditingPoster(false);
+      onConcertUpdated?.(res.concert);
+    } catch (err) {
+      if (!mountedRef.current) return;
+      setSaveError(err instanceof Error ? err.message : 'Failed to reset poster.');
+    } finally {
+      if (mountedRef.current) setSavingPoster(false);
+    }
+  }
+
   return (
     <div
       role="dialog"
@@ -231,13 +252,18 @@ export function ConcertPosterModal({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {isLocked && (
+            {isAdmin && isLocked && (
               <span
                 title="Locked — daily syncs won't overwrite this poster"
                 className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[var(--brand-soft)] text-[var(--brand)]"
               >
                 <Lock className="w-2.5 h-2.5" />
                 Locked
+              </span>
+            )}
+            {!isAdmin && concert.hasCustomPoster && (
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[var(--brand-soft)] text-[var(--brand)]">
+                Custom poster
               </span>
             )}
             {upgrading ? (
@@ -359,8 +385,18 @@ export function ConcertPosterModal({
                   className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-lg bg-[var(--brand)] text-black hover:opacity-90 disabled:opacity-60 transition cursor-pointer"
                 >
                   {savingPoster ? <Loader2 className="w-3 h-3 animate-spin" /> : <Lock className="w-3 h-3" />}
-                  Save &amp; lock
+                  {isAdmin ? 'Save & lock' : 'Save custom'}
                 </button>
+                {!isAdmin && concert.hasCustomPoster && (
+                  <button
+                    type="button"
+                    disabled={savingPoster}
+                    onClick={handleResetCustomPoster}
+                    className="text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-white/5 transition cursor-pointer disabled:opacity-60"
+                  >
+                    Reset default
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => {

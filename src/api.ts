@@ -1,4 +1,6 @@
 import type {
+  AdminUserSummary,
+  AuthUser,
   BandSetsPayload,
   BandSmartAddPreview,
   ConcertItem,
@@ -9,10 +11,13 @@ import type {
   FeedPayload,
   FeedVideo,
   HistoryItem,
+  InviteCodeItem,
   ManagePayload,
+  RegistrationMode,
   SiteSettings,
   SmartAddPreview,
   TrackPreview,
+  UserRole,
 } from './types';
 
 async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
@@ -36,18 +41,72 @@ export function getCachedReleaseCover(id: string): string | null | undefined {
 }
 
 export const api = {
-  authMe: () => apiFetch<{ authenticated: boolean; needsSetup: boolean }>('/api/auth/me'),
-  setup: (payload: { password: string; youtubeApiKey?: string; listenbrainzUsername?: string }) =>
-    apiFetch<{ authenticated: boolean }>('/api/auth/setup', {
+  authMe: () =>
+    apiFetch<{
+      authenticated: boolean;
+      needsSetup: boolean;
+      registrationMode: RegistrationMode;
+      user: AuthUser | null;
+    }>('/api/auth/me'),
+  setup: (payload: { username: string; password: string; youtubeApiKey?: string; listenbrainzUsername?: string }) =>
+    apiFetch<{ authenticated: boolean; user: AuthUser }>('/api/auth/setup', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
-  login: (password: string) =>
-    apiFetch<{ authenticated: boolean }>('/api/auth/login', {
+  login: (username: string, password: string) =>
+    apiFetch<{ authenticated: boolean; user: AuthUser }>('/api/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ password }),
+      body: JSON.stringify({ username, password }),
     }),
-  updateSecrets: (payload: { youtubeApiKey?: string; ticketmasterApiKey?: string; newPassword?: string }) =>
+  register: (payload: { username: string; displayName?: string; password: string; inviteCode?: string }) =>
+    apiFetch<{ authenticated: boolean; user: AuthUser }>('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateAccount: (payload: {
+    username?: string;
+    displayName?: string;
+    currentPassword?: string;
+    newPassword?: string;
+  }) =>
+    apiFetch<{ ok: boolean; user: AuthUser }>('/api/account', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  rotateRssToken: () =>
+    apiFetch<{ ok: boolean; rssToken: string }>('/api/account/rss-token', {
+      method: 'POST',
+    }),
+  getAdminUsers: () => apiFetch<{ users: AdminUserSummary[] }>('/api/admin/users'),
+  updateAdminUser: (id: string, payload: { role?: UserRole; newPassword?: string }) =>
+    apiFetch<{ ok: boolean }>(`/api/admin/users/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  deleteAdminUser: (id: string) =>
+    apiFetch<{ ok: boolean }>(`/api/admin/users/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
+  getAdminInvites: () => apiFetch<{ invites: InviteCodeItem[] }>('/api/admin/invites'),
+  createAdminInvite: (payload: { note?: string; maxUses?: number; expiresInDays?: number | null }) =>
+    apiFetch<{ ok: boolean; invite: InviteCodeItem }>('/api/admin/invites', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  revokeAdminInvite: (code: string) =>
+    apiFetch<{ ok: boolean }>(`/api/admin/invites/${encodeURIComponent(code)}`, {
+      method: 'DELETE',
+    }),
+  updateAdminSettings: (payload: {
+    registration_mode?: RegistrationMode;
+    app_name?: string;
+    concerts_feed_url?: string;
+  }) =>
+    apiFetch<{ ok: boolean; registrationMode: RegistrationMode }>('/api/admin/settings', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  updateSecrets: (payload: { youtubeApiKey?: string; ticketmasterApiKey?: string }) =>
     apiFetch<{ ok: boolean }>('/api/secrets', {
       method: 'PATCH',
       body: JSON.stringify(payload),

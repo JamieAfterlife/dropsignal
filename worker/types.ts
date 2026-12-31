@@ -13,6 +13,45 @@ export interface Env {
   CONCERTS_FEED_URL?: string;
 }
 
+export type UserRole = 'admin' | 'user';
+export type RegistrationMode = 'invite' | 'open' | 'closed';
+
+export interface UserRow {
+  id: string;
+  username: string;
+  display_name: string | null;
+  password_hash: string;
+  role: UserRole;
+  created_at: string;
+}
+
+export interface AuthUser {
+  id: string;
+  username: string;
+  displayName: string | null;
+  role: UserRole;
+}
+
+export interface InviteCodeRow {
+  code: string;
+  created_by: string;
+  note: string | null;
+  max_uses: number;
+  uses: number;
+  expires_at: string | null;
+  revoked: number;
+  created_at: string;
+}
+
+export interface UserConcertOverrideRow {
+  user_id: string;
+  concert_id: string;
+  custom_image_url: string | null;
+  watchlisted: number;
+  hidden: number;
+  updated_at: string;
+}
+
 export interface ArtistRow {
   mbid: string;
   name: string;
