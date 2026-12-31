@@ -7,12 +7,14 @@ interface YoutubeChannelPickerModalProps {
   artistName: string;
   onClose: () => void;
   onSelectChannel: (channelIdOrHandle: string) => Promise<void>;
+  onMarkNoYoutube?: () => Promise<void>;
 }
 
 export function YoutubeChannelPickerModal({
   artistName,
   onClose,
   onSelectChannel,
+  onMarkNoYoutube,
 }: YoutubeChannelPickerModalProps) {
   const [query, setQuery] = useState(artistName);
   const [loading, setLoading] = useState(true);
@@ -20,6 +22,7 @@ export function YoutubeChannelPickerModal({
   const [usedApi, setUsedApi] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectingId, setSelectingId] = useState<string | null>(null);
+  const [markingNoYt, setMarkingNoYt] = useState(false);
 
   async function runSearch(input: string) {
     const trimmed = input.trim();
@@ -64,6 +67,19 @@ export function YoutubeChannelPickerModal({
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to map channel');
       setSelectingId(null);
+    }
+  }
+
+  async function handleMarkNoYoutube() {
+    if (!onMarkNoYoutube) return;
+    setMarkingNoYt(true);
+    setError(null);
+    try {
+      await onMarkNoYoutube();
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to mark as No YT');
+      setMarkingNoYt(false);
     }
   }
 
@@ -217,13 +233,25 @@ export function YoutubeChannelPickerModal({
             Open YouTube search
             <ExternalLink className="w-3 h-3" />
           </a>
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-3.5 py-1.5 rounded-full border border-[var(--border)] text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
-          >
-            Cancel
-          </button>
+          <div className="flex items-center gap-2">
+            {onMarkNoYoutube && (
+              <button
+                type="button"
+                disabled={markingNoYt || selectingId !== null}
+                onClick={handleMarkNoYoutube}
+                className="px-3.5 py-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-raised)] text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer disabled:opacity-50"
+              >
+                {markingNoYt ? 'Saving…' : 'No YT'}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-3.5 py-1.5 rounded-full border border-[var(--border)] text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
+            >
+              Cancel
+            </button>
+          </div>
         </div>
       </div>
     </div>

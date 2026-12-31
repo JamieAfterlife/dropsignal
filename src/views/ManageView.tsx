@@ -159,8 +159,7 @@ export function ManageView({
   const [backfillingArtistMbid, setBackfillingArtistMbid] = useState<string | null>(null);
   const [editingAliasMbid, setEditingAliasMbid] = useState<string | null>(null);
   const [aliasDraft, setAliasDraft] = useState('');
-  const [mappingYtMbid, setMappingYtMbid] = useState<string | null>(null);
-  const [mappingYtUrl, setMappingYtUrl] = useState('');
+  const [mappingYtArtist, setMappingYtArtist] = useState<{ mbid: string; name: string } | null>(null);
   const [syncingJob, setSyncingJob] = useState<string | null>(null);
   const [settingsDraft, setSettingsDraft] = useState<Partial<SiteSettings>>({});
   const [ytKeyInput, setYtKeyInput] = useState('');
@@ -234,6 +233,9 @@ export function ManageView({
       setArtistQuery('');
       await load();
       onDataChanged();
+      if (isAdmin && !approvedYtNames.has(name.trim().toLowerCase())) {
+        setMappingYtArtist({ mbid, name });
+      }
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Failed to add artist');
     } finally {
@@ -522,8 +524,8 @@ export function ManageView({
     });
   }
 
-  async function handleSaveYtMap(name: string, overrideUrl?: string) {
-    const urlVal = (overrideUrl ?? mappingYtUrl).trim();
+  async function handleSaveYtMap(name: string, urlOrHandle: string) {
+    const urlVal = urlOrHandle.trim();
     if (!urlVal) return;
     try {
       const res = await api.setArtistVideoSource({
@@ -575,8 +577,7 @@ export function ManageView({
         };
       });
       onNotify(`Mapped ${name} → ${res.channelName || res.channelId}`);
-      setMappingYtMbid(null);
-      setMappingYtUrl('');
+      setMappingYtArtist(null);
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Could not map channel');
       throw err;
@@ -1048,7 +1049,6 @@ export function ManageView({
             <div className="max-h-[420px] overflow-y-auto divide-y divide-[var(--border)]/60 pr-1">
               {filteredArtists.map((artist) => {
                 const isEditingAlias = editingAliasMbid === artist.mbid;
-                const isMappingYt = mappingYtMbid === artist.mbid;
                 const key = artist.name.trim().toLowerCase();
                 const hasApprovedYt = approvedYtNames.has(key);
                 const hasPendingYt = pendingYtNames.has(key);
@@ -1087,8 +1087,7 @@ export function ManageView({
                             <button
                               type="button"
                               onClick={() => {
-                                setMappingYtMbid(artist.mbid);
-                                setMappingYtUrl('');
+                                setMappingYtArtist({ mbid: artist.mbid, name: artist.name });
                               }}
                               className="text-[11px] font-semibold text-[var(--brand)] hover:underline cursor-pointer"
                             >
@@ -1137,16 +1136,6 @@ export function ManageView({
                         )}
                       </div>
                     </div>
-                    {isAdmin && isMappingYt && (
-                      <YoutubeChannelPickerModal
-                        artistName={artist.name}
-                        onClose={() => {
-                          setMappingYtMbid(null);
-                          setMappingYtUrl('');
-                        }}
-                        onSelectChannel={(channelIdOrHandle) => handleSaveYtMap(artist.name, channelIdOrHandle)}
-                      />
-                    )}
                     {isEditingAlias && (
                       <div className="flex gap-2 pl-6">
                         <input
@@ -1983,6 +1972,19 @@ export function ManageView({
           <div className="min-w-0">{renderSectionContent(desktopSection)}</div>
         </div>
       </div>
+
+      {isAdmin && mappingYtArtist && (
+        <YoutubeChannelPickerModal
+          artistName={mappingYtArtist.name}
+          onClose={() => setMappingYtArtist(null)}
+          onSelectChannel={(channelIdOrHandle) =>
+            handleSaveYtMap(mappingYtArtist.name, channelIdOrHandle)
+          }
+          onMarkNoYoutube={() =>
+            handleToggleNoYt(mappingYtArtist.mbid, mappingYtArtist.name, true)
+          }
+        />
+      )}
     </div>
   );
 }
