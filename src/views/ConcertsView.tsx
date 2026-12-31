@@ -168,30 +168,38 @@ export function ConcertsView({
     const isAu = viewCountry === 'AU';
     const batches = isAu
       ? [
-          { job: 'concerts_au_aggregators' as const, label: 'Moshtix AU, festivals & Eventfinda' },
+          { job: 'concerts_au_aggregators' as const, label: 'Moshtix AU, Frontier & Eventfinda' },
           { job: 'concerts_au_venues_east' as const, label: 'Live Nation AU & flagship venues' },
           { job: 'concerts_au_venues_other' as const, label: 'AU festivals & regional cities' },
           { job: 'concerts_au_promoters' as const, label: 'Untitled Group & Destroy All Lines (1/2)' },
           { job: 'concerts_au_promoters_2' as const, label: 'Destroy All Lines (2/2)' },
+          { job: 'concerts_au_promoters_indie' as const, label: 'SWD, Phoenix & Your Mate' },
         ]
       : [
           { job: 'concerts_nz_aggregators' as const, label: 'aggregators & Flicket' },
           { job: 'concerts_nz_eventfinda' as const, label: 'Eventfinda' },
           { job: 'concerts_nz_venues' as const, label: 'venues & festivals' },
+          { job: 'concerts_nz_promoters' as const, label: 'promoters & official festivals' },
         ];
     setSyncProgress(`Scanning ${viewCountry} gigs (1/${batches.length})…`);
     try {
       let totalProcessed = 0;
       let totalFound = 0;
+      const failedLabels: string[] = [];
 
       for (let i = 0; i < batches.length; i++) {
         setSyncProgress(`Scanning ${viewCountry} gigs (${i + 1}/${batches.length}: ${batches[i].label})…`);
-        const res = await api.triggerSync(batches[i].job);
-        totalProcessed += res.processed;
-        totalFound += res.found;
+        try {
+          const res = await api.triggerSync(batches[i].job);
+          totalProcessed += res.processed;
+          totalFound += res.found;
+        } catch {
+          failedLabels.push(batches[i].label);
+        }
       }
 
-      onNotify(`${viewCountry} Gigs: scanned ${totalProcessed} events, matched ${totalFound} new`);
+      const failSuffix = failedLabels.length > 0 ? ` (${failedLabels.length} batch failed: ${failedLabels.join(', ')})` : '';
+      onNotify(`${viewCountry} Gigs: scanned ${totalProcessed} events, matched ${totalFound} new${failSuffix}`);
       await load(viewCountry);
       onDataChanged();
     } catch (err) {

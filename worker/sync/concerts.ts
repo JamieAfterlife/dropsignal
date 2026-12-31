@@ -183,6 +183,7 @@ export const NZ_CONCERT_BATCH_JOBS = [
   'concerts_nz_aggregators',
   'concerts_nz_eventfinda',
   'concerts_nz_venues',
+  'concerts_nz_promoters',
 ] as const;
 
 export const AU_CONCERT_BATCH_JOBS = [
@@ -191,6 +192,7 @@ export const AU_CONCERT_BATCH_JOBS = [
   'concerts_au_venues_other',
   'concerts_au_promoters',
   'concerts_au_promoters_2',
+  'concerts_au_promoters_indie',
 ] as const;
 
 export const CONCERT_BATCH_JOBS = [
@@ -417,7 +419,8 @@ export function parseSploreLineupHtml(html: string): string[] {
 
 export function parseGenericFestivalLineupHtml(html: string): string[] {
   const out = new Set<string>();
-  for (const m of html.matchAll(/<h[234][^>]*>([\s\S]*?)<\/h[234]>/gi)) {
+  const capped = html.length > 350_000 ? html.slice(0, 350_000) : html;
+  for (const m of capped.matchAll(/<h[234][^>]*>([\s\S]*?)<\/h[234]>/gi)) {
     const name = cleanHeadingText(m[1]);
     if (name.length >= 2 && name.length <= 50 && !FESTIVAL_NAV_NOISE_RE.test(name)) out.add(name);
   }
@@ -604,12 +607,13 @@ export function parseOfficialNzFestivalPageHtml(
   todayIso: string,
 ): ScrapedConcert | null {
   if (!html) return null;
+  const capped = html.length > 350_000 ? html.slice(0, 350_000) : html;
 
   const detectedYears = new Set<number>();
   let explicitStartDate: string | null = null;
   let explicitEndDate: string | null = null;
 
-  const visibleText = html
+  const visibleText = capped
     .replace(/<script[\s\S]*?<\/script>/gi, ' ')
     .replace(/<style[\s\S]*?<\/style>/gi, ' ')
     .replace(/<[^>]+>/g, ' ')
@@ -657,12 +661,12 @@ export function parseOfficialNzFestivalPageHtml(
   }
 
   // 2. 4-digit year in <title>, og:title, or og:description
-  const titleText = decodeEntities((/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html) || [])[1] || '');
+  const titleText = decodeEntities((/<title[^>]*>([\s\S]*?)<\/title>/i.exec(capped) || [])[1] || '');
   const ogTitle = decodeEntities(
-    (/<meta[^>]+property="og:title"[^>]+content="([^"]+)"/i.exec(html) || [])[1] || '',
+    (/<meta[^>]+property="og:title"[^>]+content="([^"]+)"/i.exec(capped) || [])[1] || '',
   );
   const ogDesc = decodeEntities(
-    (/<meta[^>]+property="og:description"[^>]+content="([^"]+)"/i.exec(html) || [])[1] || '',
+    (/<meta[^>]+property="og:description"[^>]+content="([^"]+)"/i.exec(capped) || [])[1] || '',
   );
   for (const field of [titleText, ogTitle, ogDesc]) {
     for (const m of field.matchAll(/\b(202[6-9])\b/g)) {
@@ -671,15 +675,15 @@ export function parseOfficialNzFestivalPageHtml(
   }
 
   // 3. Artist/lineup URL slugs (e.g. /artists/john-summit-2026 or /2026-artist/)
-  for (const m of html.matchAll(/(?:artists|lineup|event)\/[^"']*-(202[6-9])\b/gi)) {
+  for (const m of capped.matchAll(/(?:artists|lineup|event)\/[^"']*-(202[6-9])\b/gi)) {
     detectedYears.add(Number(m[1]));
   }
-  for (const m of html.matchAll(/\/(202[6-9])-artist\b/gi)) {
+  for (const m of capped.matchAll(/\/(202[6-9])-artist\b/gi)) {
     detectedYears.add(Number(m[1]));
   }
 
   // 4. Hero og:image upload path or 2-digit festival code (e.g. nb26, rv27, ra27)
-  const imageUrl = extractOgImage(html);
+  const imageUrl = extractOgImage(capped);
   if (imageUrl) {
     const uploadYear = /\/uploads\/(202[6-9])\//i.exec(imageUrl);
     if (uploadYear) detectedYears.add(Number(uploadYear[1]));
@@ -700,7 +704,7 @@ export function parseOfficialNzFestivalPageHtml(
   const title = `${spec.title} ${year}`;
   const city = normalizeNzCity(spec.city);
   const region = inferNzRegion(city);
-  const lineup = spec.parser ? spec.parser(html) : [];
+  const lineup = spec.parser ? spec.parser(capped) : [];
   const lineupText = lineup.length > 0 ? lineup.join(', ').slice(0, 2000) : title;
   const id = getFestivalDedupeId(title, startDate, city) || concertDedupeId(eventDate, spec.venue, title);
 
@@ -4143,9 +4147,6 @@ export async function runConcertsSync(
       efAklTownHall,
       efTheCivic,
       efMichaelFowler,
-      swdPair,
-      nzPromotersPair,
-      officialFestHtmls,
     ] = await Promise.all([
       fetchText('https://www.eventfinda.co.nz/concerts-gig-guide/events/auckland'),
       fetchText('https://www.eventfinda.co.nz/concerts-gig-guide/events/auckland/page/2'),
@@ -4174,37 +4175,8 @@ export async function runConcertsSync(
       fetchText('https://www.eventfinda.co.nz/venue/auckland-town-hall'),
       fetchText('https://www.eventfinda.co.nz/venue/the-civic-auckland'),
       fetchText('https://www.eventfinda.co.nz/venue/michael-fowler-centre-wellington'),
-      Promise.all([
-        fetchText('https://swdpresents.com/blogs/news.atom'),
-        fetchText('https://swdpresents.com/'),
-      ]),
-      Promise.all([
-        fetchText('https://www.frontiertouring.com/search/tours?fields.tourType=current&orderBy=fields.startDate'),
-        fetchJson('https://www.goodvibespromotions.com/tours?format=json'),
-      ]),
-      Promise.all(OFFICIAL_NZ_FESTIVAL_SOURCES.map((s) => fetchText(s.url))),
     ]);
-    const todayIsoLocal = new Date().toISOString().slice(0, 10);
-    const officialNzFestivals: ScrapedConcert[] = [];
-    OFFICIAL_NZ_FESTIVAL_SOURCES.forEach((spec, idx) => {
-      const html = officialFestHtmls[idx] || '';
-      const card = parseOfficialNzFestivalPageHtml(html, spec, todayIsoLocal);
-      if (card) officialNzFestivals.push(card);
-      if (spec.parser && html) {
-        const names = spec.parser(html);
-        if (names.length >= 3) {
-          festivalLineups.push({
-            slugMatch: spec.slugMatch,
-            lineup: names.join(', ').slice(0, 2000),
-          });
-        }
-      }
-    });
     allScraped = [
-      ...officialNzFestivals,
-      ...parseSwdPresentsAtom(swdPair[0], swdPair[1], 'NZ'),
-      ...parseFrontierTouringHtml(nzPromotersPair[0], 'NZ'),
-      ...parseSquarespaceEventsJson(nzPromotersPair[1], 'goodvibes', 'NZ Venue', 'Auckland', 'https://www.goodvibespromotions.com', 'NZ'),
       ...parseEventfindaHtml(efAkl1, 'Auckland'),
       ...parseEventfindaHtml(efAkl2, 'Auckland'),
       ...parseEventfindaHtml(efWlg1, 'Wellington'),
@@ -4256,7 +4228,7 @@ export async function runConcertsSync(
       efPer,
       efAdl,
       efGc,
-      auPromoterPair,
+      frontierAuHtml,
     ] = await Promise.all([
       fetchText('https://www.moshtix.com.au/v2/search?country=AU&category=music&Page=1'),
       fetchText('https://www.moshtix.com.au/v2/search?country=AU&category=music&Page=2'),
@@ -4278,16 +4250,10 @@ export async function runConcertsSync(
       fetchText('https://www.eventfinda.com.au/concerts-gig-guide/events/perth'),
       fetchText('https://www.eventfinda.com.au/concerts-gig-guide/events/adelaide'),
       fetchText('https://www.eventfinda.com.au/concerts-gig-guide/events/gold-coast'),
-      Promise.all([
-        fetchText('https://www.frontiertouring.com/search/tours?fields.tourType=current&orderBy=fields.startDate'),
-        fetchText('https://thephoenix.au/'),
-      ]),
+      fetchText('https://www.frontiertouring.com/search/tours?fields.tourType=current&orderBy=fields.startDate'),
     ]);
-    const phAuUrls = parsePhoenixIndexHtml(auPromoterPair[1]).slice(0, 8);
-    const phAuHtmls = await Promise.all(phAuUrls.map((u) => fetchText(u)));
     allScraped = [
-      ...parseFrontierTouringHtml(auPromoterPair[0], 'AU'),
-      ...phAuUrls.flatMap((u, i) => parsePhoenixTourHtml(phAuHtmls[i] || '', u, 'AU')),
+      ...parseFrontierTouringHtml(frontierAuHtml, 'AU'),
       ...extractJsonLdEvents(mosh1, 'moshtix', 'AU Venue', 'Sydney', 'https://www.moshtix.com.au', 'AU'),
       ...extractJsonLdEvents(mosh2, 'moshtix', 'AU Venue', 'Sydney', 'https://www.moshtix.com.au', 'AU'),
       ...extractJsonLdEvents(mosh3, 'moshtix', 'AU Venue', 'Sydney', 'https://www.moshtix.com.au', 'AU'),
@@ -4396,8 +4362,6 @@ export async function runConcertsSync(
       metroCityHtml,
       metropolisHtml,
       astorHtml,
-      swdPair,
-      ymIndexHtml,
       mfaPayloads,
       festivalHtmls,
     ] = await Promise.all([
@@ -4413,11 +4377,6 @@ export async function runConcertsSync(
       fetchText('https://metroconcertclub.com/events/'),
       fetchText('https://metropolistouring.com/tours/'),
       fetchText('https://www.astortheatreperth.com/'),
-      Promise.all([
-        fetchText('https://swdpresents.com/blogs/news.atom'),
-        fetchText('https://swdpresents.com/'),
-      ]),
-      fetchText('https://yourmatebookings.com/tours/'),
       Promise.all(
         mfaMonths.map((month) =>
           fetchJson(`https://musicfestivalsaustralia.com/api/open/GetItemsByMonth?month=${month}&collectionId=${MFA_COLLECTION_ID}`),
@@ -4443,16 +4402,12 @@ export async function runConcertsSync(
         if (festCard) officialAuFestivals.push(festCard);
       }
     });
-    const ymAuUrls = parseYourMateIndexHtml(ymIndexHtml).slice(0, 10);
-    const ymAuHtmls = await Promise.all(ymAuUrls.map((u) => fetchText(u)));
     allScraped = [
       ...officialAuFestivals,
       ...parseTmrwEventsHtml(tmrwHtml),
       ...parseMetroCityPerthHtml(metroCityHtml),
       ...parseMetropolisTouringHtml(metropolisHtml, 'AU'),
       ...parseAstorTheatreHtml(astorHtml),
-      ...parseSwdPresentsAtom(swdPair[0], swdPair[1], 'AU'),
-      ...ymAuUrls.flatMap((u, i) => parseYourMateTourHtml(ymAuHtmls[i] || '', u, 'AU')),
       ...mfaPayloads.flatMap((p) => parseMusicFestivalsAustraliaJson(p)),
       ...parseEventfindaHtml(efFestAu1, 'Sydney', 'AU'),
       ...parseEventfindaHtml(efFestAu2, 'Sydney', 'AU'),
@@ -4538,6 +4493,74 @@ export async function runConcertsSync(
     }
 
     allScraped = scraped;
+  } else if (batch === 'concerts_nz_promoters') {
+    const [swdPair, nzCorePair, idxPair, officialFestHtmls] = await Promise.all([
+      Promise.all([
+        fetchText('https://swdpresents.com/blogs/news.atom'),
+        fetchText('https://swdpresents.com/'),
+      ]),
+      Promise.all([
+        fetchText('https://www.frontiertouring.com/search/tours?fields.tourType=current&orderBy=fields.startDate'),
+        fetchJson('https://www.goodvibespromotions.com/tours?format=json'),
+      ]),
+      Promise.all([
+        fetchText('https://thephoenix.au/'),
+        fetchText('https://yourmatebookings.com/tours/'),
+      ]),
+      Promise.all(OFFICIAL_NZ_FESTIVAL_SOURCES.map((s) => fetchText(s.url))),
+    ]);
+    const phNzUrls = parsePhoenixIndexHtml(idxPair[0]).slice(0, 6);
+    const ymNzUrls = parseYourMateIndexHtml(idxPair[1]).slice(0, 6);
+    const [phNzHtmls, ymNzHtmls] = await Promise.all([
+      Promise.all(phNzUrls.map((u) => fetchText(u))),
+      Promise.all(ymNzUrls.map((u) => fetchText(u))),
+    ]);
+    const todayIsoLocal = new Date().toISOString().slice(0, 10);
+    const officialNzFestivals: ScrapedConcert[] = [];
+    OFFICIAL_NZ_FESTIVAL_SOURCES.forEach((spec, idx) => {
+      const html = officialFestHtmls[idx] || '';
+      const card = parseOfficialNzFestivalPageHtml(html, spec, todayIsoLocal);
+      if (card) officialNzFestivals.push(card);
+      if (spec.parser && html) {
+        const names = spec.parser(html.length > 350_000 ? html.slice(0, 350_000) : html);
+        if (names.length >= 3) {
+          festivalLineups.push({
+            slugMatch: spec.slugMatch,
+            lineup: names.join(', ').slice(0, 2000),
+          });
+        }
+      }
+    });
+    allScraped = [
+      ...officialNzFestivals,
+      ...parseSwdPresentsAtom(swdPair[0], swdPair[1], 'NZ'),
+      ...parseFrontierTouringHtml(nzCorePair[0], 'NZ'),
+      ...parseSquarespaceEventsJson(nzCorePair[1], 'goodvibes', 'NZ Venue', 'Auckland', 'https://www.goodvibespromotions.com', 'NZ'),
+      ...phNzUrls.flatMap((u, i) => parsePhoenixTourHtml(phNzHtmls[i] || '', u, 'NZ')),
+      ...ymNzUrls.flatMap((u, i) => parseYourMateTourHtml(ymNzHtmls[i] || '', u, 'NZ')),
+    ];
+  } else if (batch === 'concerts_au_promoters_indie') {
+    const [swdPair, idxPair] = await Promise.all([
+      Promise.all([
+        fetchText('https://swdpresents.com/blogs/news.atom'),
+        fetchText('https://swdpresents.com/'),
+      ]),
+      Promise.all([
+        fetchText('https://thephoenix.au/'),
+        fetchText('https://yourmatebookings.com/tours/'),
+      ]),
+    ]);
+    const phAuUrls = parsePhoenixIndexHtml(idxPair[0]).slice(0, 8);
+    const ymAuUrls = parseYourMateIndexHtml(idxPair[1]).slice(0, 8);
+    const [phAuHtmls, ymAuHtmls] = await Promise.all([
+      Promise.all(phAuUrls.map((u) => fetchText(u))),
+      Promise.all(ymAuUrls.map((u) => fetchText(u))),
+    ]);
+    allScraped = [
+      ...parseSwdPresentsAtom(swdPair[0], swdPair[1], 'AU'),
+      ...phAuUrls.flatMap((u, i) => parsePhoenixTourHtml(phAuHtmls[i] || '', u, 'AU')),
+      ...ymAuUrls.flatMap((u, i) => parseYourMateTourHtml(ymAuHtmls[i] || '', u, 'AU')),
+    ];
   } else {
     const [
       psHtml,
@@ -4557,7 +4580,6 @@ export async function runConcertsSync(
       notwJson,
       studioHtml,
       bigFanHtml,
-      nzPromotersIdx,
       ...festivalHtmls
     ] = await Promise.all([
       fetchText('https://www.powerstation.net.nz/shows/coming'),
@@ -4577,17 +4599,7 @@ export async function runConcertsSync(
       fetchJson('https://www.neckofthewoods.co.nz/events?format=json'),
       fetchText('https://studiovenue.co.nz/events-calendar/'),
       fetchText('https://www.bigfan.co.nz/events'),
-      Promise.all([
-        fetchText('https://thephoenix.au/'),
-        fetchText('https://yourmatebookings.com/tours/'),
-      ]),
       ...NZ_FESTIVAL_LINEUP_SOURCES.map((f) => fetchText(f.url)),
-    ]);
-    const phNzUrls = parsePhoenixIndexHtml(nzPromotersIdx[0]).slice(0, 8);
-    const ymNzUrls = parseYourMateIndexHtml(nzPromotersIdx[1]).slice(0, 8);
-    const [phNzHtmls, ymNzHtmls] = await Promise.all([
-      Promise.all(phNzUrls.map((u) => fetchText(u))),
-      Promise.all(ymNzUrls.map((u) => fetchText(u))),
     ]);
     NZ_FESTIVAL_LINEUP_SOURCES.forEach((src, i) => {
       const html = festivalHtmls[i];
@@ -4619,8 +4631,6 @@ export async function runConcertsSync(
       ...parseSquarespaceEventsJson(notwJson, 'neckofthewoods', 'Neck of the Woods', 'Auckland', 'https://www.neckofthewoods.co.nz'),
       ...parseStudioVenueHtml(studioHtml),
       ...parseBigFanHtml(bigFanHtml),
-      ...phNzUrls.flatMap((u, i) => parsePhoenixTourHtml(phNzHtmls[i] || '', u, 'NZ')),
-      ...ymNzUrls.flatMap((u, i) => parseYourMateTourHtml(ymNzHtmls[i] || '', u, 'NZ')),
     ];
   }
 
