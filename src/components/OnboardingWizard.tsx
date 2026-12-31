@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { api } from '../api';
+import { ApiKeyHelpTooltip } from './ApiKeyHelpTooltip';
 import {
   CONCERT_LOCATIONS,
   TIMEZONE_OPTIONS,
@@ -62,6 +63,8 @@ export function OnboardingWizard({
   const [lbImported, setLbImported] = useState<number | null>(null);
   const [artistQuery, setArtistQuery] = useState('');
   const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const [hasSearched, setHasSearched] = useState(false);
   const [results, setResults] = useState<Array<{ id: string; name: string; disambiguation?: string; country?: string; aliases?: string[] }>>([]);
   const [addingMbid, setAddingMbid] = useState<string | null>(null);
   const [addedArtists, setAddedArtists] = useState<string[]>([]);
@@ -113,11 +116,16 @@ export function OnboardingWizard({
   async function handleSearchArtist() {
     if (artistQuery.trim().length < 2) return;
     setSearching(true);
+    setSearchError(null);
+    setHasSearched(true);
     try {
       const res = await api.searchArtists(artistQuery.trim());
       setResults(res.artists.slice(0, 6));
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Artist search failed');
+      const msg = err instanceof Error ? err.message : 'Artist search failed';
+      setResults([]);
+      setSearchError(msg);
+      onNotify(msg);
     } finally {
       setSearching(false);
     }
@@ -154,7 +162,7 @@ export function OnboardingWizard({
         timezone: timezone.trim() || 'Pacific/Auckland',
       });
 
-      if (ytKey.trim() || tmKey.trim()) {
+      if (isAdmin && (ytKey.trim() || tmKey.trim())) {
         await api.updateSecrets({
           youtubeApiKey: ytKey.trim() || undefined,
           ticketmasterApiKey: tmKey.trim() || undefined,
@@ -315,6 +323,18 @@ export function OnboardingWizard({
                 </button>
               </div>
 
+              {searchError && (
+                <p className="text-[11px] text-[var(--dislike)] bg-[var(--dislike)]/10 border border-[var(--dislike)]/30 rounded-xl px-3 py-2">
+                  {searchError}
+                </p>
+              )}
+
+              {!searching && hasSearched && !searchError && results.length === 0 && (
+                <p className="text-[11px] text-[var(--text-muted)] px-1">
+                  No artists found for &ldquo;{artistQuery.trim()}&rdquo;. Try another spelling.
+                </p>
+              )}
+
               {results.length > 0 && (
                 <div className="max-h-40 overflow-y-auto space-y-1.5 pr-1">
                   {results.map((r) => (
@@ -386,6 +406,8 @@ export function OnboardingWizard({
             </div>
 
             <div className="space-y-2.5">
+              {isAdmin && (
+                <>
               <button
                 type="button"
                 onClick={() => setEnableDjPack((v) => !v)}
@@ -449,6 +471,8 @@ export function OnboardingWizard({
                   {enableBandPack ? 'On' : 'Off'}
                 </span>
               </button>
+                </>
+              )}
 
               <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3.5 space-y-2.5">
                 <label className="flex items-center justify-between gap-3">
@@ -516,38 +540,52 @@ export function OnboardingWizard({
                 </label>
               </div>
 
-              {/* Optional Collapsible API Keys */}
-              <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] overflow-hidden">
-                <button
-                  type="button"
-                  onClick={() => setShowApiKeys((v) => !v)}
-                  className="w-full flex items-center justify-between px-3.5 py-2.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
-                >
-                  <span className="inline-flex items-center gap-1.5">
-                    <KeyRound className="w-3.5 h-3.5 text-[var(--brand)]" />
-                    Optional API keys (add now or later in Manage)
-                  </span>
-                  <ChevronDown className={`w-4 h-4 transition-transform ${showApiKeys ? 'rotate-180' : ''}`} />
-                </button>
-                {showApiKeys && (
-                  <div className="px-3.5 pb-3.5 space-y-2 border-t border-[var(--border)]/60 pt-2.5">
-                    <input
-                      type="password"
-                      value={ytKey}
-                      onChange={(e) => setYtKey(e.target.value)}
-                      placeholder="YouTube Data API v3 Key (AIza…)"
-                      className="w-full h-9 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--text)]"
-                    />
-                    <input
-                      type="password"
-                      value={tmKey}
-                      onChange={(e) => setTmKey(e.target.value)}
-                      placeholder="Ticketmaster Consumer Key (optional)"
-                      className="w-full h-9 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--text)]"
-                    />
-                  </div>
-                )}
-              </div>
+              {/* Optional Collapsible API Keys (Admin Only) */}
+              {isAdmin && (
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => setShowApiKeys((v) => !v)}
+                    className="w-full flex items-center justify-between px-3.5 py-2.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      <KeyRound className="w-3.5 h-3.5 text-[var(--brand)]" />
+                      Optional API keys (add now or later in Manage)
+                    </span>
+                    <ChevronDown className={`w-4 h-4 transition-transform ${showApiKeys ? 'rotate-180' : ''}`} />
+                  </button>
+                  {showApiKeys && (
+                    <div className="px-3.5 pb-3.5 space-y-2.5 border-t border-[var(--border)]/60 pt-2.5">
+                      <div className="space-y-1">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--text-muted)]">
+                          YouTube Data API v3 Key
+                          <ApiKeyHelpTooltip provider="youtube" />
+                        </span>
+                        <input
+                          type="password"
+                          value={ytKey}
+                          onChange={(e) => setYtKey(e.target.value)}
+                          placeholder="AIza…"
+                          className="w-full h-9 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--text)]"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--text-muted)]">
+                          Ticketmaster Consumer Key (optional)
+                          <ApiKeyHelpTooltip provider="ticketmaster" />
+                        </span>
+                        <input
+                          type="password"
+                          value={tmKey}
+                          onChange={(e) => setTmKey(e.target.value)}
+                          placeholder="Optional Ticketmaster Consumer Key"
+                          className="w-full h-9 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--text)]"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="flex items-center justify-between pt-2 border-t border-[var(--border)]">

@@ -8,6 +8,7 @@ import {
 } from '../worker/db';
 import { sendDropPushNotificationsToUsers } from '../worker/push';
 import { createSessionCookie } from '../worker/auth';
+import { previewYoutubeChannels } from '../worker/sync/youtube-discovery';
 import app from '../worker/index';
 import type { Env } from '../worker/types';
 
@@ -322,5 +323,63 @@ describe('API RBAC & concert override enforcement', () => {
       env,
     );
     expect(heavySyncRes.status).toBe(403);
+
+    const previewRes = await app.fetch(
+      new Request('http://localhost/api/manage/video-sources/preview', {
+        method: 'POST',
+        headers: { Cookie: userCookie, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: 'Spiritbox' }),
+      }),
+      env,
+    );
+    expect(previewRes.status).toBe(403);
+  });
+
+  it('returns 503 with friendly message when MusicBrainz search is busy', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      new Response(JSON.stringify({ error: 'busy' }), { status: 503, headers: { 'Retry-After': '0' } }),
+    );
+    const { env } = makeApiEnv();
+    const userCookie = (await createSessionCookie(env, { id: 'user-1', role: 'user' }, false)).split(';')[0];
+
+    const res = await app.fetch(
+      new Request('http://localhost/api/search/artists?q=Metallica', {
+        headers: { Cookie: userCookie },
+      }),
+      env,
+    );
+    expect(res.status).toBe(503);
+    const json = (await res.json()) as { error: string };
+    expect(json.error).toContain('MusicBrainz is busy');
+  });
+});
+
+describe('previewYoutubeChannels', () => {
+  it('resolves direct channel ID and returns recent video titles via RSS', async () => {
+    const channelId = 'UC1234567890123456789012';
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('/feeds/videos.xml')) {
+        return new Response(
+          `<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015">
+            <author><name>Spiritbox Official</name></author>
+            <entry>
+              <yt:videoId>vid123</yt:videoId>
+              <title>Spiritbox - Circle With Me (Official Music Video)</title>
+              <published>2026-12-01T12:00:00Z</published>
+            </entry>
+          </feed>`,
+          { status: 200, headers: { 'Content-Type': 'application/atom+xml' } },
+        );
+      }
+      return new Response('not found', { status: 404 });
+    });
+
+    const env: Env = { DB: {} as D1Database, ASSETS: {} as Fetcher };
+    const result = await previewYoutubeChannels(env, channelId);
+    expect(result.candidates.length).toBe(1);
+    expect(result.candidates[0].channelId).toBe(channelId);
+    expect(result.candidates[0].channelName).toBe('Spiritbox Official');
+    expect(result.candidates[0].preview[0].title).toBe('Spiritbox - Circle With Me (Official Music Video)');
   });
 });

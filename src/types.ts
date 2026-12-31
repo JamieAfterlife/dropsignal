@@ -437,6 +437,15 @@ export interface ChannelPreviewItem {
   publishedAt: string;
 }
 
+export interface YoutubeChannelCandidate {
+  channelId: string;
+  handle: string | null;
+  channelName: string;
+  description?: string;
+  thumbnailUrl?: string | null;
+  preview: ChannelPreviewItem[];
+}
+
 export interface VideoSourceItem {
   channelId: string;
   handle: string | null;

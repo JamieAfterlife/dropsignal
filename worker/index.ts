@@ -57,6 +57,7 @@ import {
   matchTrackedArtistsForConcert,
   normalizeAuCity,
   normalizeNzCity,
+  runConcertsSync,
 } from './sync/concerts';
 import { extractBestPosterFromHtml, isSafeExternalPosterUrl } from './poster';
 import {
@@ -82,7 +83,7 @@ import {
 } from './sync/band-sets';
 import { runScheduledSync, syncSingleArtist } from './sync/runner';
 import { backfillVideosForArtist, fetchChannelRssUploadsWithStatus } from './sync/youtube';
-import { resolveYoutubeChannelHandle } from './sync/youtube-discovery';
+import { previewYoutubeChannels, resolveYoutubeChannelHandle } from './sync/youtube-discovery';
 import type {
   ArtistRow,
   AuthUser,
@@ -1290,7 +1291,7 @@ app.get('/api/concerts', async (c) => {
       watchlisted: Boolean(r.watchlisted),
     };
   };
-  const [trackedRes, discoveryRes, artistGenreRes, djRes] = await Promise.all([
+  let [trackedRes, discoveryRes, artistGenreRes, djRes] = await Promise.all([
     c.env.DB.prepare(
       `SELECT c.*, uco.custom_image_url, COALESCE(uco.watchlisted, 0) AS watchlisted
        FROM concerts c
@@ -1332,6 +1333,40 @@ app.get('/api/concerts', async (c) => {
       .all<{ name: string; aliases_json: string | null }>()
       .catch(() => ({ results: [] as Array<{ name: string; aliases_json: string | null }> })),
   ]);
+
+  // Auto-hydrate an empty country (e.g. first AU or NZ user) once via the central JSON feed
+  if (trackedRes.results.length === 0 && discoveryRes.results.length === 0) {
+    const configuredFeedUrl =
+      (await getSettingValue(c.env.DB, 'concerts_feed_url')) || c.env.CONCERTS_FEED_URL || '';
+    if (configuredFeedUrl.trim()) {
+      const batch = activeCountry === 'AU' ? 'concerts_au_aggregators' : 'concerts_nz_aggregators';
+      await runConcertsSync(c.env, batch).catch(() => null);
+      [trackedRes, discoveryRes] = await Promise.all([
+        c.env.DB.prepare(
+          `SELECT c.*, uco.custom_image_url, COALESCE(uco.watchlisted, 0) AS watchlisted
+           FROM concerts c
+           LEFT JOIN user_concert_overrides uco ON uco.concert_id = c.id AND uco.user_id = ?
+           WHERE c.hidden = 0 AND COALESCE(uco.hidden, 0) = 0
+             AND c.country = ? AND COALESCE(c.end_date, c.event_date) >= ?
+             AND (c.matched_artists_json != '[]' OR COALESCE(uco.watchlisted, 0) = 1 OR c.id LIKE 'festival:%')
+           ORDER BY c.event_date ASC LIMIT 1000`,
+        )
+          .bind(user.id, activeCountry, today)
+          .all<ConcertRow>(),
+        c.env.DB.prepare(
+          `SELECT c.*, uco.custom_image_url, COALESCE(uco.watchlisted, 0) AS watchlisted
+           FROM concerts c
+           LEFT JOIN user_concert_overrides uco ON uco.concert_id = c.id AND uco.user_id = ?
+           WHERE c.hidden = 0 AND COALESCE(uco.hidden, 0) = 0
+             AND c.country = ? AND COALESCE(c.end_date, c.event_date) >= ?
+             AND c.matched_artists_json = '[]' AND COALESCE(uco.watchlisted, 0) = 0 AND c.id NOT LIKE 'festival:%'
+           ORDER BY c.event_date ASC LIMIT 2500`,
+        )
+          .bind(user.id, activeCountry, today)
+          .all<ConcertRow>(),
+      ]);
+    }
+  }
   const artistGenres = new Map<string, string>();
   const userTrackedNames = new Set<string>();
   for (const a of artistGenreRes.results) {
@@ -2530,6 +2565,16 @@ app.post('/api/manage/video-sources/:channelId/review', async (c) => {
   return c.json({ error: 'action must be approve or reject' }, 400);
 });
 
+app.post('/api/manage/video-sources/preview', async (c) => {
+  if (!isAdminUser(c.get('user'))) return c.json({ error: 'Admin access required' }, 403);
+  const body = await c.req.json<{ query?: string }>().catch(() => ({ query: '' }));
+  const query = (body.query || '').trim();
+  if (!query) return c.json({ candidates: [], usedApi: false });
+  const apiKey = await getYoutubeApiKey(c.env);
+  const result = await previewYoutubeChannels(c.env, query, apiKey);
+  return c.json(result);
+});
+
 app.post('/api/manage/video-sources/set-artist', async (c) => {
   if (!isAdminUser(c.get('user'))) return c.json({ error: 'Admin access required' }, 403);
   const body = await c.req.json<{
@@ -2622,8 +2667,15 @@ app.get('/api/search/artists', async (c) => {
   const q = (c.req.query('q') || '').trim();
   if (q.length < 2) return c.json({ artists: [] });
   const contact = c.env.MUSICBRAINZ_CONTACT || 'https://github.com/JamieAfterlife/new-music-releases';
-  const artists = await searchMusicBrainzArtists(q, contact, 8);
-  return c.json({ artists });
+  try {
+    const artists = await searchMusicBrainzArtists(q, contact, 8);
+    return c.json({ artists });
+  } catch {
+    return c.json(
+      { error: 'MusicBrainz is busy right now — please try again in a few seconds' },
+      503,
+    );
+  }
 });
 
 app.patch('/api/artists/:mbid/aliases', async (c) => {

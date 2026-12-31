@@ -127,6 +127,7 @@ export async function mbFetchJson<T>(
   params: Record<string, string>,
   contact: string,
   retries = 5,
+  baseBackoffMs = 2000,
 ): Promise<T> {
   const qs = new URLSearchParams({ ...params, fmt: 'json' });
   const url = `${MB_ROOT}/${entity}?${qs.toString()}`;
@@ -150,7 +151,7 @@ export async function mbFetchJson<T>(
     }
     if ((res.status === 429 || res.status === 503 || res.status === 502) && attempt < retries - 1) {
       const retryAfter = Number(res.headers.get('Retry-After') || 0);
-      await sleep(Math.max(2000 * (attempt + 1), retryAfter * 1000));
+      await sleep(Math.max(baseBackoffMs * (attempt + 1), retryAfter * 1000));
       continue;
     }
     throw new Error(`MusicBrainz HTTP ${res.status} on ${entity}`);
@@ -202,7 +203,7 @@ export async function searchMusicBrainzArtists(
       score?: number;
       aliases?: MbArtistAlias[];
     }>;
-  }>('artist', { query: `artist:"${escaped}"`, limit: String(limit) }, contact);
+  }>('artist', { query: `artist:"${escaped}"`, limit: String(limit) }, contact, 2, 1000);
   return (data.artists || []).map((a) => ({
     id: a.id,
     name: a.name,

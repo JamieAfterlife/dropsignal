@@ -32,9 +32,11 @@ import { DATE_FORMAT_OPTIONS } from '../dateFormat';
 import type { DateFormat, StreamingService } from '../types';
 import { STREAMING_SERVICE_OPTIONS } from '../components/ReleaseCard';
 import { AdminPanel } from '../components/AdminPanel';
+import { ApiKeyHelpTooltip } from '../components/ApiKeyHelpTooltip';
 import { BandSetsManageSection } from '../components/BandSetsManageSection';
 import { DjSetsManageSection } from '../components/DjSetsManageSection';
 import { VideoSourcesManageSection } from '../components/VideoSourcesManageSection';
+import { YoutubeChannelPickerModal } from '../components/YoutubeChannelPickerModal';
 import type {
   AuthUser,
   ManageChannelsSubTab,
@@ -142,7 +144,9 @@ export function ManageView({
   // Desktop always shows a section (default 'sync'); mobile uses null = root drill-down list
   const [desktopSection, setDesktopSection] = useState<ManageSectionId>(initialSection || 'sync');
   const [mobileSection, setMobileSection] = useState<ManageSectionId | null>(initialSection || null);
-  const [channelsTab, setChannelsTab] = useState<ManageChannelsSubTab>(initialChannelsTab || 'sources');
+  const [channelsTab, setChannelsTab] = useState<ManageChannelsSubTab>(
+    initialChannelsTab || (isAdmin ? 'sources' : 'dj'),
+  );
   const [hiddenOpen, setHiddenOpen] = useState(false);
 
   const [artistQuery, setArtistQuery] = useState('');
@@ -157,7 +161,6 @@ export function ManageView({
   const [aliasDraft, setAliasDraft] = useState('');
   const [mappingYtMbid, setMappingYtMbid] = useState<string | null>(null);
   const [mappingYtUrl, setMappingYtUrl] = useState('');
-  const [savingYtMap, setSavingYtMap] = useState(false);
   const [syncingJob, setSyncingJob] = useState<string | null>(null);
   const [settingsDraft, setSettingsDraft] = useState<Partial<SiteSettings>>({});
   const [ytKeyInput, setYtKeyInput] = useState('');
@@ -519,11 +522,10 @@ export function ManageView({
     });
   }
 
-  async function handleSaveYtMap(name: string) {
-    if (!mappingYtUrl.trim()) return;
-    setSavingYtMap(true);
+  async function handleSaveYtMap(name: string, overrideUrl?: string) {
+    const urlVal = (overrideUrl ?? mappingYtUrl).trim();
+    if (!urlVal) return;
     try {
-      const urlVal = mappingYtUrl.trim();
       const res = await api.setArtistVideoSource({
         kind: 'artist',
         artistName: name,
@@ -577,8 +579,7 @@ export function ManageView({
       setMappingYtUrl('');
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Could not map channel');
-    } finally {
-      setSavingYtMap(false);
+      throw err;
     }
   }
 
@@ -811,17 +812,20 @@ export function ManageView({
     }
 
     if (section === 'channels') {
-      const subTabs: Array<{ id: ManageChannelsSubTab; label: string; count?: number }> = [
-        { id: 'sources', label: 'YT Channels', count: pendingChannelsCount > 0 ? pendingChannelsCount : undefined },
-        { id: 'review', label: 'Video Queue', count: pendingVideosCount > 0 ? pendingVideosCount : undefined },
+      const allSubTabs: Array<{ id: ManageChannelsSubTab; label: string; count?: number; adminOnly?: boolean }> = [
+        { id: 'sources', label: 'YT Channels', count: pendingChannelsCount > 0 ? pendingChannelsCount : undefined, adminOnly: true },
+        { id: 'review', label: 'Video Queue', count: pendingVideosCount > 0 ? pendingVideosCount : undefined, adminOnly: true },
         { id: 'dj', label: 'DJ Sets' },
         { id: 'band', label: 'Band Sets' },
       ];
+      const subTabs = allSubTabs.filter((t) => isAdmin || !t.adminOnly);
+      const effectiveChannelsTab: ManageChannelsSubTab =
+        !isAdmin && (channelsTab === 'sources' || channelsTab === 'review') ? 'dj' : channelsTab;
       return (
         <div className="space-y-4">
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
             {subTabs.map((t) => {
-              const active = channelsTab === t.id;
+              const active = effectiveChannelsTab === t.id;
               return (
                 <button
                   key={t.id}
@@ -849,7 +853,7 @@ export function ManageView({
           </div>
 
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
-            {channelsTab === 'sources' && (
+            {isAdmin && effectiveChannelsTab === 'sources' && (
               <VideoSourcesManageSection
                 sources={manageData.videoSources || []}
                 onUpdateSources={updateVideoSourcesLocal}
@@ -857,7 +861,7 @@ export function ManageView({
               />
             )}
 
-            {channelsTab === 'review' && (
+            {isAdmin && effectiveChannelsTab === 'review' && (
               <div className="space-y-3">
                 {manageData.reviewVideos.length === 0 ? (
                   <p className="text-xs text-[var(--text-muted)] py-6 text-center">
@@ -924,8 +928,8 @@ export function ManageView({
             )}
 
             {/* Lazy-mounted ONLY when selected */}
-            {channelsTab === 'dj' && <DjSetsManageSection onNotify={onNotify} />}
-            {channelsTab === 'band' && <BandSetsManageSection onNotify={onNotify} />}
+            {effectiveChannelsTab === 'dj' && <DjSetsManageSection onNotify={onNotify} />}
+            {effectiveChannelsTab === 'band' && <BandSetsManageSection onNotify={onNotify} />}
           </div>
         </div>
       );
@@ -1004,7 +1008,7 @@ export function ManageView({
                   className="w-full h-9 rounded-full border border-[var(--border)] bg-[var(--bg)] pl-9 pr-3.5 text-xs text-[var(--text)] focus:border-[var(--brand)] focus:outline-none"
                 />
               </div>
-              {duplicateCount > 0 && (
+              {isAdmin && duplicateCount > 0 && (
                 <button
                   type="button"
                   onClick={handleDedupe}
@@ -1015,6 +1019,7 @@ export function ManageView({
               )}
             </div>
 
+            {isAdmin && (
             <div className="flex flex-wrap items-center gap-1.5">
               {(
                 [
@@ -1038,6 +1043,7 @@ export function ManageView({
                 </button>
               ))}
             </div>
+            )}
 
             <div className="max-h-[420px] overflow-y-auto divide-y divide-[var(--border)]/60 pr-1">
               {filteredArtists.map((artist) => {
@@ -1076,18 +1082,13 @@ export function ManageView({
                         )}
                       </label>
                       <div className="flex items-center gap-3 shrink-0">
-                        {Boolean(artist.active) && !hasApprovedYt && (
+                        {isAdmin && Boolean(artist.active) && !hasApprovedYt && (
                           <>
                             <button
                               type="button"
                               onClick={() => {
-                                if (isMappingYt) {
-                                  setMappingYtMbid(null);
-                                  setMappingYtUrl('');
-                                } else {
-                                  setMappingYtMbid(artist.mbid);
-                                  setMappingYtUrl('');
-                                }
+                                setMappingYtMbid(artist.mbid);
+                                setMappingYtUrl('');
                               }}
                               className="text-[11px] font-semibold text-[var(--brand)] hover:underline cursor-pointer"
                             >
@@ -1102,22 +1103,24 @@ export function ManageView({
                             </button>
                           </>
                         )}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (isEditingAlias) {
-                              setEditingAliasMbid(null);
-                              setAliasDraft('');
-                            } else {
-                              setEditingAliasMbid(artist.mbid);
-                              setAliasDraft((artist.aliases || []).join(', '));
-                            }
-                          }}
-                          className="text-[11px] font-semibold text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
-                        >
-                          Aliases
-                        </button>
-                        {manageData.hasYoutubeKey && Boolean(artist.active) && (
+                        {isAdmin && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (isEditingAlias) {
+                                setEditingAliasMbid(null);
+                                setAliasDraft('');
+                              } else {
+                                setEditingAliasMbid(artist.mbid);
+                                setAliasDraft((artist.aliases || []).join(', '));
+                              }
+                            }}
+                            className="text-[11px] font-semibold text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
+                          >
+                            Aliases
+                          </button>
+                        )}
+                        {isAdmin && manageData.hasYoutubeKey && Boolean(artist.active) && (
                           <button
                             type="button"
                             onClick={() => handleFindBandSets(artist.mbid, artist.name)}
@@ -1134,24 +1137,15 @@ export function ManageView({
                         )}
                       </div>
                     </div>
-                    {isMappingYt && (
-                      <div className="flex gap-2 pl-6">
-                        <input
-                          type="text"
-                          value={mappingYtUrl}
-                          onChange={(e) => setMappingYtUrl(e.target.value)}
-                          placeholder="https://www.youtube.com/@handle or channel URL"
-                          className="flex-1 rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs text-[var(--text)] focus:border-[var(--brand)] focus:outline-none"
-                        />
-                        <button
-                          type="button"
-                          disabled={savingYtMap || !mappingYtUrl.trim()}
-                          onClick={() => handleSaveYtMap(artist.name)}
-                          className="px-3 py-1.5 rounded-full bg-[var(--brand)] text-[var(--brand-ink)] text-xs font-semibold cursor-pointer disabled:opacity-50"
-                        >
-                          {savingYtMap ? 'Saving…' : 'Save'}
-                        </button>
-                      </div>
+                    {isAdmin && isMappingYt && (
+                      <YoutubeChannelPickerModal
+                        artistName={artist.name}
+                        onClose={() => {
+                          setMappingYtMbid(null);
+                          setMappingYtUrl('');
+                        }}
+                        onSelectChannel={(channelIdOrHandle) => handleSaveYtMap(artist.name, channelIdOrHandle)}
+                      />
                     )}
                     {isEditingAlias && (
                       <div className="flex gap-2 pl-6">
@@ -1606,8 +1600,9 @@ export function ManageView({
               </span>
             </div>
             <label className="block space-y-1">
-              <span className="text-xs font-semibold text-[var(--text-muted)]">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)]">
                 YouTube Data API v3 Key {manageData.hasYoutubeKey ? '(configured — enter to replace)' : '(optional & free)'}
+                <ApiKeyHelpTooltip provider="youtube" />
               </span>
               <input
                 type="password"
@@ -1618,9 +1613,10 @@ export function ManageView({
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-xs font-semibold text-[var(--text-muted)]">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)]">
                 Ticketmaster Discovery API Key{' '}
                 {manageData.hasTicketmasterKey ? '(configured — enter to replace)' : '(optional & free)'}
+                <ApiKeyHelpTooltip provider="ticketmaster" />
               </span>
               <input
                 type="password"

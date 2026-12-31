@@ -18,6 +18,7 @@ import type {
   SmartAddPreview,
   TrackPreview,
   UserRole,
+  YoutubeChannelCandidate,
 } from './types';
 
 async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
@@ -447,6 +448,11 @@ export const api = {
     apiFetch<{ ok: boolean; status: string }>(
       `/api/manage/video-sources/${encodeURIComponent(channelId)}/review`,
       { method: 'POST', body: JSON.stringify({ action }) },
+    ),
+  previewYoutubeChannels: (query: string) =>
+    apiFetch<{ candidates: YoutubeChannelCandidate[]; usedApi: boolean }>(
+      '/api/manage/video-sources/preview',
+      { method: 'POST', body: JSON.stringify({ query }) },
     ),
   setArtistVideoSource: (payload: {
     kind?: 'artist' | 'label';

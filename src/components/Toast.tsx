@@ -14,7 +14,7 @@ interface ToastProps {
 export function Toast({ toast, onDismiss }: ToastProps) {
   if (!toast) return null;
   return (
-    <div className="fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-2rem)] max-w-md">
+    <div className="fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-[90] w-[calc(100%-2rem)] max-w-md">
       <div className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-raised)]/95 backdrop-blur-xl px-4 py-3 shadow-2xl">
         <span className="text-sm font-medium text-[var(--text)]">{toast.text}</span>
         <div className="flex items-center gap-2 shrink-0">

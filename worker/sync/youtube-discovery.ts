@@ -85,6 +85,141 @@ export interface ChannelPreviewItem {
   publishedAt: string;
 }
 
+export interface YoutubeChannelCandidate {
+  channelId: string;
+  handle: string | null;
+  channelName: string;
+  description?: string;
+  thumbnailUrl?: string | null;
+  preview: ChannelPreviewItem[];
+}
+
+function isDirectYoutubeChannelInput(raw: string): boolean {
+  const s = raw.trim();
+  return (
+    /^UC[a-zA-Z0-9_-]{20,}$/.test(s) ||
+    YT_CHANNEL_ID_RE.test(s) ||
+    YT_HANDLE_URL_RE.test(s) ||
+    s.startsWith('@')
+  );
+}
+
+/**
+ * Resolve a direct YouTube URL/@handle/UC ID or search by artist name,
+ * returning candidate channels with recent video titles via free RSS.
+ */
+export async function previewYoutubeChannels(
+  _env: Env,
+  queryOrUrl: string,
+  apiKey?: string,
+): Promise<{ candidates: YoutubeChannelCandidate[]; usedApi: boolean }> {
+  const raw = queryOrUrl.trim();
+  if (!raw) return { candidates: [], usedApi: false };
+
+  if (isDirectYoutubeChannelInput(raw)) {
+    const resolved = await resolveYoutubeChannelHandle(raw, apiKey);
+    if (!resolved) return { candidates: [], usedApi: Boolean(apiKey) };
+    const rss = await fetchChannelRssUploadsWithStatus(resolved.channelId);
+    const preview = rss.items.slice(0, 5).map((v) => ({
+      videoId: v.videoId,
+      title: v.title,
+      publishedAt: v.publishedAt,
+    }));
+    return {
+      candidates: [
+        {
+          channelId: resolved.channelId,
+          handle: resolved.handle,
+          channelName: (rss.ok && rss.channelName) || resolved.channelName || resolved.handle || resolved.channelId,
+          preview,
+        },
+      ],
+      usedApi: Boolean(apiKey),
+    };
+  }
+
+  // Name search with YouTube Data API v3 (when configured)
+  if (apiKey) {
+    try {
+      const qs = new URLSearchParams({
+        part: 'snippet',
+        type: 'channel',
+        maxResults: '5',
+        q: raw,
+        key: apiKey,
+      });
+      const res = await fetch(`${YT_API_ROOT}/search?${qs.toString()}`, {
+        headers: { Accept: 'application/json' },
+      });
+      if (res.ok) {
+        const data = (await res.json()) as {
+          items?: Array<{
+            id?: { channelId?: string };
+            snippet?: {
+              title?: string;
+              description?: string;
+              thumbnails?: { default?: { url?: string }; medium?: { url?: string } };
+            };
+          }>;
+        };
+        const items = (data.items || []).filter((it) => Boolean(it.id?.channelId)).slice(0, 5);
+        const candidates = await Promise.all(
+          items.map(async (it): Promise<YoutubeChannelCandidate> => {
+            const channelId = it.id!.channelId!;
+            const rss = await fetchChannelRssUploadsWithStatus(channelId).catch(() => null);
+            const preview = (rss?.items || []).slice(0, 4).map((v) => ({
+              videoId: v.videoId,
+              title: v.title,
+              publishedAt: v.publishedAt,
+            }));
+            return {
+              channelId,
+              handle: null,
+              channelName: (rss?.ok && rss.channelName) || it.snippet?.title || channelId,
+              description: it.snippet?.description || undefined,
+              thumbnailUrl: it.snippet?.thumbnails?.medium?.url || it.snippet?.thumbnails?.default?.url || null,
+              preview,
+            };
+          }),
+        );
+        return { candidates, usedApi: true };
+      }
+    } catch {
+      // Fall through to free handle guesses below
+    }
+  }
+
+  // Free fallback without API key: try @handle guesses + RSS previews
+  const guesses = buildHandleGuesses(raw).slice(0, 4);
+  const resolvedList = await Promise.all(
+    guesses.map(async (guess): Promise<YoutubeChannelCandidate | null> => {
+      const resolved = await resolveYoutubeChannelHandle(guess).catch(() => null);
+      if (!resolved) return null;
+      const rss = await fetchChannelRssUploadsWithStatus(resolved.channelId).catch(() => null);
+      if (!rss || !rss.ok) return null;
+      return {
+        channelId: resolved.channelId,
+        handle: resolved.handle,
+        channelName: rss.channelName || resolved.channelName || guess,
+        preview: rss.items.slice(0, 4).map((v) => ({
+          videoId: v.videoId,
+          title: v.title,
+          publishedAt: v.publishedAt,
+        })),
+      };
+    }),
+  );
+
+  const seen = new Set<string>();
+  const candidates: YoutubeChannelCandidate[] = [];
+  for (const c of resolvedList) {
+    if (!c || seen.has(c.channelId)) continue;
+    seen.add(c.channelId);
+    candidates.push(c);
+  }
+  return { candidates, usedApi: false };
+}
+
 export function buildHandleGuesses(artistName: string): string[] {
   const slug = artistName.toLowerCase().replace(/[^a-z0-9]+/g, '');
   if (slug.length < 4) return [];

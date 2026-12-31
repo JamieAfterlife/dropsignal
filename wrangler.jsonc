@@ -29,6 +29,7 @@
   },
   "vars": {
     "MUSICBRAINZ_CONTACT": "https://github.com/JamieAfterlife/new-music-releases",
-    "DEFAULT_TIMEZONE": "Pacific/Auckland"
+    "DEFAULT_TIMEZONE": "Pacific/Auckland",
+    "CONCERTS_FEED_URL": "https://raw.githubusercontent.com/JamieAfterlife/dropsignal/concert-feeds"
   }
 }
