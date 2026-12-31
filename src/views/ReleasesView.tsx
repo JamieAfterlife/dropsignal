@@ -222,7 +222,7 @@ export function ReleasesView({
   const totalShown = groupedByDate.reduce((acc, g) => acc + g.releases.length + g.videos.length, 0);
   const needsInitialBackfill =
     (activeArtists > 0 && syncedArtists < activeArtists) ||
-    (activeChannels > 0 && syncedChannels < activeChannels);
+    (isAdmin && activeChannels > 0 && syncedChannels < activeChannels);
   const artistPct = activeArtists > 0 ? Math.min(100, Math.round((syncedArtists / activeArtists) * 100)) : 0;
   const titleParts = splitTwoToneTitle(feedTitle || 'New Drops');
 
@@ -240,11 +240,15 @@ export function ReleasesView({
               <span className="font-mono-num text-[var(--text)] font-semibold">{syncedArtists.toLocaleString()}</span>/
               <span className="font-mono-num">{activeArtists.toLocaleString()}</span> artists
             </span>
-            <span className="opacity-40">·</span>
-            <span>
-              <span className="font-mono-num text-[var(--text)] font-semibold">{syncedChannels}</span>/
-              <span className="font-mono-num">{activeChannels}</span> channels
-            </span>
+            {isAdmin && (
+              <>
+                <span className="opacity-40">·</span>
+                <span>
+                  <span className="font-mono-num text-[var(--text)] font-semibold">{syncedChannels}</span>/
+                  <span className="font-mono-num">{activeChannels}</span> channels
+                </span>
+              </>
+            )}
             {lastSyncTime && (
               <>
                 <span className="opacity-40">·</span>
@@ -322,8 +326,11 @@ export function ReleasesView({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="text-xs min-w-0">
               <p className="font-bold text-[var(--text)]">
-                Library scan in progress ({syncedArtists.toLocaleString()} / {activeArtists.toLocaleString()} artists ·{' '}
-                {syncedChannels.toLocaleString()} / {activeChannels.toLocaleString()} channels)
+                Library scan in progress ({syncedArtists.toLocaleString()} / {activeArtists.toLocaleString()} artists
+                {isAdmin
+                  ? ` · ${syncedChannels.toLocaleString()} / ${activeChannels.toLocaleString()} channels`
+                  : ''}
+                )
               </p>
               <p className="text-[var(--text-muted)] mt-0.5">
                 Batches run safely inside free-tier limits and stream new drops live. Auto-sync finishes the rest every 30 minutes.

@@ -1727,7 +1727,7 @@ export function ManageView({
             </header>
 
             {/* 3-Tile Profile Summary Strip */}
-            <div className="grid grid-cols-3 gap-2.5">
+            <div className={isAdmin ? 'grid grid-cols-3 gap-2.5' : 'grid grid-cols-1 gap-2.5'}>
               <button
                 type="button"
                 onClick={() => selectSection('library')}
@@ -1736,34 +1736,38 @@ export function ManageView({
                 <div className="font-mono-num text-lg font-bold text-[var(--text)]">{activeCount.toLocaleString()}</div>
                 <div className="text-[11px] text-[var(--text-muted)]">Artists</div>
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setChannelsTab('sources');
-                  selectSection('channels');
-                }}
-                className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 text-center cursor-pointer active:scale-[0.98] transition"
-              >
-                <div className="font-mono-num text-lg font-bold text-[var(--text)]">{approvedChannelsCount}</div>
-                <div className="text-[11px] text-[var(--text-muted)]">Channels</div>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setChannelsTab(pendingVideosCount > 0 ? 'review' : 'sources');
-                  selectSection('channels');
-                }}
-                className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 text-center cursor-pointer active:scale-[0.98] transition"
-              >
-                <div
-                  className={`font-mono-num text-lg font-bold ${
-                    totalPendingReviews > 0 ? 'text-[var(--brand)]' : 'text-[var(--text)]'
-                  }`}
-                >
-                  {totalPendingReviews}
-                </div>
-                <div className="text-[11px] text-[var(--text-muted)]">To Review</div>
-              </button>
+              {isAdmin && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setChannelsTab('sources');
+                      selectSection('channels');
+                    }}
+                    className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 text-center cursor-pointer active:scale-[0.98] transition"
+                  >
+                    <div className="font-mono-num text-lg font-bold text-[var(--text)]">{approvedChannelsCount}</div>
+                    <div className="text-[11px] text-[var(--text-muted)]">Channels</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setChannelsTab(pendingVideosCount > 0 ? 'review' : 'sources');
+                      selectSection('channels');
+                    }}
+                    className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 text-center cursor-pointer active:scale-[0.98] transition"
+                  >
+                    <div
+                      className={`font-mono-num text-lg font-bold ${
+                        totalPendingReviews > 0 ? 'text-[var(--brand)]' : 'text-[var(--text)]'
+                      }`}
+                    >
+                      {totalPendingReviews}
+                    </div>
+                    <div className="text-[11px] text-[var(--text-muted)]">To Review</div>
+                  </button>
+                </>
+              )}
             </div>
 
             {/* Clean Grouped Settings List (Sync-first order) */}
@@ -1783,8 +1787,12 @@ export function ManageView({
                         <Icon className="w-4 h-4" />
                       </span>
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-[var(--text)] truncate">{sec.title}</p>
-                        <p className="text-xs text-[var(--text-muted)] truncate">{sec.subtitle}</p>
+                        <p className="text-sm font-semibold text-[var(--text)] truncate">
+                          {sec.id === 'channels' && !isAdmin ? 'My DJs' : sec.title}
+                        </p>
+                        <p className="text-xs text-[var(--text-muted)] truncate">
+                          {sec.id === 'channels' && !isAdmin ? 'Follow DJs & full sets' : sec.subtitle}
+                        </p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
@@ -1847,7 +1855,9 @@ export function ManageView({
                 Manage
               </button>
               <h1 className="font-display text-lg font-extrabold text-[var(--text)] truncate">
-                {SECTION_META.find((s) => s.id === mobileSection)?.title}
+                {mobileSection === 'channels' && !isAdmin
+                  ? 'My DJs'
+                  : SECTION_META.find((s) => s.id === mobileSection)?.title}
               </h1>
             </div>
             {renderSectionContent(mobileSection)}
@@ -1872,7 +1882,7 @@ export function ManageView({
           {/* Sticky Sidebar */}
           <aside className="sticky top-22 space-y-4">
             {/* Compact Stat Pills */}
-            <div className="grid grid-cols-3 gap-2">
+            <div className={isAdmin ? 'grid grid-cols-3 gap-2' : 'grid grid-cols-1 gap-2'}>
               <button
                 type="button"
                 onClick={() => selectSection('library')}
@@ -1881,34 +1891,38 @@ export function ManageView({
                 <div className="font-mono-num text-sm font-bold text-[var(--text)]">{activeCount.toLocaleString()}</div>
                 <div className="text-[10px] text-[var(--text-muted)]">Artists</div>
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setChannelsTab('sources');
-                  selectSection('channels');
-                }}
-                className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2.5 text-center cursor-pointer hover:border-[var(--border-strong)] transition"
-              >
-                <div className="font-mono-num text-sm font-bold text-[var(--text)]">{approvedChannelsCount}</div>
-                <div className="text-[10px] text-[var(--text-muted)]">Channels</div>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setChannelsTab(pendingVideosCount > 0 ? 'review' : 'sources');
-                  selectSection('channels');
-                }}
-                className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2.5 text-center cursor-pointer hover:border-[var(--border-strong)] transition"
-              >
-                <div
-                  className={`font-mono-num text-sm font-bold ${
-                    totalPendingReviews > 0 ? 'text-[var(--brand)]' : 'text-[var(--text)]'
-                  }`}
-                >
-                  {totalPendingReviews}
-                </div>
-                <div className="text-[10px] text-[var(--text-muted)]">Reviews</div>
-              </button>
+              {isAdmin && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setChannelsTab('sources');
+                      selectSection('channels');
+                    }}
+                    className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2.5 text-center cursor-pointer hover:border-[var(--border-strong)] transition"
+                  >
+                    <div className="font-mono-num text-sm font-bold text-[var(--text)]">{approvedChannelsCount}</div>
+                    <div className="text-[10px] text-[var(--text-muted)]">Channels</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setChannelsTab(pendingVideosCount > 0 ? 'review' : 'sources');
+                      selectSection('channels');
+                    }}
+                    className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2.5 text-center cursor-pointer hover:border-[var(--border-strong)] transition"
+                  >
+                    <div
+                      className={`font-mono-num text-sm font-bold ${
+                        totalPendingReviews > 0 ? 'text-[var(--brand)]' : 'text-[var(--text)]'
+                      }`}
+                    >
+                      {totalPendingReviews}
+                    </div>
+                    <div className="text-[10px] text-[var(--text-muted)]">Reviews</div>
+                  </button>
+                </>
+              )}
             </div>
 
             {/* Category Nav (Sync-first order) */}
@@ -1930,7 +1944,7 @@ export function ManageView({
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
                       <Icon className="w-4 h-4 shrink-0" />
-                      <span className="truncate">{sec.title}</span>
+                      <span className="truncate">{sec.id === 'channels' && !isAdmin ? 'My DJs' : sec.title}</span>
                     </span>
                     {badge !== undefined && (
                       <span
