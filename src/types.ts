@@ -124,6 +124,7 @@ export interface SiteSettings {
   timezone: string;
   date_format: DateFormat;
   preferred_streaming_service: StreamingService;
+  prefer_art_mode: boolean;
   listenbrainz_username: string;
   min_listenbrainz_listens: number;
   lastfm_username: string;

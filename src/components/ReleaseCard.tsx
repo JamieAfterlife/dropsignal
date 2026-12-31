@@ -75,6 +75,9 @@ interface ReleaseCardProps {
   release: FeedRelease;
   layout?: 'grid' | 'list';
   preferredService?: StreamingService;
+  artMode?: boolean;
+  artRevealed?: boolean;
+  onArtReveal?: (releaseId: string) => void;
   onRate: (itemId: string, rating: number) => void;
   onHide: (release: FeedRelease) => void;
   onOpenTracks: (release: FeedRelease) => void;
@@ -92,6 +95,9 @@ export function ReleaseCard({
   release,
   layout = 'grid',
   preferredService = 'spotify',
+  artMode = false,
+  artRevealed = false,
+  onArtReveal,
   onRate,
   onHide,
   onOpenTracks,
@@ -101,6 +107,7 @@ export function ReleaseCard({
   const [imgError, setImgError] = useState(false);
   const [triedFallback, setTriedFallback] = useState(cachedCover !== undefined);
   const mountedRef = useRef(true);
+  const lastPointerTouchRef = useRef(false);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -162,15 +169,35 @@ export function ReleaseCard({
         : release.type;
 
   if (layout === 'grid') {
+    const revealClass = artMode
+      ? artRevealed
+        ? 'opacity-100 pointer-events-auto'
+        : 'opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto'
+      : '';
+    const scrimClass = artMode
+      ? artRevealed
+        ? 'opacity-100'
+        : 'opacity-0 group-hover:opacity-100'
+      : '';
+
     return (
       <article className="group flex flex-col gap-2.5 min-w-0 max-w-full">
         {/* Big Square Sleeve Artwork */}
         <div
+          onPointerDown={(e) => {
+            lastPointerTouchRef.current = e.pointerType === 'touch' || e.pointerType === 'pen';
+          }}
           className="relative aspect-square w-full rounded-2xl overflow-hidden shadow-lg card-elevated flex items-center justify-center border border-[var(--border)] group-hover:border-[var(--border-strong)] transition-colors"
           style={{ background: `color-mix(in srgb, ${accent} 16%, var(--surface))` }}
         >
           <a
             {...primaryLinkProps}
+            onClick={(e) => {
+              if (artMode && lastPointerTouchRef.current && !artRevealed) {
+                e.preventDefault();
+                onArtReveal?.(release.id);
+              }
+            }}
             className="absolute inset-0 flex items-center justify-center"
             aria-label={`Open ${release.title} by ${release.artist} on ${primary.label}`}
           >
@@ -187,11 +214,13 @@ export function ReleaseCard({
                 className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
               />
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-black/25 pointer-events-none" />
+            <div
+              className={`absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-black/30 pointer-events-none transition-opacity duration-200 ${scrimClass}`}
+            />
           </a>
 
           {/* Top-left Type Badge */}
-          <div className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5 pointer-events-none">
+          <div className={`absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5 pointer-events-none transition-opacity duration-200 ${artMode ? scrimClass : ''}`}>
             <span
               className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full backdrop-blur-md leading-none"
               style={{
@@ -204,7 +233,7 @@ export function ReleaseCard({
           </div>
 
           {/* Top-right New Dot + Hide button */}
-          <div className="absolute top-2.5 right-2.5 z-10 flex items-center gap-1.5">
+          <div className={`absolute top-2.5 right-2.5 z-10 flex items-center gap-1.5 transition-opacity duration-200 ${revealClass}`}>
             {release.isNew && (
               <span
                 title="New since your last visit"
@@ -222,49 +251,90 @@ export function ReleaseCard({
             </button>
           </div>
 
-          {/* Bottom-right Play/Open Button */}
-          <a
-            {...primaryLinkProps}
-            title={`Listen on ${primary.label}`}
-            aria-label={`Open ${release.title} on ${primary.label}`}
-            className="absolute bottom-2.5 right-2.5 z-10 w-9 h-9 rounded-full bg-[var(--brand)] text-[var(--brand-ink)] flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-transform"
-          >
-            <Play className="w-4 h-4 fill-current ml-0.5" />
-          </a>
+          {artMode ? (
+            <div
+              className={`absolute bottom-0 inset-x-0 z-10 p-2.5 flex items-end justify-between gap-2 transition-opacity duration-200 ${revealClass}`}
+            >
+              <div className="min-w-0 space-y-0.5">
+                <a
+                  {...primaryLinkProps}
+                  className="block text-xs font-bold text-white hover:text-[var(--brand)] truncate transition-colors leading-snug drop-shadow"
+                  title={release.title}
+                >
+                  {release.title}
+                </a>
+                <p className="text-[11px] text-white/80 truncate leading-snug">
+                  {release.artist}
+                </p>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpenTracks(release);
+                  }}
+                  title="View tracklist, previews & streaming links"
+                  className="mt-0.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/70 hover:bg-[var(--brand-soft)] border border-white/15 text-[10px] font-semibold text-white/90 hover:text-[var(--brand)] transition-colors cursor-pointer backdrop-blur-md"
+                >
+                  <ListMusic className="w-2.5 h-2.5" />
+                  <span>Tracks</span>
+                </button>
+              </div>
+              <a
+                {...primaryLinkProps}
+                title={`Listen on ${primary.label}`}
+                aria-label={`Open ${release.title} on ${primary.label}`}
+                className="shrink-0 w-8 h-8 rounded-full bg-[var(--brand)] text-[var(--brand-ink)] flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-transform"
+              >
+                <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
+              </a>
+            </div>
+          ) : (
+            /* Bottom-right Play/Open Button */
+            <a
+              {...primaryLinkProps}
+              title={`Listen on ${primary.label}`}
+              aria-label={`Open ${release.title} on ${primary.label}`}
+              className="absolute bottom-2.5 right-2.5 z-10 w-9 h-9 rounded-full bg-[var(--brand)] text-[var(--brand-ink)] flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-transform"
+            >
+              <Play className="w-4 h-4 fill-current ml-0.5" />
+            </a>
+          )}
         </div>
 
         {/* Clean Metadata Stack */}
-        <div className="px-0.5 min-w-0 space-y-1">
-          <a
-            {...primaryLinkProps}
-            className="block text-[13px] sm:text-sm font-bold text-[var(--text)] hover:text-[var(--brand)] truncate transition-colors leading-snug"
-            title={release.title}
-          >
-            {release.title}
-          </a>
-
-          <p className="text-xs text-[var(--text-muted)] truncate leading-snug">
-            {release.artist}
-            {showMatch && <span className="text-[var(--feature)] font-medium"> · via {release.watchedArtist}</span>}
-          </p>
-
-          <div className="flex items-center justify-between gap-1.5 pt-0.5">
-            {!release.isUpcoming ? (
-              <StarRating value={release.rating} onChange={(r) => onRate(release.itemId, r)} size="sm" compact />
-            ) : (
-              <span className="font-mono-num text-[11px] text-[var(--upcoming)] truncate"><OrdinalDate iso={release.date} /></span>
-            )}
-            <button
-              type="button"
-              onClick={() => onOpenTracks(release)}
-              title="View tracklist, previews & streaming links"
-              className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--surface)] hover:bg-[var(--brand-soft)] border border-[var(--border)] text-[11px] font-semibold text-[var(--text-muted)] hover:text-[var(--brand)] transition-colors cursor-pointer"
+        {!artMode && (
+          <div className="px-0.5 min-w-0 space-y-1">
+            <a
+              {...primaryLinkProps}
+              className="block text-[13px] sm:text-sm font-bold text-[var(--text)] hover:text-[var(--brand)] truncate transition-colors leading-snug"
+              title={release.title}
             >
-              <ListMusic className="w-3 h-3" />
-              <span>Tracks</span>
-            </button>
+              {release.title}
+            </a>
+
+            <p className="text-xs text-[var(--text-muted)] truncate leading-snug">
+              {release.artist}
+              {showMatch && <span className="text-[var(--feature)] font-medium"> · via {release.watchedArtist}</span>}
+            </p>
+
+            <div className="flex items-center justify-between gap-1.5 pt-0.5">
+              {!release.isUpcoming ? (
+                <StarRating value={release.rating} onChange={(r) => onRate(release.itemId, r)} size="sm" compact />
+              ) : (
+                <span className="font-mono-num text-[11px] text-[var(--upcoming)] truncate"><OrdinalDate iso={release.date} /></span>
+              )}
+              <button
+                type="button"
+                onClick={() => onOpenTracks(release)}
+                title="View tracklist, previews & streaming links"
+                className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--surface)] hover:bg-[var(--brand-soft)] border border-[var(--border)] text-[11px] font-semibold text-[var(--text-muted)] hover:text-[var(--brand)] transition-colors cursor-pointer"
+              >
+                <ListMusic className="w-3 h-3" />
+                <span>Tracks</span>
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </article>
     );
   }

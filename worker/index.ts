@@ -2055,6 +2055,7 @@ app.patch('/api/settings', async (c) => {
     'timezone',
     'date_format',
     'preferred_streaming_service',
+    'prefer_art_mode',
     'listenbrainz_username',
     'min_listenbrainz_listens',
     'lastfm_username',

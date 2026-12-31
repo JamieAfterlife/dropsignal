@@ -1318,6 +1318,23 @@ export function ManageView({
               </label>
             </div>
 
+            <label className="flex items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg)]/60 p-3.5 cursor-pointer hover:border-[var(--border-strong)] transition">
+              <input
+                type="checkbox"
+                checked={Boolean(settingsDraft.prefer_art_mode)}
+                onChange={(e) =>
+                  setSettingsDraft({ ...settingsDraft, prefer_art_mode: e.target.checked })
+                }
+                className="mt-0.5 h-4 w-4 accent-[var(--brand)] cursor-pointer shrink-0"
+              />
+              <div className="space-y-0.5">
+                <span className="block text-xs font-semibold text-[var(--text)]">Prefer Art Mode</span>
+                <span className="block text-[11px] text-[var(--text-muted)] leading-relaxed">
+                  Hide text on Releases Grid and Concerts Posters by default. Hover on desktop, tap once to preview and again to open on mobile, or click Grid / Posters a second time to show all text.
+                </span>
+              </div>
+            </label>
+
             <button
               type="button"
               onClick={handleSaveSettings}

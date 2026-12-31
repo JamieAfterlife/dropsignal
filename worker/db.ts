@@ -21,6 +21,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   timezone: 'Pacific/Auckland',
   date_format: 'DD/MM/YYYY',
   preferred_streaming_service: 'spotify',
+  prefer_art_mode: false,
   listenbrainz_username: '',
   min_listenbrainz_listens: 20,
   lastfm_username: '',
@@ -169,6 +170,7 @@ export async function getSettings(db: D1Database, env?: Env): Promise<SiteSettin
     preferred_streaming_service: VALID_STREAMING_SERVICES.has(map.get('preferred_streaming_service') || '')
       ? (map.get('preferred_streaming_service') as StreamingService)
       : DEFAULT_SETTINGS.preferred_streaming_service,
+    prefer_art_mode: (map.get('prefer_art_mode') ?? 'false') === 'true',
     listenbrainz_username: map.get('listenbrainz_username') || '',
     min_listenbrainz_listens: Number(
       map.get('min_listenbrainz_listens') ?? DEFAULT_SETTINGS.min_listenbrainz_listens,

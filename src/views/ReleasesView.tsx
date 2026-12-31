@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Search, ArrowUpDown, RefreshCw, CheckCheck, LayoutGrid, List, Sparkles } from 'lucide-react';
 import type { FeedRelease, FeedVideo, StreamingService } from '../types';
 import { OrdinalDate } from '../dateFormat';
@@ -24,6 +24,7 @@ interface ReleasesViewProps {
   onHideRelease: (release: FeedRelease) => void;
   onHideVideo: (video: FeedVideo) => void;
   onOpenOnboarding?: () => void;
+  preferArtMode?: boolean;
   preferredService?: StreamingService;
   onChangePreferredService?: (service: StreamingService) => void;
 }
@@ -86,6 +87,7 @@ export function ReleasesView({
   onHideRelease,
   onHideVideo,
   onOpenOnboarding,
+  preferArtMode = false,
   preferredService = 'spotify',
   onChangePreferredService,
 }: ReleasesViewProps) {
@@ -95,6 +97,13 @@ export function ReleasesView({
   const [viewMode, setViewMode] = useState<'grid' | 'list'>(() =>
     localStorage.getItem('ds:viewMode') === 'list' ? 'list' : 'grid',
   );
+  const [artMode, setArtMode] = useState<boolean>(preferArtMode);
+  const [revealedId, setRevealedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setArtMode(preferArtMode);
+    setRevealedId(null);
+  }, [preferArtMode]);
   const [sortBy, setSortBy] = useState<'type' | 'artist' | 'genre'>(
     () => (localStorage.getItem('ds:sort') as 'type' | 'artist' | 'genre') || 'type',
   );
@@ -108,7 +117,13 @@ export function ReleasesView({
   });
 
   function setMode(mode: 'grid' | 'list') {
+    if (mode === 'grid' && viewMode === 'grid') {
+      setArtMode((v) => !v);
+      setRevealedId(null);
+      return;
+    }
     setViewMode(mode);
+    setRevealedId(null);
     localStorage.setItem('ds:viewMode', mode);
   }
 
@@ -265,8 +280,12 @@ export function ReleasesView({
             type="button"
             onClick={() => setMode('grid')}
             aria-pressed={viewMode === 'grid'}
-            title="Cover grid view"
-            aria-label="Cover grid view"
+            title={
+              viewMode === 'grid' && artMode
+                ? 'Art Mode active — click Grid again to show all text'
+                : 'Cover grid view — click again for Art Mode'
+            }
+            aria-label={viewMode === 'grid' && artMode ? 'Grid Art Mode' : 'Cover grid view'}
             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold transition cursor-pointer ${
               viewMode === 'grid'
                 ? 'bg-[var(--brand)] text-[var(--brand-ink)]'
@@ -274,7 +293,7 @@ export function ReleasesView({
             }`}
           >
             <LayoutGrid className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Grid</span>
+            <span className="hidden sm:inline">{viewMode === 'grid' && artMode ? 'Grid · Art' : 'Grid'}</span>
           </button>
           <button
             type="button"
@@ -473,6 +492,9 @@ export function ReleasesView({
                           release={r}
                           layout={viewMode}
                           preferredService={preferredService}
+                          artMode={viewMode === 'grid' && artMode}
+                          artRevealed={revealedId === r.id}
+                          onArtReveal={setRevealedId}
                           onRate={onRate}
                           onHide={onHideRelease}
                           onOpenTracks={setDrawerRelease}

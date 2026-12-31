@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpDown, Bookmark, Calendar, CalendarDays, ChevronDown, ChevronUp, ExternalLink, EyeOff, Image as ImageIcon, LayoutGrid, MapPin, Maximize2, Pencil, Plus, RefreshCw, Search, Ticket, Users } from 'lucide-react';
 import { api } from '../api';
 import { ConcertEditModal } from '../components/ConcertEditModal';
@@ -12,6 +12,7 @@ interface ConcertsViewProps {
   concertCity?: string;
   concertRegion?: string;
   concertCountry?: string;
+  preferArtMode?: boolean;
   onNotify: (msg: string, undo?: () => void) => void;
   onDataChanged: () => void;
 }
@@ -100,6 +101,7 @@ export function ConcertsView({
   concertCity = 'Auckland',
   concertRegion = 'North Island',
   concertCountry = 'NZ',
+  preferArtMode = false,
   onNotify,
   onDataChanged,
 }: ConcertsViewProps) {
@@ -126,9 +128,23 @@ export function ConcertsView({
     if (saved === 'posters' || saved === 'calendar') return saved;
     return 'cards';
   });
+  const [artMode, setArtMode] = useState<boolean>(preferArtMode);
+  const [revealedId, setRevealedId] = useState<string | null>(null);
+  const lastPointerTouchRef = useRef(false);
+
+  useEffect(() => {
+    setArtMode(preferArtMode);
+    setRevealedId(null);
+  }, [preferArtMode]);
 
   function setConcertViewMode(next: 'cards' | 'posters' | 'calendar') {
+    if (next === 'posters' && viewMode === 'posters') {
+      setArtMode((v) => !v);
+      setRevealedId(null);
+      return;
+    }
     setViewMode(next);
+    setRevealedId(null);
     localStorage.setItem('ds:concertViewMode', next);
   }
 
@@ -364,13 +380,20 @@ export function ConcertsView({
               ] as const
             ).map((opt) => {
               const Icon = opt.icon;
+              const isArtActive = opt.id === 'posters' && viewMode === 'posters' && artMode;
+              const title =
+                opt.id === 'posters'
+                  ? isArtActive
+                    ? 'Art Mode active — click Posters again to show all text'
+                    : 'Posters view — click again for Art Mode'
+                  : `${opt.label} view`;
               return (
                 <button
                   key={opt.id}
                   type="button"
                   onClick={() => setConcertViewMode(opt.id)}
                   aria-pressed={viewMode === opt.id}
-                  title={`${opt.label} view`}
+                  title={title}
                   className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
                     viewMode === opt.id
                       ? 'bg-[var(--brand)] text-[var(--brand-ink)] font-bold'
@@ -378,7 +401,7 @@ export function ConcertsView({
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">{opt.label}</span>
+                  <span className="hidden sm:inline">{isArtActive ? 'Posters · Art' : opt.label}</span>
                 </button>
               );
             })}
@@ -579,12 +602,33 @@ export function ConcertsView({
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
           {filtered.map((c) => {
             const isFestival = isFestivalConcert(c);
+            const isRevealed = revealedId === c.id;
+            const hideChrome = artMode && Boolean(c.imageUrl);
+            const overlayClass = hideChrome
+              ? isRevealed
+                ? 'opacity-100 pointer-events-auto'
+                : 'opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto'
+              : '';
+            const scrimClass = hideChrome
+              ? isRevealed
+                ? 'opacity-100'
+                : 'opacity-0 group-hover:opacity-100'
+              : '';
             return (
               <div
                 key={c.id}
                 role="button"
                 tabIndex={0}
-                onClick={() => setPosterConcert(c)}
+                onPointerDown={(e) => {
+                  lastPointerTouchRef.current = e.pointerType === 'touch' || e.pointerType === 'pen';
+                }}
+                onClick={() => {
+                  if (hideChrome && lastPointerTouchRef.current && !isRevealed) {
+                    setRevealedId(c.id);
+                    return;
+                  }
+                  setPosterConcert(c);
+                }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
@@ -613,9 +657,13 @@ export function ConcertsView({
                   />
                 )}
 
-                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-black/45 pointer-events-none" />
+                <div
+                  className={`absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-black/45 pointer-events-none transition-opacity duration-200 ${scrimClass}`}
+                />
 
-                <div className="absolute top-2.5 left-2.5 right-2.5 flex items-start justify-between gap-1.5 z-10">
+                <div
+                  className={`absolute top-2.5 left-2.5 right-2.5 flex items-start justify-between gap-1.5 z-10 transition-opacity duration-200 ${overlayClass}`}
+                >
                   <div className="flex flex-wrap items-center gap-1 min-w-0">
                     <span className="font-mono-num text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/75 text-[var(--brand)] backdrop-blur-md">
                       {formatDateRange(c.date, c.endDate)}
@@ -650,7 +698,9 @@ export function ConcertsView({
                   </button>
                 </div>
 
-                <div className="absolute bottom-0 inset-x-0 p-3 z-10 space-y-0.5">
+                <div
+                  className={`absolute bottom-0 inset-x-0 p-3 z-10 space-y-0.5 transition-opacity duration-200 ${overlayClass}`}
+                >
                   <p className="text-xs sm:text-sm font-bold text-white leading-snug line-clamp-2 drop-shadow">
                     {c.title}
                   </p>

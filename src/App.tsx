@@ -290,6 +290,7 @@ export default function App() {
             onHideRelease={handleHideRelease}
             onHideVideo={handleHideVideo}
             onOpenOnboarding={() => setOnboardingOpen(true)}
+            preferArtMode={Boolean(feed.settings.prefer_art_mode)}
             preferredService={feed.settings.preferred_streaming_service || 'spotify'}
             onChangePreferredService={(service: StreamingService) => {
               const previous = feed.settings.preferred_streaming_service || 'spotify';
@@ -329,6 +330,7 @@ export default function App() {
             concertCity={feed.settings.concert_city}
             concertRegion={feed.settings.concert_region}
             concertCountry={feed.settings.concert_country}
+            preferArtMode={Boolean(feed.settings.prefer_art_mode)}
             onNotify={showToast}
             onDataChanged={loadFeed}
           />
