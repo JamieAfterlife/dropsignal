@@ -226,6 +226,7 @@ export const api = {
       | 'concerts_au_aggregators'
       | 'concerts_au_venues_east'
       | 'concerts_au_venues_other'
+      | 'concerts_au_festivals'
       | 'concerts_au_promoters'
       | 'concerts_au_promoters_2'
       | 'concerts_au_promoters_indie'

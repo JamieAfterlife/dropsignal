@@ -190,6 +190,7 @@ export const AU_CONCERT_BATCH_JOBS = [
   'concerts_au_aggregators',
   'concerts_au_venues_east',
   'concerts_au_venues_other',
+  'concerts_au_festivals',
   'concerts_au_promoters',
   'concerts_au_promoters_2',
   'concerts_au_promoters_indie',
@@ -464,21 +465,6 @@ const AU_FESTIVAL_LINEUP_SOURCES: Array<{
   {
     slugMatch: 'spilt-milk',
     url: 'https://spilt-milk.com.au/',
-    parser: parseGenericFestivalLineupHtml,
-  },
-  {
-    slugMatch: 'listen-out',
-    url: 'https://www.listenout.com.au/',
-    parser: parseGenericFestivalLineupHtml,
-  },
-  {
-    slugMatch: 'beyond-the-valley',
-    url: 'https://www.beyondthevalley.com.au/lineup',
-    parser: parseGenericFestivalLineupHtml,
-  },
-  {
-    slugMatch: 'pitch',
-    url: 'https://www.pitchfestival.com.au/lineup',
     parser: parseGenericFestivalLineupHtml,
   },
   {
@@ -4119,6 +4105,7 @@ export async function runConcertsSync(
       ...flicketLists.flat(),
     ];
   } else if (batch === 'concerts_nz_eventfinda') {
+    // 14 fetches total (trimmed to stay comfortably under Workers Free 10ms CPU limit)
     const [
       efAkl1,
       efAkl2,
@@ -4130,23 +4117,10 @@ export async function runConcertsSync(
       efBop,
       efHbg,
       efTar,
-      efStudio,
       efTsbArena,
       efWolfbrook,
-      efValhalla,
       efWhammy,
-      efNeckOfTheWoods,
       efDingDong,
-      efBigFan,
-      efMothership,
-      efMeow,
-      efDarkroom,
-      efLastPlace,
-      efCrownHotel,
-      efAklDomain,
-      efAklTownHall,
-      efTheCivic,
-      efMichaelFowler,
     ] = await Promise.all([
       fetchText('https://www.eventfinda.co.nz/concerts-gig-guide/events/auckland'),
       fetchText('https://www.eventfinda.co.nz/concerts-gig-guide/events/auckland/page/2'),
@@ -4158,23 +4132,10 @@ export async function runConcertsSync(
       fetchText('https://www.eventfinda.co.nz/concerts-gig-guide/events/bay-of-plenty'),
       fetchText('https://www.eventfinda.co.nz/concerts-gig-guide/events/hawkes-bay-gisborne'),
       fetchText('https://www.eventfinda.co.nz/concerts-gig-guide/events/taranaki'),
-      fetchText('https://www.eventfinda.co.nz/venue/studio'),
       fetchText('https://www.eventfinda.co.nz/venue/tsb-bank-arena-wellington'),
       fetchText('https://www.eventfinda.co.nz/venue/wolfbrook-arena-christchurch'),
-      fetchText('https://www.eventfinda.co.nz/venue/valhalla-wellington'),
       fetchText('https://www.eventfinda.co.nz/venue/auckland-whammy'),
-      fetchText('https://www.eventfinda.co.nz/venue/neck-of-the-woods-auckland'),
       fetchText('https://www.eventfinda.co.nz/venue/ding-dong-lounge-auckland'),
-      fetchText('https://www.eventfinda.co.nz/venue/big-fan-auckland'),
-      fetchText('https://www.eventfinda.co.nz/venue/the-mothership-auckland'),
-      fetchText('https://www.eventfinda.co.nz/venue/meow-wellington'),
-      fetchText('https://www.eventfinda.co.nz/venue/darkroom-christchurch'),
-      fetchText('https://www.eventfinda.co.nz/venue/last-place-hamilton'),
-      fetchText('https://www.eventfinda.co.nz/venue/crown-hotel-dunedin'),
-      fetchText('https://www.eventfinda.co.nz/whatson/events/auckland-domain'),
-      fetchText('https://www.eventfinda.co.nz/venue/auckland-town-hall'),
-      fetchText('https://www.eventfinda.co.nz/venue/the-civic-auckland'),
-      fetchText('https://www.eventfinda.co.nz/venue/michael-fowler-centre-wellington'),
     ]);
     allScraped = [
       ...parseEventfindaHtml(efAkl1, 'Auckland'),
@@ -4187,23 +4148,10 @@ export async function runConcertsSync(
       ...parseEventfindaHtml(efBop, 'Tauranga'),
       ...parseEventfindaHtml(efHbg, 'Napier'),
       ...parseEventfindaHtml(efTar, 'New Plymouth'),
-      ...parseEventfindaHtml(efStudio, 'Auckland'),
       ...parseEventfindaHtml(efTsbArena, 'Wellington'),
       ...parseEventfindaHtml(efWolfbrook, 'Christchurch'),
-      ...parseEventfindaHtml(efValhalla, 'Wellington'),
       ...parseEventfindaHtml(efWhammy, 'Auckland'),
-      ...parseEventfindaHtml(efNeckOfTheWoods, 'Auckland'),
       ...parseEventfindaHtml(efDingDong, 'Auckland'),
-      ...parseEventfindaHtml(efBigFan, 'Auckland'),
-      ...parseEventfindaHtml(efMothership, 'Auckland'),
-      ...parseEventfindaHtml(efMeow, 'Wellington'),
-      ...parseEventfindaHtml(efDarkroom, 'Christchurch'),
-      ...parseEventfindaHtml(efLastPlace, 'Hamilton'),
-      ...parseEventfindaHtml(efCrownHotel, 'Dunedin'),
-      ...parseEventfindaHtml(efAklDomain, 'Auckland'),
-      ...parseEventfindaHtml(efAklTownHall, 'Auckland'),
-      ...parseEventfindaHtml(efTheCivic, 'Auckland'),
-      ...parseEventfindaHtml(efMichaelFowler, 'Wellington'),
     ];
   } else if (batch === 'concerts_au_aggregators') {
     // 20 fetches total (all live-verified HTTP 200; well under Workers Free's 50-subrequest limit)
@@ -4341,7 +4289,7 @@ export async function runConcertsSync(
       ...extractJsonLdEvents(moshAdl, 'moshtix', 'AU Venue', 'Adelaide', 'https://www.moshtix.com.au', 'AU'),
     ];
   } else if (batch === 'concerts_au_venues_other') {
-    // 24 fetches total (Music Festivals AU 6 months + Eventfinda AU festivals/regionals + 10 official AU festival lineups)
+    // 16 light fetches total (Eventfinda AU festivals/regionals + 4 venues + Music Festivals AU 6 months)
     const now = new Date();
     const mfaMonths: string[] = [];
     for (let mOffset = 0; mOffset < 6; mOffset++) {
@@ -4351,9 +4299,7 @@ export async function runConcertsSync(
     }
     const [
       efFestAu1,
-      efFestAu2,
       efFestVic,
-      efFestQld,
       efHobart,
       efCanberra,
       efNewcastle,
@@ -4363,12 +4309,9 @@ export async function runConcertsSync(
       metropolisHtml,
       astorHtml,
       mfaPayloads,
-      festivalHtmls,
     ] = await Promise.all([
       fetchText('https://www.eventfinda.com.au/music-festivals/events/australia'),
-      fetchText('https://www.eventfinda.com.au/music-festivals/events/australia/page/2'),
       fetchText('https://www.eventfinda.com.au/music-festivals/events/victoria'),
-      fetchText('https://www.eventfinda.com.au/music-festivals/events/queensland'),
       fetchText('https://www.eventfinda.com.au/concerts-gig-guide/events/hobart'),
       fetchText('https://www.eventfinda.com.au/concerts-gig-guide/events/canberra'),
       fetchText('https://www.eventfinda.com.au/concerts-gig-guide/events/newcastle'),
@@ -4382,12 +4325,28 @@ export async function runConcertsSync(
           fetchJson(`https://musicfestivalsaustralia.com/api/open/GetItemsByMonth?month=${month}&collectionId=${MFA_COLLECTION_ID}`),
         ),
       ),
-      Promise.all(AU_FESTIVAL_LINEUP_SOURCES.map((f) => fetchText(f.url))),
     ]);
+    allScraped = [
+      ...parseTmrwEventsHtml(tmrwHtml),
+      ...parseMetroCityPerthHtml(metroCityHtml),
+      ...parseMetropolisTouringHtml(metropolisHtml, 'AU'),
+      ...parseAstorTheatreHtml(astorHtml),
+      ...mfaPayloads.flatMap((p) => parseMusicFestivalsAustraliaJson(p)),
+      ...parseEventfindaHtml(efFestAu1, 'Sydney', 'AU'),
+      ...parseEventfindaHtml(efFestVic, 'Melbourne', 'AU'),
+      ...parseEventfindaHtml(efHobart, 'Hobart', 'AU'),
+      ...parseEventfindaHtml(efCanberra, 'Canberra', 'AU'),
+      ...parseEventfindaHtml(efNewcastle, 'Newcastle', 'AU'),
+      ...parseEventfindaHtml(efDarwin, 'Darwin', 'AU'),
+    ];
+  } else if (batch === 'concerts_au_festivals') {
+    // 7 live AU official festival lineup pages
+    const festivalHtmls = await Promise.all(AU_FESTIVAL_LINEUP_SOURCES.map((f) => fetchText(f.url)));
     const officialAuFestivals: ScrapedConcert[] = [];
     AU_FESTIVAL_LINEUP_SOURCES.forEach((src, i) => {
-      const html = festivalHtmls[i];
-      if (!html) return;
+      const rawHtml = festivalHtmls[i];
+      if (!rawHtml) return;
+      const html = rawHtml.length > 350_000 ? rawHtml.slice(0, 350_000) : rawHtml;
       const names = src.parser(html);
       if (names.length >= 3) {
         festivalLineups.push({
@@ -4398,29 +4357,14 @@ export async function runConcertsSync(
       }
       if (src.slugMatch === 'laneway' && src.cityMatch) {
         const capCity = src.cityMatch.charAt(0).toUpperCase() + src.cityMatch.slice(1);
-        const festCard = parseLanewayOfficialPageHtml(html, capCity, src.url, 'AU');
+        const festCard = parseLanewayOfficialPageHtml(rawHtml, capCity, src.url, 'AU');
         if (festCard) officialAuFestivals.push(festCard);
       }
     });
-    allScraped = [
-      ...officialAuFestivals,
-      ...parseTmrwEventsHtml(tmrwHtml),
-      ...parseMetroCityPerthHtml(metroCityHtml),
-      ...parseMetropolisTouringHtml(metropolisHtml, 'AU'),
-      ...parseAstorTheatreHtml(astorHtml),
-      ...mfaPayloads.flatMap((p) => parseMusicFestivalsAustraliaJson(p)),
-      ...parseEventfindaHtml(efFestAu1, 'Sydney', 'AU'),
-      ...parseEventfindaHtml(efFestAu2, 'Sydney', 'AU'),
-      ...parseEventfindaHtml(efFestVic, 'Melbourne', 'AU'),
-      ...parseEventfindaHtml(efFestQld, 'Brisbane', 'AU'),
-      ...parseEventfindaHtml(efHobart, 'Hobart', 'AU'),
-      ...parseEventfindaHtml(efCanberra, 'Canberra', 'AU'),
-      ...parseEventfindaHtml(efNewcastle, 'Newcastle', 'AU'),
-      ...parseEventfindaHtml(efDarwin, 'Darwin', 'AU'),
-    ];
+    allScraped = officialAuFestivals;
   } else if (batch === 'concerts_au_promoters' || batch === 'concerts_au_promoters_2') {
-    // Part 1: Untitled Group (1) + DAL index (1) + DAL tours [0..35) = 37 fetches (< 50)
-    // Part 2: DAL index (1) + DAL tours [35..75) = up to 41 fetches (< 50)
+    // Part 1: Untitled Group (1) + DAL index (1) + DAL tours [0..18) = 20 fetches
+    // Part 2: DAL index (1) + DAL tours [18..36) = up to 19 fetches
     const isPart2 = batch === 'concerts_au_promoters_2';
     const [untitledHtml, indexHtml] = await Promise.all([
       isPart2 ? Promise.resolve('') : fetchText('https://www.untitledgroup.com.au/events'),
@@ -4446,7 +4390,7 @@ export async function runConcertsSync(
     }
 
     const orderedTours = [...matchedTours, ...otherTours];
-    const toFetch = isPart2 ? orderedTours.slice(35, 75) : orderedTours.slice(0, 35);
+    const toFetch = isPart2 ? orderedTours.slice(18, 36) : orderedTours.slice(0, 18);
     const detailHtmls = await Promise.all(toFetch.map((t) => fetchText(t.url)));
 
     const scraped: ScrapedConcert[] = isPart2 ? [] : [...parseUntitledGroupHtml(untitledHtml)];
@@ -4473,7 +4417,7 @@ export async function runConcertsSync(
     });
 
     if (isPart2) {
-      for (const tour of orderedTours.slice(75)) {
+      for (const tour of orderedTours.slice(36)) {
         if (tour.startDate < todayDateIso) continue;
         scraped.push({
           id: concertDedupeId(tour.startDate, 'Australian Tour', tour.title),
@@ -4509,8 +4453,8 @@ export async function runConcertsSync(
       ]),
       Promise.all(OFFICIAL_NZ_FESTIVAL_SOURCES.map((s) => fetchText(s.url))),
     ]);
-    const phNzUrls = parsePhoenixIndexHtml(idxPair[0]).slice(0, 6);
-    const ymNzUrls = parseYourMateIndexHtml(idxPair[1]).slice(0, 6);
+    const phNzUrls = parsePhoenixIndexHtml(idxPair[0]).slice(0, 5);
+    const ymNzUrls = parseYourMateIndexHtml(idxPair[1]).slice(0, 5);
     const [phNzHtmls, ymNzHtmls] = await Promise.all([
       Promise.all(phNzUrls.map((u) => fetchText(u))),
       Promise.all(ymNzUrls.map((u) => fetchText(u))),
@@ -4550,8 +4494,8 @@ export async function runConcertsSync(
         fetchText('https://yourmatebookings.com/tours/'),
       ]),
     ]);
-    const phAuUrls = parsePhoenixIndexHtml(idxPair[0]).slice(0, 8);
-    const ymAuUrls = parseYourMateIndexHtml(idxPair[1]).slice(0, 8);
+    const phAuUrls = parsePhoenixIndexHtml(idxPair[0]).slice(0, 6);
+    const ymAuUrls = parseYourMateIndexHtml(idxPair[1]).slice(0, 6);
     const [phAuHtmls, ymAuHtmls] = await Promise.all([
       Promise.all(phAuUrls.map((u) => fetchText(u))),
       Promise.all(ymAuUrls.map((u) => fetchText(u))),
