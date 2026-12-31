@@ -749,12 +749,12 @@ app.get('/api/concerts', async (c) => {
   };
   const [trackedRes, discoveryRes, artistGenreRes, djRes] = await Promise.all([
     c.env.DB.prepare(
-      "SELECT * FROM concerts WHERE hidden = 0 AND country = ? AND event_date >= ? AND (matched_artists_json != '[]' OR watchlisted = 1 OR id LIKE 'festival:%') ORDER BY event_date ASC LIMIT 500",
+      "SELECT * FROM concerts WHERE hidden = 0 AND country = ? AND event_date >= ? AND (matched_artists_json != '[]' OR watchlisted = 1 OR id LIKE 'festival:%') ORDER BY event_date ASC LIMIT 1000",
     )
       .bind(activeCountry, today)
       .all<ConcertRow>(),
     c.env.DB.prepare(
-      "SELECT * FROM concerts WHERE hidden = 0 AND country = ? AND event_date >= ? AND matched_artists_json = '[]' AND watchlisted = 0 AND id NOT LIKE 'festival:%' ORDER BY event_date ASC LIMIT 500",
+      "SELECT * FROM concerts WHERE hidden = 0 AND country = ? AND event_date >= ? AND matched_artists_json = '[]' AND watchlisted = 0 AND id NOT LIKE 'festival:%' ORDER BY event_date ASC LIMIT 2500",
     )
       .bind(activeCountry, today)
       .all<ConcertRow>(),
@@ -892,8 +892,8 @@ async function matchConcertArtistsFromDb(
   concert: { title: string; lineup_text: string },
 ): Promise<{ matched: string[]; genreMap: Map<string, string> }> {
   const [artistsRes, djArtistsRes, bl] = await Promise.all([
-    db.prepare('SELECT mbid, name, genre FROM artists WHERE active = 1').all<
-      Pick<ArtistRow, 'mbid' | 'name'> & { genre: string | null }
+    db.prepare('SELECT mbid, name, aliases_json, genre FROM artists WHERE active = 1').all<
+      Pick<ArtistRow, 'mbid' | 'name'> & { aliases_json: string | null; genre: string | null }
     >(),
     db.prepare('SELECT id, name, aliases_json, mbid FROM dj_artists WHERE active = 1')
       .all<{ id: string; name: string; aliases_json: string; mbid: string | null }>()
@@ -905,7 +905,23 @@ async function matchConcertArtistsFromDb(
   const aliasToCanonical = new Map<string, string>();
   const genreMap = new Map<string, string>();
   for (const a of artistsRes.results) {
-    if (a.genre && a.genre !== 'Other') genreMap.set(a.name.trim().toLowerCase(), a.genre);
+    const canon = a.name.trim();
+    if (a.genre && a.genre !== 'Other') genreMap.set(canon.toLowerCase(), a.genre);
+    if (a.aliases_json && a.aliases_json !== '[]') {
+      try {
+        for (const rawAlias of JSON.parse(a.aliases_json) as string[]) {
+          const alias = (rawAlias || '').trim();
+          const aliasKey = alias.toLowerCase();
+          if (alias.length >= 4 && !seen.has(aliasKey)) {
+            seen.add(aliasKey);
+            aliasToCanonical.set(aliasKey, canon);
+            combined.push({ name: alias, mbid: a.mbid });
+          }
+        }
+      } catch {
+        // ignore invalid aliases JSON
+      }
+    }
   }
   for (const dj of djArtistsRes.results) {
     const canon = dj.name.trim();
@@ -938,6 +954,83 @@ async function matchConcertArtistsFromDb(
     a.localeCompare(b, undefined, { sensitivity: 'base' }),
   );
   return { matched, genreMap };
+}
+
+async function rematchUpcomingConcertsForArtist(
+  db: D1Database,
+  canonicalName: string,
+  aliases: string[],
+  timezone: string,
+): Promise<number> {
+  const canon = canonicalName.trim();
+  if (!canon) return 0;
+  const today = localDateIso(new Date(), timezone);
+  const candidates: Array<{ name: string; mbid: string }> = [{ name: canon, mbid: 'artist' }];
+  for (const raw of aliases) {
+    const cleaned = (raw || '').trim();
+    if (cleaned.length >= 4 && cleaned.toLowerCase() !== canon.toLowerCase()) {
+      candidates.push({ name: cleaned, mbid: 'artist' });
+    }
+  }
+
+  const [{ results: concerts }, bl] = await Promise.all([
+    db
+      .prepare(
+        'SELECT id, title, lineup_text, matched_artists_json, source, locked_fields_json FROM concerts WHERE hidden = 0 AND event_date >= ?',
+      )
+      .bind(today)
+      .all<{
+        id: string;
+        title: string;
+        lineup_text: string | null;
+        matched_artists_json: string;
+        source: string;
+        locked_fields_json: string | null;
+      }>(),
+    getBlacklistSets(db),
+  ]);
+
+  const stmts: D1PreparedStatement[] = [];
+  const canonLower = canon.toLowerCase();
+  for (const row of concerts) {
+    if (row.source === 'manual') continue;
+    let locked: string[] = [];
+    if (row.locked_fields_json) {
+      try {
+        locked = JSON.parse(row.locked_fields_json) as string[];
+      } catch {
+        locked = [];
+      }
+    }
+    if (locked.includes('matched_artists_json')) continue;
+
+    let currentMatched: string[] = [];
+    try {
+      currentMatched = JSON.parse(row.matched_artists_json || '[]') as string[];
+    } catch {
+      currentMatched = [];
+    }
+    if (currentMatched.some((m) => m.trim().toLowerCase() === canonLower)) continue;
+
+    const hits = matchTrackedArtistsForConcert(
+      { title: row.title, lineup_text: row.lineup_text || '' },
+      candidates,
+      bl.artistNames,
+    );
+    if (hits.length === 0) continue;
+
+    const nextMatched = [...currentMatched, canon].sort((a, b) =>
+      a.localeCompare(b, undefined, { sensitivity: 'base' }),
+    );
+    stmts.push(
+      db.prepare('UPDATE concerts SET matched_artists_json = ? WHERE id = ?').bind(JSON.stringify(nextMatched), row.id),
+    );
+  }
+
+  for (let i = 0; i < stmts.length; i += 40) {
+    await db.batch(stmts.slice(i, i + 40));
+  }
+  return stmts.length;
 }
 
 app.post('/api/concerts', async (c) => {
@@ -1706,6 +1799,13 @@ app.patch('/api/artists/:mbid/aliases', async (c) => {
   await c.env.DB.prepare('UPDATE artists SET aliases_json = ? WHERE mbid = ?')
     .bind(JSON.stringify(cleaned), mbid)
     .run();
+  const row = await c.env.DB.prepare('SELECT name FROM artists WHERE mbid = ?')
+    .bind(mbid)
+    .first<{ name: string }>();
+  if (row?.name) {
+    const settings = await getSettings(c.env.DB, c.env);
+    await rematchUpcomingConcertsForArtist(c.env.DB, row.name, cleaned, settings.timezone).catch(() => 0);
+  }
   return c.json({ ok: true, aliases: cleaned });
 });
 
@@ -1774,6 +1874,8 @@ app.post('/api/artists', async (c) => {
     const res = await syncSingleArtist(c.env, artist);
     found = res.found;
   }
+  const settings = await getSettings(c.env.DB, c.env);
+  await rematchUpcomingConcertsForArtist(c.env.DB, body.name, mergedAliases, settings.timezone).catch(() => 0);
   return c.json({ ok: true, found, aliases: mergedAliases });
 });
 
@@ -2198,6 +2300,10 @@ app.post('/api/dj-sets/djs', async (c) => {
     )
     .run();
   await reclassifyAllDjSets(c.env.DB).catch(() => 0);
+  const settings = await getSettings(c.env.DB, c.env);
+  await rematchUpcomingConcertsForArtist(c.env.DB, body.name.trim(), body.aliases || [], settings.timezone).catch(
+    () => 0,
+  );
   return c.json({ ok: true, id });
 });
 
@@ -2231,6 +2337,21 @@ app.patch('/api/dj-sets/djs/:id', async (c) => {
 
   if (body.defaultGenres !== undefined || body.aliases !== undefined || body.active !== undefined) {
     await reclassifyAllDjSets(c.env.DB).catch(() => 0);
+  }
+  const nextActive = body.active !== undefined ? body.active : Boolean(existing.active);
+  if (nextActive) {
+    let nextAliases: string[] = [];
+    if (body.aliases !== undefined) {
+      nextAliases = body.aliases;
+    } else {
+      try {
+        nextAliases = JSON.parse(existing.aliases_json || '[]') as string[];
+      } catch {
+        nextAliases = [];
+      }
+    }
+    const settings = await getSettings(c.env.DB, c.env);
+    await rematchUpcomingConcertsForArtist(c.env.DB, existing.name, nextAliases, settings.timezone).catch(() => 0);
   }
   return c.json({ ok: true });
 });

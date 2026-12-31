@@ -4001,8 +4001,8 @@ export async function runConcertsSync(
   batch: ConcertBatchJob = 'concerts_nz_aggregators',
 ): Promise<{ processed: number; found: number }> {
   const [artistsRes, djArtistsRes, bl, tmRow] = await Promise.all([
-    env.DB.prepare('SELECT mbid, name, genre FROM artists WHERE active = 1').all<
-      Pick<ArtistRow, 'mbid' | 'name'> & { genre: string | null }
+    env.DB.prepare('SELECT mbid, name, aliases_json, genre FROM artists WHERE active = 1').all<
+      Pick<ArtistRow, 'mbid' | 'name'> & { aliases_json: string | null; genre: string | null }
     >(),
     env.DB.prepare('SELECT id, name, aliases_json, mbid FROM dj_artists WHERE active = 1')
       .all<{ id: string; name: string; aliases_json: string; mbid: string | null }>()
@@ -4011,11 +4011,29 @@ export async function runConcertsSync(
     getSettingValue(env.DB, 'ticketmaster_api_key'),
   ]);
 
-  // Merge active release-tracker artists and active DJs (with aliases mapped back to canonical DJ name)
+  // Merge active release-tracker artists and active DJs (with aliases mapped back to canonical name)
   const combinedTracked: Array<{ name: string; mbid: string }> = [...artistsRes.results];
   const seenTrackedNames = new Set(artistsRes.results.map((a) => a.name.trim().toLowerCase()));
   const aliasToCanonical = new Map<string, string>();
   const djNamesLower = new Set<string>();
+
+  for (const a of artistsRes.results) {
+    const canon = a.name.trim();
+    if (!a.aliases_json || a.aliases_json === '[]') continue;
+    try {
+      for (const rawAlias of JSON.parse(a.aliases_json) as string[]) {
+        const alias = (rawAlias || '').trim();
+        const aliasKey = alias.toLowerCase();
+        if (alias.length >= 4 && !seenTrackedNames.has(aliasKey)) {
+          seenTrackedNames.add(aliasKey);
+          aliasToCanonical.set(aliasKey, canon);
+          combinedTracked.push({ name: alias, mbid: a.mbid });
+        }
+      }
+    } catch {
+      // ignore invalid aliases JSON
+    }
+  }
 
   for (const dj of djArtistsRes.results) {
     const canon = dj.name.trim();
