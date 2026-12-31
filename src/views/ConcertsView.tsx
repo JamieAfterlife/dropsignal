@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowUpDown, Bookmark, Calendar, ChevronDown, ChevronUp, ExternalLink, EyeOff, MapPin, Pencil, Plus, RefreshCw, Search, Ticket, Users } from 'lucide-react';
+import { ArrowUpDown, Bookmark, Calendar, ChevronDown, ChevronUp, ExternalLink, EyeOff, MapPin, Maximize2, Pencil, Plus, RefreshCw, Search, Ticket, Users } from 'lucide-react';
 import { api } from '../api';
 import { ConcertEditModal } from '../components/ConcertEditModal';
+import { ConcertPosterModal } from '../components/ConcertPosterModal';
 import { CONCERT_LOCATIONS, findConcertLocation } from '../concertLocations';
 import { useDateFormat } from '../dateFormat';
 import type { ConcertItem } from '../types';
@@ -117,6 +118,7 @@ export function ConcertsView({
   const [sortBy, setSortBy] = useState<'date' | 'genre'>('date');
   const [search, setSearch] = useState('');
   const [editingConcert, setEditingConcert] = useState<ConcertItem | null | undefined>(undefined);
+  const [posterConcert, setPosterConcert] = useState<ConcertItem | null>(null);
   const [expandedLineups, setExpandedLineups] = useState<Set<string>>(() => new Set());
 
   const isTravelingCountry = viewCountry !== homeCountry;
@@ -526,14 +528,15 @@ export function ConcertsView({
               key={c.id}
               className="group rounded-2xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] hover:border-[var(--border-strong)] p-3.5 flex gap-3.5 items-start transition-all duration-200 min-w-0 card-elevated"
             >
-              <a
-                href={c.ticketUrl || undefined}
-                target={c.ticketUrl ? '_blank' : undefined}
-                rel={c.ticketUrl ? 'noopener noreferrer' : undefined}
-                className="relative w-20 h-26 sm:w-22 sm:h-28 rounded-lg overflow-hidden shrink-0 ring-1 ring-white/10 shadow-lg bg-[var(--bg)] flex items-center justify-center"
-              >
-                <Ticket className="w-5 h-5 text-[var(--text-muted)]/40" />
-                {c.imageUrl && (
+              {c.imageUrl ? (
+                <button
+                  type="button"
+                  onClick={() => setPosterConcert(c)}
+                  aria-label={`View high-resolution poster for ${c.title}`}
+                  title="Click to view full-size poster"
+                  className="group/poster relative w-20 h-26 sm:w-22 sm:h-28 rounded-lg overflow-hidden shrink-0 ring-1 ring-white/10 shadow-lg bg-[var(--bg)] flex items-center justify-center cursor-zoom-in"
+                >
+                  <Ticket className="w-5 h-5 text-[var(--text-muted)]/40" />
                   <img
                     src={c.imageUrl}
                     alt=""
@@ -544,8 +547,20 @@ export function ConcertsView({
                     }}
                     className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
-                )}
-              </a>
+                  <span className="pointer-events-none absolute inset-0 bg-black/0 group-hover/poster:bg-black/35 transition-colors flex items-center justify-center">
+                    <Maximize2 className="w-4 h-4 text-white opacity-0 group-hover/poster:opacity-100 transition-opacity drop-shadow" />
+                  </span>
+                </button>
+              ) : (
+                <a
+                  href={c.ticketUrl || undefined}
+                  target={c.ticketUrl ? '_blank' : undefined}
+                  rel={c.ticketUrl ? 'noopener noreferrer' : undefined}
+                  className="relative w-20 h-26 sm:w-22 sm:h-28 rounded-lg overflow-hidden shrink-0 ring-1 ring-white/10 shadow-lg bg-[var(--bg)] flex items-center justify-center"
+                >
+                  <Ticket className="w-5 h-5 text-[var(--text-muted)]/40" />
+                </a>
+              )}
 
               <div className="min-w-0 flex-1 flex flex-col self-stretch">
                 <div className="flex items-start justify-between gap-2">
@@ -720,6 +735,26 @@ export function ConcertsView({
           }
           onClose={() => setEditingConcert(undefined)}
           onSaved={handleConcertSaved}
+        />
+      )}
+
+      {posterConcert && (
+        <ConcertPosterModal
+          concert={posterConcert}
+          onClose={() => setPosterConcert(null)}
+          onPosterUpgraded={(id, imageUrl) => {
+            setConcerts((prev) =>
+              prev.map((item) => (item.id === id ? { ...item, imageUrl } : item)),
+            );
+            setPosterConcert((prev) => (prev && prev.id === id ? { ...prev, imageUrl } : prev));
+          }}
+          onConcertUpdated={(updated) => {
+            setConcerts((prev) =>
+              prev.map((item) => (item.id === updated.id ? updated : item)),
+            );
+            setPosterConcert(updated);
+            onNotify('Poster updated and locked');
+          }}
         />
       )}
     </div>

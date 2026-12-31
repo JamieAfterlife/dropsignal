@@ -48,6 +48,7 @@ import {
   normalizeAuCity,
   normalizeNzCity,
 } from './sync/concerts';
+import { extractBestPosterFromHtml, isSafeExternalPosterUrl } from './poster';
 import {
   backfillDjSetsForArtist,
   backfillDjSetsForChannel,
@@ -1137,6 +1138,70 @@ app.post('/api/concerts/:id/watchlist', async (c) => {
   const nextVal = body.watchlisted ? 1 : 0;
   await c.env.DB.prepare('UPDATE concerts SET watchlisted = ? WHERE id = ?').bind(nextVal, id).run();
   return c.json({ ok: true, watchlisted: Boolean(nextVal) });
+});
+
+app.post('/api/concerts/:id/poster', async (c) => {
+  const id = c.req.param('id');
+  const body = await c.req
+    .json<{ preferPortrait?: boolean }>()
+    .catch(() => ({} as { preferPortrait?: boolean }));
+  const existing = await c.env.DB.prepare(
+    'SELECT id, ticket_url, image_url, locked_fields_json FROM concerts WHERE id = ?',
+  )
+    .bind(id)
+    .first<{
+      id: string;
+      ticket_url: string | null;
+      image_url: string | null;
+      locked_fields_json: string | null;
+    }>();
+  if (!existing) return c.json({ error: 'Concert not found' }, 404);
+
+  let locks: string[] = [];
+  try {
+    locks = JSON.parse(existing.locked_fields_json || '[]') as string[];
+  } catch {
+    locks = [];
+  }
+  if (locks.includes('image_url')) {
+    return c.json({ ok: true, imageUrl: existing.image_url, upgraded: false, isPortrait: false });
+  }
+
+  if (!isSafeExternalPosterUrl(existing.ticket_url)) {
+    return c.json({ ok: true, imageUrl: existing.image_url, upgraded: false, isPortrait: false });
+  }
+
+  try {
+    const targetUrl = existing.ticket_url!.trim();
+    const res = await fetch(targetUrl, {
+      redirect: 'follow',
+      signal: AbortSignal.timeout(6000),
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+      },
+    });
+    if (!res.ok) {
+      return c.json({ ok: true, imageUrl: existing.image_url, upgraded: false, isPortrait: false });
+    }
+    const html = (await res.text()).slice(0, 250_000);
+    const candidate = extractBestPosterFromHtml(html, targetUrl, {
+      preferPortrait: Boolean(body.preferPortrait),
+    });
+    if (candidate && candidate.url !== existing.image_url) {
+      await c.env.DB.prepare('UPDATE concerts SET image_url = ? WHERE id = ?')
+        .bind(candidate.url, id)
+        .run();
+      return c.json({
+        ok: true,
+        imageUrl: candidate.url,
+        upgraded: true,
+        isPortrait: candidate.isPortrait,
+      });
+    }
+    return c.json({ ok: true, imageUrl: existing.image_url, upgraded: false, isPortrait: false });
+  } catch {
+    return c.json({ ok: true, imageUrl: existing.image_url, upgraded: false, isPortrait: false });
+  }
 });
 
 app.patch('/api/concerts/:id', async (c) => {

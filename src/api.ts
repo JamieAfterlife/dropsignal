@@ -203,6 +203,11 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ watchlisted }),
     }),
+  upgradeConcertPoster: (id: string, options?: { preferPortrait?: boolean }) =>
+    apiFetch<{ ok: boolean; imageUrl: string | null; upgraded: boolean; isPortrait?: boolean }>(
+      `/api/concerts/${encodeURIComponent(id)}/poster`,
+      { method: 'POST', body: JSON.stringify(options || {}) },
+    ),
   hideConcert: (id: string) =>
     apiFetch<{ ok: boolean }>(`/api/concerts/${encodeURIComponent(id)}/hide`, { method: 'POST' }),
   unhideConcert: (id: string) =>
