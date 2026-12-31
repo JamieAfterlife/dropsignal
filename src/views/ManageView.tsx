@@ -817,11 +817,11 @@ export function ManageView({
         { id: 'sources', label: 'YT Channels', count: pendingChannelsCount > 0 ? pendingChannelsCount : undefined, adminOnly: true },
         { id: 'review', label: 'Video Queue', count: pendingVideosCount > 0 ? pendingVideosCount : undefined, adminOnly: true },
         { id: 'dj', label: 'DJ Sets' },
-        { id: 'band', label: 'Band Sets' },
+        { id: 'band', label: 'Band Sets', adminOnly: true },
       ];
       const subTabs = allSubTabs.filter((t) => isAdmin || !t.adminOnly);
       const effectiveChannelsTab: ManageChannelsSubTab =
-        !isAdmin && (channelsTab === 'sources' || channelsTab === 'review') ? 'dj' : channelsTab;
+        !isAdmin && channelsTab !== 'dj' ? 'dj' : channelsTab;
       return (
         <div className="space-y-4">
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
@@ -929,8 +929,8 @@ export function ManageView({
             )}
 
             {/* Lazy-mounted ONLY when selected */}
-            {effectiveChannelsTab === 'dj' && <DjSetsManageSection onNotify={onNotify} />}
-            {effectiveChannelsTab === 'band' && <BandSetsManageSection onNotify={onNotify} />}
+            {effectiveChannelsTab === 'dj' && <DjSetsManageSection isAdmin={isAdmin} onNotify={onNotify} />}
+            {isAdmin && effectiveChannelsTab === 'band' && <BandSetsManageSection onNotify={onNotify} />}
           </div>
         </div>
       );

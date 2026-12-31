@@ -10,6 +10,7 @@ interface DjSetsViewProps {
   subNavSlot?: ReactNode;
   onRate: (itemId: string, rating: number, snapshot: Record<string, unknown>) => void;
   onOpenManageDjSets: () => void;
+  isAdmin?: boolean;
   onNotify: (msg: string, undo?: () => void) => void;
 }
 
@@ -23,7 +24,7 @@ const DATE_RANGE_OPTIONS: Array<{ id: DateRangeId; label: string; days: number }
   { id: 'all', label: 'All', days: 0 },
 ];
 
-export function DjSetsView({ switcherSlot, subNavSlot, onRate, onOpenManageDjSets, onNotify }: DjSetsViewProps) {
+export function DjSetsView({ switcherSlot, subNavSlot, onRate, onOpenManageDjSets, isAdmin = true, onNotify }: DjSetsViewProps) {
   const [data, setData] = useState<DjSetsPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
@@ -278,15 +279,17 @@ export function DjSetsView({ switcherSlot, subNavSlot, onRate, onOpenManageDjSet
           >
             <Plus className="w-4 h-4" />
           </button>
-          <button
-            type="button"
-            onClick={handleSync}
-            disabled={syncing}
-            aria-label="Sync DJ sets"
-            className="w-9 h-9 rounded-full bg-[var(--surface)] border border-[var(--border)] text-[var(--text)] flex items-center justify-center cursor-pointer disabled:opacity-60"
-          >
-            <RefreshCw className={`w-4 h-4 text-[var(--brand)] ${syncing ? 'animate-spin' : ''}`} />
-          </button>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={handleSync}
+              disabled={syncing}
+              aria-label="Sync DJ sets"
+              className="w-9 h-9 rounded-full bg-[var(--surface)] border border-[var(--border)] text-[var(--text)] flex items-center justify-center cursor-pointer disabled:opacity-60"
+            >
+              <RefreshCw className={`w-4 h-4 text-[var(--brand)] ${syncing ? 'animate-spin' : ''}`} />
+            </button>
+          )}
           <button
             type="button"
             onClick={onOpenManageDjSets}
@@ -307,15 +310,17 @@ export function DjSetsView({ switcherSlot, subNavSlot, onRate, onOpenManageDjSet
             <Plus className="w-3.5 h-3.5" />
             Smart Add
           </button>
-          <button
-            type="button"
-            onClick={handleSync}
-            disabled={syncing}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--brand)]/60 text-xs font-semibold text-[var(--text)] cursor-pointer disabled:opacity-60 transition"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 text-[var(--brand)] ${syncing ? 'animate-spin' : ''}`} />
-            {syncing ? 'Syncing…' : 'Sync sets'}
-          </button>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={handleSync}
+              disabled={syncing}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--brand)]/60 text-xs font-semibold text-[var(--text)] cursor-pointer disabled:opacity-60 transition"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 text-[var(--brand)] ${syncing ? 'animate-spin' : ''}`} />
+              {syncing ? 'Syncing…' : 'Sync sets'}
+            </button>
+          )}
           <button
             type="button"
             onClick={onOpenManageDjSets}
@@ -565,7 +570,7 @@ export function DjSetsView({ switcherSlot, subNavSlot, onRate, onOpenManageDjSet
               <Sparkles className="w-3.5 h-3.5" />
               Open Smart Add in Manage
             </button>
-            {(data?.channels.length || 0) === 0 && (
+            {isAdmin && (data?.channels.length || 0) === 0 && (
               <button
                 type="button"
                 onClick={handleLoadStarters}

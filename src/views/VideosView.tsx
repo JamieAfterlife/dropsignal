@@ -9,6 +9,7 @@ interface VideosViewProps {
   videos: FeedVideo[];
   onRate: (itemId: string, rating: number) => void;
   onHideVideo: (video: FeedVideo) => void;
+  isAdmin?: boolean;
   onDataChanged?: () => void;
   onNotify?: (msg: string) => void;
 }
@@ -24,7 +25,7 @@ const DATE_RANGES: Array<{ id: DateRange; label: string; days: number | null }> 
   { id: 'all', label: 'All', days: null },
 ];
 
-export function VideosView({ switcherSlot, videos, onRate, onHideVideo, onDataChanged, onNotify }: VideosViewProps) {
+export function VideosView({ switcherSlot, videos, onRate, onHideVideo, isAdmin = true, onDataChanged, onNotify }: VideosViewProps) {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<CategoryFilter>('all');
   const [artistFilter, setArtistFilter] = useState<string>('all');
@@ -184,29 +185,33 @@ export function VideosView({ switcherSlot, videos, onRate, onHideVideo, onDataCh
           </span>
         </div>
 
-        {/* Mobile Sync */}
-        <button
-          type="button"
-          disabled={syncing}
-          onClick={handleSyncVideos}
-          aria-label="Sync videos"
-          className="md:hidden w-9 h-9 rounded-full bg-[var(--surface)] border border-[var(--border)] text-[var(--text)] flex items-center justify-center cursor-pointer disabled:opacity-60"
-        >
-          <RefreshCw className={`w-4 h-4 text-[var(--brand)] ${syncing ? 'animate-spin' : ''}`} />
-        </button>
+        {isAdmin && (
+          <>
+            {/* Mobile Sync */}
+            <button
+              type="button"
+              disabled={syncing}
+              onClick={handleSyncVideos}
+              aria-label="Sync videos"
+              className="md:hidden w-9 h-9 rounded-full bg-[var(--surface)] border border-[var(--border)] text-[var(--text)] flex items-center justify-center cursor-pointer disabled:opacity-60"
+            >
+              <RefreshCw className={`w-4 h-4 text-[var(--brand)] ${syncing ? 'animate-spin' : ''}`} />
+            </button>
 
-        {/* Desktop Sync */}
-        <div className="hidden md:flex items-center gap-3">
-          <button
-            type="button"
-            disabled={syncing}
-            onClick={handleSyncVideos}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--brand)] text-xs font-semibold text-[var(--text)] transition cursor-pointer disabled:opacity-60"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin text-[var(--brand)]' : 'text-[var(--brand)]'}`} />
-            {syncing ? 'Syncing…' : 'Sync videos'}
-          </button>
-        </div>
+            {/* Desktop Sync */}
+            <div className="hidden md:flex items-center gap-3">
+              <button
+                type="button"
+                disabled={syncing}
+                onClick={handleSyncVideos}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--brand)] text-xs font-semibold text-[var(--text)] transition cursor-pointer disabled:opacity-60"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin text-[var(--brand)]' : 'text-[var(--brand)]'}`} />
+                {syncing ? 'Syncing…' : 'Sync videos'}
+              </button>
+            </div>
+          </>
+        )}
       </div>
 
       {/* Always-visible category pills (Music Videos / Live Videos) */}
@@ -382,7 +387,9 @@ export function VideosView({ switcherSlot, videos, onRate, onHideVideo, onDataCh
         <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-10 text-center">
           <p className="text-sm font-semibold text-[var(--text)]">No videos found</p>
           <p className="text-xs text-[var(--text-muted)] mt-1">
-            Try adjusting your filters or click Sync videos above to pull recent uploads.
+            {isAdmin
+              ? 'Try adjusting your filters or click Sync videos above to pull recent uploads.'
+              : 'Try adjusting your filters, or check back after the next automatic sync.'}
           </p>
         </div>
       ) : (

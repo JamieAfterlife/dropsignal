@@ -11,6 +11,7 @@ interface WatchViewProps {
   onRate: (itemId: string, rating: number, snapshot?: Record<string, unknown>) => void;
   onHideVideo: (video: FeedVideo) => void;
   onOpenManageSets: (channelsTab: ManageChannelsSubTab) => void;
+  isAdmin?: boolean;
   onDataChanged: () => void;
   onNotify: (msg: string, undo?: () => void) => void;
 }
@@ -22,6 +23,7 @@ export function WatchView({
   onRate,
   onHideVideo,
   onOpenManageSets,
+  isAdmin = true,
   onDataChanged,
   onNotify,
 }: WatchViewProps) {
@@ -105,6 +107,7 @@ export function WatchView({
         subNavSlot={setsSubNav}
         onRate={onRate}
         onOpenManageDjSets={() => onOpenManageSets('dj')}
+        isAdmin={isAdmin}
         onNotify={onNotify}
       />
     );
@@ -117,6 +120,7 @@ export function WatchView({
         subNavSlot={setsSubNav}
         onRate={onRate}
         onOpenManage={() => onOpenManageSets('band')}
+        isAdmin={isAdmin}
         onNotify={onNotify}
       />
     );
@@ -128,6 +132,7 @@ export function WatchView({
       videos={videos}
       onRate={(itemId, rating) => onRate(itemId, rating)}
       onHideVideo={onHideVideo}
+      isAdmin={isAdmin}
       onDataChanged={onDataChanged}
       onNotify={(msg) => onNotify(msg)}
     />

@@ -338,6 +338,7 @@ export default function App() {
               setManageDeepLink({ section: 'channels', channelsTab });
               setActiveTab('manage');
             }}
+            isAdmin={isAdmin}
             onDataChanged={loadFeed}
             onNotify={showToast}
           />

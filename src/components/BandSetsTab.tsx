@@ -10,6 +10,7 @@ interface BandSetsTabProps {
   subNavSlot?: ReactNode;
   onRate: (itemId: string, rating: number, snapshot: Record<string, unknown>) => void;
   onOpenManage: () => void;
+  isAdmin?: boolean;
   onNotify: (msg: string, undo?: () => void) => void;
 }
 
@@ -23,7 +24,7 @@ const DATE_RANGE_OPTIONS: Array<{ id: DateRangeId; label: string; days: number }
   { id: 'all', label: 'All', days: 0 },
 ];
 
-export function BandSetsTab({ switcherSlot, subNavSlot, onRate, onOpenManage, onNotify }: BandSetsTabProps) {
+export function BandSetsTab({ switcherSlot, subNavSlot, onRate, onOpenManage, isAdmin = true, onNotify }: BandSetsTabProps) {
   const [data, setData] = useState<BandSetsPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
@@ -200,63 +201,67 @@ export function BandSetsTab({ switcherSlot, subNavSlot, onRate, onOpenManage, on
           </span>
         </div>
 
-        {/* Mobile icons */}
-        <div className="flex md:hidden items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => setShowSmartAdd((v) => !v)}
-            aria-label="Smart Add band or set"
-            className="w-9 h-9 rounded-full bg-[var(--brand-soft)] border border-[var(--brand)]/40 text-[var(--brand)] flex items-center justify-center cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={handleSync}
-            disabled={syncing}
-            aria-label="Sync band sets"
-            className="w-9 h-9 rounded-full bg-[var(--surface)] border border-[var(--border)] text-[var(--text)] flex items-center justify-center cursor-pointer disabled:opacity-60"
-          >
-            <RefreshCw className={`w-4 h-4 text-[var(--brand)] ${syncing ? 'animate-spin' : ''}`} />
-          </button>
-          <button
-            type="button"
-            onClick={onOpenManage}
-            aria-label="Manage band set channels"
-            className="w-9 h-9 rounded-full bg-[var(--surface)] border border-[var(--border)] text-[var(--text-muted)] flex items-center justify-center cursor-pointer"
-          >
-            <SlidersHorizontal className="w-4 h-4" />
-          </button>
-        </div>
+        {isAdmin && (
+          <>
+            {/* Mobile icons */}
+            <div className="flex md:hidden items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowSmartAdd((v) => !v)}
+                aria-label="Smart Add band or set"
+                className="w-9 h-9 rounded-full bg-[var(--brand-soft)] border border-[var(--brand)]/40 text-[var(--brand)] flex items-center justify-center cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={handleSync}
+                disabled={syncing}
+                aria-label="Sync band sets"
+                className="w-9 h-9 rounded-full bg-[var(--surface)] border border-[var(--border)] text-[var(--text)] flex items-center justify-center cursor-pointer disabled:opacity-60"
+              >
+                <RefreshCw className={`w-4 h-4 text-[var(--brand)] ${syncing ? 'animate-spin' : ''}`} />
+              </button>
+              <button
+                type="button"
+                onClick={onOpenManage}
+                aria-label="Manage band set channels"
+                className="w-9 h-9 rounded-full bg-[var(--surface)] border border-[var(--border)] text-[var(--text-muted)] flex items-center justify-center cursor-pointer"
+              >
+                <SlidersHorizontal className="w-4 h-4" />
+              </button>
+            </div>
 
-        {/* Desktop buttons */}
-        <div className="hidden md:flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowSmartAdd((v) => !v)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[var(--brand)]/45 bg-[var(--brand-soft)] hover:bg-[var(--brand)]/20 text-xs font-semibold text-[var(--brand)] cursor-pointer transition"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Smart Add
-          </button>
-          <button
-            type="button"
-            onClick={handleSync}
-            disabled={syncing}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--brand)]/60 text-xs font-semibold text-[var(--text)] cursor-pointer disabled:opacity-60 transition"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 text-[var(--brand)] ${syncing ? 'animate-spin' : ''}`} />
-            {syncing ? 'Syncing…' : 'Sync band sets'}
-          </button>
-          <button
-            type="button"
-            onClick={onOpenManage}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[var(--brand)] text-[var(--brand-ink)] text-xs font-bold cursor-pointer hover:opacity-90 transition"
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-            Manage Channels
-          </button>
-        </div>
+            {/* Desktop buttons */}
+            <div className="hidden md:flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowSmartAdd((v) => !v)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[var(--brand)]/45 bg-[var(--brand-soft)] hover:bg-[var(--brand)]/20 text-xs font-semibold text-[var(--brand)] cursor-pointer transition"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Smart Add
+              </button>
+              <button
+                type="button"
+                onClick={handleSync}
+                disabled={syncing}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--brand)]/60 text-xs font-semibold text-[var(--text)] cursor-pointer disabled:opacity-60 transition"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 text-[var(--brand)] ${syncing ? 'animate-spin' : ''}`} />
+                {syncing ? 'Syncing…' : 'Sync band sets'}
+              </button>
+              <button
+                type="button"
+                onClick={onOpenManage}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[var(--brand)] text-[var(--brand-ink)] text-xs font-bold cursor-pointer hover:opacity-90 transition"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                Manage Channels
+              </button>
+            </div>
+          </>
+        )}
       </div>
 
       {subNavSlot}
@@ -438,25 +443,27 @@ export function BandSetsTab({ switcherSlot, subNavSlot, onRate, onOpenManage, on
             Load the approved pro-shot starter pack (including <strong>aliveproduction.nz</strong>, ARTE Concert,
             WackenTV, hate5six, Resurrection Fest, KEXP, and Audiotree) to track full concerts for your followed artists.
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
-            {(data?.channels.length || 0) === 0 && (
+          {isAdmin && (
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+              {(data?.channels.length || 0) === 0 && (
+                <button
+                  type="button"
+                  onClick={handleLoadStarters}
+                  disabled={syncing}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--brand)] text-[var(--brand-ink)] text-xs font-bold cursor-pointer disabled:opacity-60"
+                >
+                  {syncing ? 'Loading…' : 'Load Approved Starter Pack (16 channels)'}
+                </button>
+              )}
               <button
                 type="button"
-                onClick={handleLoadStarters}
-                disabled={syncing}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--brand)] text-[var(--brand-ink)] text-xs font-bold cursor-pointer disabled:opacity-60"
-              >
-                {syncing ? 'Loading…' : 'Load Approved Starter Pack (16 channels)'}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={onOpenManage}
+                onClick={onOpenManage}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[var(--border)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] hover:border-[var(--brand)]/60 cursor-pointer"
             >
               Manage Channels
             </button>
           </div>
+          )}
         </div>
       ) : (
         <div className="space-y-6">

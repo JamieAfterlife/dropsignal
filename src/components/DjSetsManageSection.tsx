@@ -5,10 +5,11 @@ import type { DjChannelFilterMode, DjSetsPayload } from '../types';
 import { DjSmartAddPanel } from './DjSmartAddPanel';
 
 interface DjSetsManageSectionProps {
+  isAdmin?: boolean;
   onNotify: (msg: string) => void;
 }
 
-export function DjSetsManageSection({ onNotify }: DjSetsManageSectionProps) {
+export function DjSetsManageSection({ isAdmin = true, onNotify }: DjSetsManageSectionProps) {
   const [data, setData] = useState<DjSetsPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [djFilter, setDjFilter] = useState('');
@@ -207,6 +208,7 @@ export function DjSetsManageSection({ onNotify }: DjSetsManageSectionProps) {
       </div>
 
       {/* Sync Settings */}
+      {isAdmin && (
       <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)]/60 p-3.5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -269,8 +271,10 @@ export function DjSetsManageSection({ onNotify }: DjSetsManageSectionProps) {
           </label>
         </div>
       </div>
+      )}
 
       {/* Festival & Curator Channels */}
+      {isAdmin && (
       <div className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text)]">
@@ -387,6 +391,7 @@ export function DjSetsManageSection({ onNotify }: DjSetsManageSectionProps) {
           </div>
         )}
       </div>
+      )}
 
       {/* Tracked DJs */}
       <div className="space-y-2.5">
@@ -443,7 +448,7 @@ export function DjSetsManageSection({ onNotify }: DjSetsManageSectionProps) {
                       )}
                     </label>
                     <div className="flex items-center gap-2">
-                      {data.hasYoutubeKey && (
+                      {isAdmin && data.hasYoutubeKey && (
                         <button
                           type="button"
                           onClick={() => handleBackfillDj(dj.id, dj.name)}
@@ -453,20 +458,22 @@ export function DjSetsManageSection({ onNotify }: DjSetsManageSectionProps) {
                           {backfillingDjId === dj.id ? 'Searching…' : 'Find sets'}
                         </button>
                       )}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (isEditing) {
-                            setEditingDjId(null);
-                          } else {
-                            setEditingDjId(dj.id);
-                            setAliasDraft(dj.aliases.join(', '));
-                          }
-                        }}
-                        className="text-[11px] font-semibold text-[var(--brand)] hover:underline cursor-pointer"
-                      >
-                        {isEditing ? 'Done' : 'Edit'}
-                      </button>
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isEditing) {
+                              setEditingDjId(null);
+                            } else {
+                              setEditingDjId(dj.id);
+                              setAliasDraft(dj.aliases.join(', '));
+                            }
+                          }}
+                          className="text-[11px] font-semibold text-[var(--brand)] hover:underline cursor-pointer"
+                        >
+                          {isEditing ? 'Done' : 'Edit'}
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => handleDeleteDj(dj.id, dj.name)}
