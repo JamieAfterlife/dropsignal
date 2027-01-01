@@ -2954,7 +2954,7 @@ app.patch('/api/secrets', async (c) => {
 // --- DJ Full Sets Tracker ---
 app.get('/api/dj-sets', async (c) => {
   const user = c.get('user');
-  const [settings, bl, hasYtKey, setsRes, djsRes, channelsRes, ratingsRes] = await Promise.all([
+  const [settings, bl, hasYtKey, setsRes, djsRes, channelsRes, ratingsRes, artistsRes] = await Promise.all([
     getUserSettings(c.env.DB, user.id, c.env),
     getBlacklistSets(c.env.DB, user.id),
     getYoutubeApiKey(c.env).then((k) => Boolean(k)),
@@ -2972,6 +2972,15 @@ app.get('/api/dj-sets', async (c) => {
     c.env.DB.prepare("SELECT item_id, rating FROM ratings WHERE user_id = ? AND item_id LIKE 'djset:%'")
       .bind(user.id)
       .all<{ item_id: string; rating: number }>(),
+    c.env.DB.prepare(
+      `SELECT a.name, a.aliases_json
+       FROM user_artists ua
+       INNER JOIN artists a ON a.mbid = ua.artist_mbid
+       WHERE ua.user_id = ? AND ua.active = 1`,
+    )
+      .bind(user.id)
+      .all<{ name: string; aliases_json: string | null }>()
+      .catch(() => ({ results: [] })),
   ]);
 
   const ratingMap = new Map(ratingsRes.results.map((r) => [r.item_id, r.rating]));
@@ -2982,6 +2991,17 @@ app.get('/api/dj-sets', async (c) => {
     try {
       for (const al of JSON.parse(d.aliases_json || '[]') as string[]) {
         if (al?.trim()) userDjNames.add(al.trim().toLowerCase());
+      }
+    } catch {
+      // ignore
+    }
+  }
+  const userArtistNames = new Set<string>();
+  for (const a of artistsRes.results) {
+    if (a.name?.trim()) userArtistNames.add(a.name.trim().toLowerCase());
+    try {
+      for (const al of JSON.parse(a.aliases_json || '[]') as string[]) {
+        if (al?.trim()) userArtistNames.add(al.trim().toLowerCase());
       }
     } catch {
       // ignore
@@ -3000,7 +3020,10 @@ app.get('/api/dj-sets', async (c) => {
         if (openChannels.has(s.channel_id)) return true;
         try {
           const matched = JSON.parse(s.matched_djs_json || '[]') as string[];
-          return matched.some((n) => userDjNames.has(n.trim().toLowerCase()));
+          return matched.some((n) => {
+            const key = n.trim().toLowerCase();
+            return userDjNames.has(key) || userArtistNames.has(key);
+          });
         } catch {
           return false;
         }

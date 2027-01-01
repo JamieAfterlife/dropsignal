@@ -8,6 +8,7 @@ import {
   matchBandsInTitle,
   STARTER_BAND_CHANNELS,
 } from '../worker/sync/band-sets';
+import { classifyFullSetDestination } from '../worker/sync/set-routing';
 
 describe('Band Full Sets pro-shot & festival rules', () => {
   it('includes aliveproduction.nz in the approved starter pack', () => {
@@ -203,5 +204,132 @@ describe('Band Full Sets pro-shot & festival rules', () => {
 
     expect(matchBandsInTitle('Full Set: Knocked Loose at Outbreak', ['Knocked Loose'])).toEqual(['Knocked Loose']);
     expect(bandTitleMatchesArtist('愛探眼影 - Full Set Live', '愛探眼影')).toBe(true);
+  });
+});
+
+describe('Full set auto-routing between Band Sets, DJ Sets, and Live Videos', () => {
+  const artistGenreByLower = new Map<string, string>([
+    ['wargasm', 'Hardcore / Punk'],
+    ['bilmuri', 'Rock'],
+    ['silverstein', 'Metal'],
+    ['jauz', 'Electronic / DnB'],
+    ['skrillex', 'Electronic / DnB'],
+    ['august burns red', 'Metal'],
+    ['foo fighters', 'Rock'],
+  ]);
+  const djNamesLower = new Set<string>(['deadmau5']);
+
+  it('routes long band live shows to band_sets', () => {
+    expect(
+      classifyFullSetDestination({
+        title: '𝐖𝐀𝐑𝐆𝐀𝐒𝐌 - LIVE IN LONDON 2025 (Full show)',
+        durationSeconds: 4036,
+        tags: [],
+        channelName: 'WARGASM',
+        matchedArtists: ['WARGASM'],
+        artistGenreByLower,
+        djNamesLower,
+      }),
+    ).toBe('band_sets');
+
+    expect(
+      classifyFullSetDestination({
+        title: 'BILMURI - KINDA HARD LIVE IN NASHVILLE FULL SHOW (TURBO THICK EDITION)',
+        durationSeconds: 4889,
+        tags: [],
+        channelName: 'Bilmuri',
+        matchedArtists: ['Bilmuri'],
+        artistGenreByLower,
+        djNamesLower,
+      }),
+    ).toBe('band_sets');
+
+    expect(
+      classifyFullSetDestination({
+        title: 'Silverstein - Live at Vans Warped Tour 2026',
+        durationSeconds: 2485,
+        tags: [],
+        channelName: 'UNFD',
+        matchedArtists: ['Silverstein'],
+        artistGenreByLower,
+        djNamesLower,
+      }),
+    ).toBe('band_sets');
+  });
+
+  it('routes long DJ / electronic live sets to dj_sets', () => {
+    expect(
+      classifyFullSetDestination({
+        title: 'Jauz - Closing the Chapter [3 Hour Live Set From Academy Los Angeles]',
+        durationSeconds: 8889,
+        tags: [],
+        channelName: 'JAUZ',
+        matchedArtists: ['Jauz'],
+        artistGenreByLower,
+        djNamesLower,
+      }),
+    ).toBe('dj_sets');
+
+    expect(
+      classifyFullSetDestination({
+        title: 'Skrillex - Live at Ultra Music Festival 2026',
+        durationSeconds: 3600,
+        tags: [],
+        channelName: 'Skrillex',
+        matchedArtists: ['Skrillex'],
+        artistGenreByLower,
+        djNamesLower,
+      }),
+    ).toBe('dj_sets');
+
+    expect(
+      classifyFullSetDestination({
+        title: 'deadmau5 - Full Live Set at Red Rocks',
+        durationSeconds: 5400,
+        tags: [],
+        channelName: 'deadmau5',
+        matchedArtists: ['deadmau5'],
+        artistGenreByLower,
+        djNamesLower,
+      }),
+    ).toBe('dj_sets');
+  });
+
+  it('keeps short live songs and long non-live videos in videos', () => {
+    expect(
+      classifyFullSetDestination({
+        title: 'WARGASM - Spitfire (Live in London)',
+        durationSeconds: 240,
+        tags: [],
+        channelName: 'WARGASM',
+        matchedArtists: ['WARGASM'],
+        artistGenreByLower,
+        djNamesLower,
+      }),
+    ).toBe('videos');
+
+    expect(
+      classifyFullSetDestination({
+        title: 'August Burns Red - Winter Wilderness EP (Snow Globe Ambience)',
+        durationSeconds: 1416,
+        tags: [],
+        channelName: 'augustburnsred',
+        matchedArtists: ['August Burns Red'],
+        artistGenreByLower,
+        djNamesLower,
+      }),
+    ).toBe('videos');
+
+    expect(
+      classifyFullSetDestination({
+        title: 'Foo Fighters - Your Favorite Toy (Short Film)',
+        durationSeconds: 1653,
+        tags: [],
+        channelName: 'Foo Fighters',
+        matchedArtists: ['Foo Fighters'],
+        artistGenreByLower,
+        djNamesLower,
+      }),
+    ).toBe('videos');
   });
 });

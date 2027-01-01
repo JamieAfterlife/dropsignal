@@ -1,5 +1,6 @@
 import type { ArtistRow, Env, VideoSourceRow } from '../types';
 import { fetchExistingIds, fetchVideoBlacklistForIds, getSettingValue } from '../db';
+import { buildRoutedSetInsert, classifyFullSetDestination, loadSetRoutingContext } from './set-routing';
 
 const YT_FEED_ROOT = 'https://www.youtube.com/feeds/videos.xml';
 const YT_API_ROOT = 'https://www.googleapis.com/youtube/v3';
@@ -780,15 +781,19 @@ export async function backfillVideosForArtist(
   }
 
   if (candidateIds.size === 0) return { found: 0, scanned: 0 };
-  const [existingIds, bl] = await Promise.all([
+  const [videoIds, bandSetIds, djSetIds, bl] = await Promise.all([
     fetchExistingIds(env.DB, 'videos', [...candidateIds]),
+    fetchExistingIds(env.DB, 'band_sets', [...candidateIds]),
+    fetchExistingIds(env.DB, 'dj_sets', [...candidateIds]),
     fetchVideoBlacklistForIds(env.DB, [...candidateIds]),
   ]);
+  const existingIds = new Set([...videoIds, ...bandSetIds, ...djSetIds]);
 
   const filteredIds = [...candidateIds].filter((id) => !bl.rejected.has(id));
   if (filteredIds.length === 0) return { found: 0, scanned: 0 };
 
   const fullMap = await fetchYoutubeVideoDetailsFullBatch(filteredIds, apiKey);
+  const routingCtx = await loadSetRoutingContext(env.DB);
   const statements: D1PreparedStatement[] = [];
   let found = 0;
 
@@ -807,6 +812,43 @@ export async function backfillVideosForArtist(
     if (cls.status !== 'auto') continue;
 
     if (!existingIds.has(detail.id)) found++;
+    const matchedArtists = [artistRow?.name || target];
+    const channelName = detail.channelTitle || detail.channelId;
+    const destination = classifyFullSetDestination({
+      title: detail.title,
+      description: detail.description,
+      durationSeconds: detail.durationSeconds,
+      tags: detail.tags,
+      channelName,
+      matchedArtists,
+      artistGenreByLower: routingCtx.artistGenreByLower,
+      djNamesLower: routingCtx.djNamesLower,
+    });
+
+    if (destination === 'band_sets' || destination === 'dj_sets') {
+      statements.push(
+        buildRoutedSetInsert(
+          env.DB,
+          destination,
+          {
+            id: detail.id,
+            title: detail.title,
+            channelName,
+            channelId: detail.channelId,
+            publishedAt: detail.publishedAt,
+            thumbnailUrl: detail.thumbnailUrl,
+            url: `https://www.youtube.com/watch?v=${detail.id}`,
+            description: detail.description,
+            durationSeconds: detail.durationSeconds,
+            matchedArtists,
+            tags: detail.tags,
+          },
+          routingCtx,
+        ),
+      );
+      continue;
+    }
+
     statements.push(
       env.DB.prepare(
         `INSERT INTO videos (
@@ -822,12 +864,12 @@ export async function backfillVideosForArtist(
       ).bind(
         detail.id,
         detail.title,
-        detail.channelTitle || detail.channelId,
+        channelName,
         detail.channelId,
         detail.publishedAt,
         detail.thumbnailUrl,
         `https://www.youtube.com/watch?v=${detail.id}`,
-        JSON.stringify([artistRow?.name || target]),
+        JSON.stringify(matchedArtists),
         'auto',
         detail.durationSeconds,
         JSON.stringify(detail.tags),

@@ -35,6 +35,7 @@ import { runBandSetsBatch } from './band-sets';
 import { runDjSetsBatch, runDjSetsSearchFallback } from './dj-sets';
 import { discoverYoutubeChannelsFromMusicBrainz, resolveYoutubeChannelHandle } from './youtube-discovery';
 import { scanYoutubeBatchDetailed } from './youtube';
+import { buildRoutedSetInsert, classifyFullSetDestination, loadSetRoutingContext } from './set-routing';
 import { sendDropPushNotificationsToUsers } from '../push';
 
 async function upsertReleases(
@@ -583,10 +584,13 @@ export async function runYoutubeBatch(
     {
       subrequestBudget: 42,
       resolveVideoState: async (candidateIds) => {
-        const [existingIds, bl] = await Promise.all([
+        const [videoIds, bandSetIds, djSetIds, bl] = await Promise.all([
           fetchExistingIds(env.DB, 'videos', candidateIds),
+          fetchExistingIds(env.DB, 'band_sets', candidateIds),
+          fetchExistingIds(env.DB, 'dj_sets', candidateIds),
           fetchVideoBlacklistForIds(env.DB, candidateIds, '__global__'),
         ]);
+        const existingIds = new Set([...videoIds, ...bandSetIds, ...djSetIds]);
         return { existingIds, approvedIds: bl.approved, rejectedIds: bl.rejected };
       },
     },
@@ -595,11 +599,47 @@ export async function runYoutubeBatch(
   const statements: D1PreparedStatement[] = [];
   let newlyFound = 0;
   const matchedArtistNames = new Set<string>();
+  const routingCtx = videos.length > 0 ? await loadSetRoutingContext(env.DB) : null;
   for (const v of videos) {
     if (!existingSet.has(v.id)) {
       newlyFound++;
       for (const n of v.matched_artists) matchedArtistNames.add(n);
     }
+    const destination = routingCtx
+      ? classifyFullSetDestination({
+          title: v.title,
+          durationSeconds: v.duration_seconds,
+          tags: v.tags,
+          channelName: v.channel_name,
+          matchedArtists: v.matched_artists,
+          artistGenreByLower: routingCtx.artistGenreByLower,
+          djNamesLower: routingCtx.djNamesLower,
+        })
+      : 'videos';
+
+    if (routingCtx && (destination === 'band_sets' || destination === 'dj_sets')) {
+      statements.push(
+        buildRoutedSetInsert(
+          env.DB,
+          destination,
+          {
+            id: v.id,
+            title: v.title,
+            channelName: v.channel_name,
+            channelId: v.channel_id,
+            publishedAt: v.published_at,
+            thumbnailUrl: v.thumbnail_url,
+            url: v.url,
+            durationSeconds: v.duration_seconds,
+            matchedArtists: v.matched_artists,
+            tags: v.tags,
+          },
+          routingCtx,
+        ),
+      );
+      continue;
+    }
+
     statements.push(
       env.DB.prepare(
         `INSERT INTO videos (
