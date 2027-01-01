@@ -107,6 +107,7 @@ export function ReleaseCard({
   const [imgError, setImgError] = useState(false);
   const [triedFallback, setTriedFallback] = useState(cachedCover !== undefined);
   const mountedRef = useRef(true);
+  const cardRef = useRef<HTMLElement | null>(null);
   const lastPointerTouchRef = useRef(false);
 
   useEffect(() => {
@@ -122,6 +123,44 @@ export function ReleaseCard({
     setImgError(false);
     setTriedFallback(cached !== undefined);
   }, [release.id, release.coverUrl]);
+
+  useEffect(() => {
+    if (coverSrc || triedFallback) return;
+    let cancelled = false;
+    const triggerResolve = () => {
+      if (cancelled) return;
+      setTriedFallback(true);
+      void api.resolveReleaseCover(release.id).then((resolvedUrl) => {
+        if (cancelled || !mountedRef.current) return;
+        if (resolvedUrl) {
+          setCoverSrc(resolvedUrl);
+          setImgError(false);
+        }
+      });
+    };
+
+    if (typeof IntersectionObserver === 'undefined' || !cardRef.current) {
+      triggerResolve();
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          observer.disconnect();
+          triggerResolve();
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    observer.observe(cardRef.current);
+    return () => {
+      cancelled = true;
+      observer.disconnect();
+    };
+  }, [release.id, coverSrc, triedFallback]);
 
   const handleImgError = () => {
     if (triedFallback) {
@@ -181,7 +220,7 @@ export function ReleaseCard({
       : '';
 
     return (
-      <article className="group flex flex-col gap-2.5 min-w-0 max-w-full">
+      <article ref={cardRef} className="group flex flex-col gap-2.5 min-w-0 max-w-full">
         {/* Big Square Sleeve Artwork */}
         <div
           onPointerDown={(e) => {
@@ -341,7 +380,7 @@ export function ReleaseCard({
 
   // Sleek Horizontal List Row Mode
   return (
-    <article className="group rounded-2xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] hover:border-[var(--border-strong)] p-3 transition-all duration-200 flex gap-3.5 items-center min-w-0 max-w-full overflow-hidden card-elevated">
+    <article ref={cardRef} className="group rounded-2xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] hover:border-[var(--border-strong)] p-3 transition-all duration-200 flex gap-3.5 items-center min-w-0 max-w-full overflow-hidden card-elevated">
       {/* Sleeve Artwork */}
       <a
         {...primaryLinkProps}

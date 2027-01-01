@@ -32,6 +32,11 @@ function mapDeezerType(recordType?: string): string {
   return 'Other';
 }
 
+export function sanitizeDeezerCover(url?: string | null): string | null {
+  if (!url || /\/images\/cover\/\/+/.test(url)) return null;
+  return url;
+}
+
 export async function fetchDeezerArtistAlbums(
   artist: ArtistRow,
   deezerId: string,
@@ -62,8 +67,7 @@ export async function fetchDeezerArtistAlbums(
     if (!rDate || rDate < startDate || rDate > endDate) continue;
     const type = mapDeezerType(item.record_type);
     if (type === 'Other') continue;
-    const rawCover = item.cover_big || item.cover_medium || null;
-    const cover = rawCover && /\/images\/cover\/\/+/.test(rawCover) ? null : rawCover;
+    const cover = sanitizeDeezerCover(item.cover_big) || sanitizeDeezerCover(item.cover_medium);
     out.push({
       id: `deezer:${item.id}`,
       title: item.title,
@@ -266,7 +270,8 @@ export async function resolveReleaseCoverUrl(rel: {
       });
       if (dRes.ok) {
         const d = (await dRes.json()) as { cover_big?: string; cover_medium?: string };
-        if (d.cover_big || d.cover_medium) return d.cover_big || d.cover_medium || null;
+        const cover = sanitizeDeezerCover(d.cover_big) || sanitizeDeezerCover(d.cover_medium);
+        if (cover) return cover;
       }
     } catch {
       // fall through
@@ -292,7 +297,7 @@ export async function resolveReleaseCoverUrl(rel: {
         }>;
       };
       for (const item of data.data || []) {
-        const cover = item.cover_big || item.cover_medium;
+        const cover = sanitizeDeezerCover(item.cover_big) || sanitizeDeezerCover(item.cover_medium);
         if (cover && matchesCoverLookupResult(rel, item.artist?.name || '', item.title || '')) {
           return cover;
         }
@@ -315,7 +320,7 @@ export async function resolveReleaseCoverUrl(rel: {
         }>;
       };
       for (const item of data.data || []) {
-        const cover = item.album?.cover_big || item.album?.cover_medium;
+        const cover = sanitizeDeezerCover(item.album?.cover_big) || sanitizeDeezerCover(item.album?.cover_medium);
         if (!cover) continue;
         const hitArtist = item.artist?.name || '';
         if (

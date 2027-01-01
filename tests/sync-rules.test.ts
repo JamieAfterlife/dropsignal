@@ -17,6 +17,7 @@ import {
   matchesCoverLookupResult,
   pickPreferredCover,
   releaseDedupeKeys,
+  sanitizeDeezerCover,
 } from '../worker/sync/deezer';
 import { filterEligibleListenBrainzArtists } from '../worker/sync/listenbrainz';
 import { hashPassword, verifyPassword } from '../worker/auth';
@@ -248,6 +249,16 @@ describe('Deezer deduplication', () => {
     expect(pickPreferredCover(itunes, deezer)).toBe(itunes);
     expect(pickPreferredCover(null, caa)).toBe(caa);
     expect(pickPreferredCover(caa, null)).toBe(caa);
+  });
+
+  it('sanitizes empty-hash Deezer cover URLs', () => {
+    expect(sanitizeDeezerCover(null)).toBeNull();
+    expect(sanitizeDeezerCover(undefined)).toBeNull();
+    expect(sanitizeDeezerCover('')).toBeNull();
+    expect(sanitizeDeezerCover('https://cdn-images.dzcdn.net/images/cover//500x500-000000-80-0-0.jpg')).toBeNull();
+    expect(
+      sanitizeDeezerCover('https://cdn-images.dzcdn.net/images/cover/3b0d5632a7bcbf27e029d93ad821f48d/500x500-000000-80-0-0.jpg'),
+    ).toBe('https://cdn-images.dzcdn.net/images/cover/3b0d5632a7bcbf27e029d93ad821f48d/500x500-000000-80-0-0.jpg');
   });
 
   it('matches cover lookup results accurately and rejects mismatches', () => {
